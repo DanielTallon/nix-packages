@@ -1,0 +1,67 @@
+name: nixed-cache
+
+# Builds the packages that nixed's laptop config (nixos-stable) would
+# otherwise compile itself, and pushes them to Cachix. The patched niri
+# (modules/desktop/niri.nix in nixed) is in no other cache, and compiling it
+# ran the 2-core laptop out of memory even with one build job.
+#
+# Built from github:DanielTallon/nixed at its current main, with nixed's own
+# flake.lock, which is the lock the laptop builds with after
+# `nix run github:DanielTallon/nixed#update`. So the derivations match and
+# the laptop downloads them.
+#
+# publish-nixed.sh starts this after every push to nixed. The schedule is a
+# fallback in case that step was skipped.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch: # "Run workflow" button
+
+concurrency:
+  group: nixed-cache
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CACHIX_NAME: danieltallon
+  NIXED: github:DanielTallon/nixed
+  # Attributes of the nixed flake to build and push. Add any other package
+  # the laptop ends up compiling.
+  ATTRS: >-
+    nixosConfigurations.nixos-stable.config.programs.niri.package
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: cachix/install-nix-action@v31
+
+      # skipPush: push only the packages picked below, not every store path
+      # the build touched.
+      - uses: cachix/cachix-action@v16
+        with:
+          name: ${{ env.CACHIX_NAME }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
+
+      - name: Build
+        run: |
+          rev="$(git ls-remote https://github.com/DanielTallon/nixed refs/heads/main | cut -f1)"
+          echo "nixed main: $rev"
+          echo "NIXED_REV=$rev" >> "$GITHUB_ENV"
+          for a in $ATTRS; do
+            echo "::group::$a"
+            nix build --no-link -L "$NIXED/$rev#$a"
+            echo "::endgroup::"
+          done
+
+      # Cachix skips paths that cache.nixos.org already has, so only our own
+      # builds are uploaded.
+      - name: Push to Cachix
+        run: |
+          for a in $ATTRS; do
+            nix path-info -r "$NIXED/$NIXED_REV#$a" | cachix push "$CACHIX_NAME"
+          done
