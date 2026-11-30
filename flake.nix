@@ -1,5 +1,5 @@
 {
-    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, proton-wineland, nixed-error, wallpaperpicker, flow-desktop, photo2scan, brave-origin, plymouth-nixos-chase";
+    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, proton-wineland, nixed-error, wallpaperpicker, flow-desktop, photo2scan, brave-origin, plymouth-nixos-chase, nixos-chase-wallpaper";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -51,6 +51,9 @@
             # Videos of each: `nix build .#plymouth-nixos-chase.videos`
             plymouth-nixos-chase = pkgs.callPackage ./plymouth-nixos-chase/package.nix { };
             plymouth-nixos-chase-glitch = pkgs.callPackage ./plymouth-nixos-chase/package.nix { settings.glitch = 2; };
+            # Wallpapers of the splash's logo in any base16 colour scheme.
+            # A ready-made set: `nix build .#plymouth-nixos-chase.wallpapers`
+            nixos-chase-wallpaper = (pkgs.callPackage ./plymouth-nixos-chase/package.nix { }).wallpaper;
         } // nixpkgs.lib.optionalAttrs (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
             # Brave Origin, from Brave's .deb. Kept current by update-brave-origin.yml.
             brave-origin = pkgs.callPackage ./brave-origin/brave-origin.nix { };
@@ -85,6 +88,7 @@
         nti = final.callPackage ./nti/nti.nix { };
         plymouth-nixos-chase = final.callPackage ./plymouth-nixos-chase/package.nix { };
         plymouth-nixos-chase-glitch = final.callPackage ./plymouth-nixos-chase/package.nix { settings.glitch = 2; };
+        nixos-chase-wallpaper = (final.callPackage ./plymouth-nixos-chase/package.nix { }).wallpaper;
         brave-origin = final.callPackage ./brave-origin/brave-origin.nix { };
         proton-wineland = final.callPackage ./proton-wineland/proton-wineland.nix { };
         proton-wineland-x86_64 = final.callPackage ./proton-wineland/proton-wineland.nix { variant = "x86_64"; };
