@@ -1,14 +1,8 @@
 """Renders a desktop wallpaper of the splash's logo, in a base16 colour scheme.
 
-The scheme recolours the logo:
-  background     base00
-  lambdas        base0D and base0C, alternating like the logo's two blues
-  "NixOS" text   base05
-  glitch blocks  base08 and base0C
-Where a scheme's two lambda colours are closer than the logo's own pair
-(about 1.8:1 contrast; Nord's are), the darker one is shaded toward the
-background until they are not, never past halfway. The scheme "nixos" is the
-logo's own colours on black, as in the splash.
+The scheme recolours the logo as logo-scheme.py describes, and colours a
+glitch's blocks base08 and base0C. The scheme "nixos" is the logo's own
+colours on black, as in the splash.
 
 Styles:
   clean   every lambda lit
@@ -35,7 +29,6 @@ Needs resvg on PATH, and Pillow for --style glitch.
 """
 import argparse
 import importlib.util
-import json
 import random
 import re
 import shutil
@@ -47,7 +40,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TRAIL, DIM = 2, 0.3        # logo-chase.py's defaults in package.nix
 LOGO_NEON = [(0, 170, 255), (255, 42, 109)]  # logo-glitch.py's NEON
-MIN_CONTRAST = 1.8         # the logo's own blues: #4d6fb7 against #77b6e1
+
+
+def load(name, file):
+    """A sibling script as a module (their file names have dashes)."""
+    spec = importlib.util.spec_from_file_location(name, HERE / file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+scheme = load("logo_scheme", "logo-scheme.py")
 
 
 def parse_args():
@@ -94,81 +97,6 @@ def find_scheme(arg):
     sys.exit(f"no scheme {arg!r}: give nixos, a scheme name (see --list) or a scheme file")
 
 
-def read_scheme(path):
-    """base00…base0F as RGB tuples, from base16 YAML (flat, or under palette:)
-    or JSON such as Stylix's colors."""
-    text = Path(path).read_text()
-    found = {}
-    try:
-        data = json.loads(text)
-    except ValueError:
-        data = None
-    if isinstance(data, dict):
-        data = data.get("palette", data)
-        for k, v in data.items() if isinstance(data, dict) else []:
-            m = re.fullmatch(r"#?([0-9A-Fa-f]{6})", str(v))
-            if re.fullmatch(r"base0[0-9A-Fa-f]", k) and m:
-                found["base0" + k[-1].upper()] = m.group(1)
-    else:
-        # YAML: a key only at the start of a line (indented under palette: or
-        # not), its value quoted or bare, so comments are never read.
-        for m in re.finditer(r'^[ \t]*["\']?(base0[0-9A-Fa-f])["\']?[ \t]*:[ \t]*(["\']?)#?([0-9A-Fa-f]{6})\2[ \t]*(?:#.*)?$',
-                             text, re.M):
-            found.setdefault("base0" + m.group(1)[-1].upper(), m.group(3))
-    missing = [f"base0{d}" for d in "0123456789ABCDEF" if f"base0{d}" not in found]
-    if missing:
-        sys.exit(f"{path}: not a base16 scheme (missing {', '.join(missing)})")
-    return {k: rgb(v) for k, v in found.items()}
-
-
-def rgb(h):
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def hexc(c):
-    return "#" + "".join(f"{round(v):02x}" for v in c)
-
-
-def mix(c1, c2, t):
-    """t of the way from c1 to c2."""
-    return tuple(x + (y - x) * t for x, y in zip(c1, c2))
-
-
-def luminance(c):
-    def ch(v):
-        v /= 255
-        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
-    r, g, b = (ch(v) for v in c)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def contrast(c1, c2):
-    hi, lo = sorted((luminance(c1), luminance(c2)), reverse=True)
-    return (hi + 0.05) / (lo + 0.05)
-
-
-def recolour(svg, s):
-    """The logo in scheme s. Its first gradient is the darker one."""
-    bg = s["base00"]
-    dark, light = sorted((s["base0D"], s["base0C"]), key=luminance)
-    t = 0.0
-    while contrast(mix(dark, bg, t), light) < MIN_CONTRAST and t < 0.5:
-        t += 0.02
-    dark = mix(dark, bg, t)
-
-    grads = re.findall(r'<linearGradient\b[^>]*\bid="([^"]+)"', svg)
-    if len(grads) != 2:
-        sys.exit(f"expected 2 gradients in the logo, found {len(grads)}")
-    for gid, base in zip(grads, (dark, light)):
-        # The logo's stops run about 20% darker at 0% than at 100%: keep that shape.
-        start = svg.index(f'id="{gid}"')
-        end = svg.index("</linearGradient>", start)
-        shades = iter([mix(base, bg, 0.22), mix(base, bg, 0.10), base])
-        body = re.sub(r'stop-color="#[0-9a-fA-F]{6}"', lambda _: f'stop-color="{hexc(next(shades))}"', svg[start:end])
-        svg = svg[:start] + body + svg[end:]
-    return svg.replace('fill="white"', f'fill="{hexc(s["base05"])}"')
-
-
 def chase_frame(svg):
     """logo-chase.py's look, with the light on the second lambda."""
     head, parts, last = 1.0, [], 0
@@ -198,9 +126,9 @@ def main():
     if a.scheme == "nixos":
         bg, neon = (0, 0, 0), LOGO_NEON
     else:
-        s = read_scheme(find_scheme(a.scheme))
-        bg, neon = s["base00"], [s["base08"], s["base0C"]]
-        svg = recolour(svg, s)
+        s = scheme.read_scheme(find_scheme(a.scheme))
+        bg, neon = s["base00"], scheme.neon(s)
+        svg = scheme.recolour(svg, s)
     if a.style == "chase":
         svg = chase_frame(svg)
 
@@ -216,7 +144,7 @@ def main():
     # Explicit pixel size too: from the viewBox alone resvg can round a side up
     # a pixel (1920x1080 came out 1920x1081).
     svg = re.sub(r'viewBox="[^"]+"', f'viewBox="{x0} {y0} {cw} {ch}" width="{a.w}" height="{a.h}"', svg, count=1)
-    svg = re.sub(r"(<svg\b[^>]*>)", rf'\1<rect x="{x0}" y="{y0}" width="{cw}" height="{ch}" fill="{hexc(bg)}"/>', svg, count=1)
+    svg = re.sub(r"(<svg\b[^>]*>)", rf'\1<rect x="{x0}" y="{y0}" width="{cw}" height="{ch}" fill="{scheme.hexc(bg)}"/>', svg, count=1)
 
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "wallpaper.svg"
@@ -229,9 +157,7 @@ def main():
             shutil.copyfile(raw, a.out)
             return
 
-        spec = importlib.util.spec_from_file_location("logo_glitch", HERE / "logo-glitch.py")
-        logo_glitch = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(logo_glitch)
+        logo_glitch = load("logo_glitch", "logo-glitch.py")
         from PIL import Image
 
         logo_h = a.h * a.logo_height

@@ -8,16 +8,19 @@ cyan or pink. Same seed every build, so the frames don't change between
 rebuilds.
 
 Every frame is padded on both sides by the same amount (so torn slices have
-room to move) and flattened onto black, which is what Plymouth draws behind
-it anyway. All frames stay the same size, since the script centers the
+room to move) and flattened onto the background (black, or the colour
+scheme's), which is what Plymouth draws behind it anyway. All frames stay the same size, since the script centers the
 sprite using the first frame's size.
 
-Usage: python3 logo-glitch.py <in-dir> <out-dir> <repeat> [hold]
-  hold  frames each burst step lasts (default 1). Raise it for higher frame rates,
-        so a burst lasts as long as at Plymouth's 12.5 fps (e.g. 3 for a 30 fps video).
+Usage: python3 logo-glitch.py <in-dir> <out-dir> <repeat> [hold] [colours.json]
+  hold          frames each burst step lasts (default 1). Raise it for higher frame rates,
+                so a burst lasts as long as at Plymouth's 12.5 fps (e.g. 3 for a 30 fps video).
+  colours.json  a colour scheme's background and neon colours, from logo-scheme.py
+                (default black, and NEON below)
 
 logo-wallpaper.py imports glitch() from here for its glitch wallpapers.
 """
+import json
 import random
 import sys
 from pathlib import Path
@@ -36,13 +39,15 @@ FLICKER_AT = 0.25    # a single weaker glitch frame here
 FLICKER = 0.5
 
 
-def glitch(img, k, rng, logo_x, logo_w, neon=NEON, unit=1, rows=None):
+def glitch(img, k, rng, logo_x, logo_w, neon=NEON, unit=1, rows=None, background=None):
     """Glitches img at strength k (0 to 1).
 
     The splash calls it with the defaults. A larger picture with the logo
     somewhere in it (a wallpaper) passes its own neon colours, `unit` to scale
     the band and block sizes (tuned for a 400 px logo), and `rows`, the
-    (top, bottom) pixel rows the neon blocks may land in.
+    (top, bottom) pixel rows the neon blocks may land in. A splash frame on a
+    coloured background passes `background`, so the scanlines darken only the
+    logo and not the frame's edges (on black that makes no difference).
     """
     w, h = img.size
     top, bottom = rows or (0, h)
@@ -78,12 +83,22 @@ def glitch(img, k, rng, logo_x, logo_w, neon=NEON, unit=1, rows=None):
     mdraw = ImageDraw.Draw(mask)
     for row in range(0, h, 4):
         mdraw.rectangle((0, row, w, row + 1), fill=255)
+    if background is not None:
+        flat = Image.new("RGB", (w, h), tuple(background))
+        r, g, b = ImageChops.difference(img, flat).split()
+        differs = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v else 0)
+        mask = ImageChops.multiply(mask, differs)
     return Image.composite(dark, img, mask)
 
 
 def main():
     in_dir, out_dir, repeat = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3])
     hold = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+    background, neon = (0, 0, 0), NEON
+    if len(sys.argv) > 5:
+        colours = json.loads(Path(sys.argv[5]).read_text())
+        background = tuple(colours["background"])
+        neon = [tuple(c) for c in colours["neon"]]
 
     src = sorted(in_dir.glob("frame-*.png"), key=lambda p: int(p.stem.split("-")[1]))
     if not src:
@@ -101,10 +116,11 @@ def main():
         logo = Image.open(src[i % len(src)]).convert("RGBA")
         lw, lh = logo.size
         pad = round(lw * (TEAR + SPLIT)) + 2
-        frame = Image.new("RGB", (lw + 2 * pad, lh), (0, 0, 0))
+        frame = Image.new("RGB", (lw + 2 * pad, lh), background)
         frame.paste(logo, (pad, 0), logo)
         if i in strength:
-            frame = glitch(frame, strength[i], random.Random(i), pad, lw)
+            frame = glitch(frame, strength[i], random.Random(i), pad, lw, neon=neon,
+                           background=background if len(sys.argv) > 5 else None)
         # 1-indexed, like the chase frames
         frame.save(out_dir / f"frame-{i + 1}.png")
 

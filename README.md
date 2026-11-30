@@ -648,6 +648,25 @@ coming from the binary cache (it takes a few seconds). Every setting:
 | `trail` | `2` | How many lambdas behind the lit one still glow |
 | `dim` | `0.3` | Brightness of an unlit lambda, 0 to 1 |
 | `glitch` | `0` | `0` = no glitch; `N` = loop N turns of the chase with one glitch burst |
+| `scheme` | `null` | `null` = the logo's own colours on black; or a [base16](https://github.com/tinted-theming/home) colour scheme for the logo, background and text (see below) |
+
+#### Colour schemes
+
+`scheme` recolours the whole splash from a base16 colour scheme, the same way as the [wallpapers](#wallpapers):
+the background is the scheme's `base00`, the lambdas its blue and cyan, the "NixOS" text and password prompt
+`base05`, "Booting…" `base04`, and errors and other messages `base08` and `base0A`. The glitch's neon blocks
+take `base08` and `base0C`. It can be the name of one of the ~300 schemes in nixpkgs' `base16-schemes`, a
+scheme file, or an attrset of `base00`…`base0F`, so a splash in your desktop's Nord colours is:
+
+```nix
+      (nixPackages.plymouth-nixos-chase-glitch.override {
+        settings = { glitch = 2; scheme = "nord"; };
+      })
+```
+
+and with [Stylix](https://github.com/nix-community/stylix), `scheme = config.lib.stylix.colors;`. The theme
+keeps its name (`nixos-chase` or `nixos-chase-glitch`), and `.videos` of an overridden package use the same
+colours.
 
 ### Videos and the Steam Deck
 
