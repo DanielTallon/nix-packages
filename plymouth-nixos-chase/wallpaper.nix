@@ -29,6 +29,7 @@ stdenvNoCC.mkDerivation {
     share=$out/share/nixos-chase-wallpaper
     install -Dm644 ${./logo-wallpaper.py} $share/logo-wallpaper.py
     install -Dm644 ${./logo-glitch.py} $share/logo-glitch.py
+    install -Dm644 ${./logo-scheme.py} $share/logo-scheme.py
     install -Dm644 ${./LICENSE-MIT} $out/share/doc/nixos-chase-wallpaper/LICENSE-MIT
     makeWrapper ${python}/bin/python3 $out/bin/nixos-chase-wallpaper \
       --add-flags "-I $share/logo-wallpaper.py ${logo}" \
