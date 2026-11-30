@@ -13,7 +13,7 @@ use and shared here in case they're useful to anyone else:
 - **[`photo2scan`](./photo2scan)** — turns phone photos of paper pages into a scanned-looking PDF: finds the page, undoes the camera angle, evens out the lighting. Handy for forms someone photographed at an angle and sent you. Also a [web page](https://danieltallon.github.io/nix-packages/photo2scan/) that works on Windows, Linux and phones with nothing to install, and also takes existing PDFs and Word files. See [photo2scan](#photo2scan) below. This is my own project, and MIT licensed.
 - **[`nti`](./nti)** — Nix Temporary Install: try out programs from nixpkgs without a full system rebuild. They're kept in a plain list file you can see and edit by hand, and they are installed to your Nix user profile. When you take them off the list, they are gone from your profile. This works on NixOS and on other distros with Nix. See [nti](#nti) below. This is my own project, covered by the MIT license.
 - **[`nixos-update-notifier`](#nixos-update-notifier)** — a notification when a new NixOS stable release is out, with an **Upgrade** button that moves your flake's inputs from the old release branch to the new one (`nixos-26.05` → `nixos-26.11`, `release-26.05` → `release-26.11`) and runs your test rebuild. Puts everything back if the build fails. Home Manager module: `homeModules.nixos-update-notifier`. Own project, MIT licensed.
-- **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Both also come as video files (1080p, lossless, and Steam Deck startup movie). See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
+- **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
 
 Each package is exposed on its own — installing or building one never pulls in the others.
@@ -50,6 +50,7 @@ nix run github:DanielTallon/nix-packages#wallpaperpicker
 nix run github:DanielTallon/nix-packages#flow-desktop
 nix run github:DanielTallon/nix-packages#photo2scan -- -o form.pdf photo1.jpg photo2.jpg
 nix run github:DanielTallon/nix-packages#nti
+nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- nord
 ```
 **Run without installing, and without flakes enabled:**
 ```sh
@@ -645,6 +646,57 @@ nix build github:DanielTallon/nix-packages#plymouth-nixos-chase-glitch.videos
 `~/.steam/root/config/uioverrides/movies/` (create the folder if needed), then choose it in Steam's
 Settings → Customization → Startup Movie.
 
+### Wallpapers
+
+The splash's logo as a desktop wallpaper, recoloured from a [base16](https://github.com/tinted-theming/home)
+colour scheme: the background is the scheme's `base00`, the six lambdas alternate between its blue and cyan
+(`base0D`, `base0C`) like the logo's own two blues, the "NixOS" text is `base05`, and a glitch's neon blocks
+are `base08` and `base0C`. The scheme `nixos` is the logo's own colours on black, as in the splash. Every
+wallpaper is drawn at the screen's own size from the logo's SVG, so it is sharp at any resolution and the
+glitch's scanlines are never scaled.
+
+A ready-made set, six variants (clean, chase, glitch, glitch-soft, snowflake, snowflake-glitch) for nine
+schemes at 1080p, 1440p and 4K:
+
+```sh
+nix build github:DanielTallon/nix-packages#plymouth-nixos-chase.wallpapers
+```
+
+`result/share/backgrounds/nixos-chase/<scheme>/` then holds `<variant>-<width>x<height>.png`. Pick your own
+schemes and sizes with `.override { settings = { schemes = [ … ]; sizes = [ … ]; }; }`. A scheme is `"nixos"`,
+the name of one of the ~300 in nixpkgs' `base16-schemes`, a scheme file, or an attrset of `base00`…`base0F`, so
+with [Stylix](https://github.com/nix-community/stylix) you can make one in your current colours:
+
+```nix
+(inputs.nix-packages.packages.${pkgs.stdenv.hostPlatform.system}.plymouth-nixos-chase.wallpapers.override {
+  settings = {
+    schemes = [ (config.lib.stylix.colors // { slug = "stylix"; }) ];
+    sizes = [ "2560x1440" ];
+  };
+})
+```
+
+Or make single wallpapers on demand:
+
+```sh
+nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- nord                   # nixos-chase-nord-clean-1920x1080.png
+nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- dracula --style glitch --size 2560x1440
+nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- ./my-scheme.yaml out.png --snowflake
+nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- --list                 # scheme names
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--size WxH` | `1920x1080` | Wallpaper size in pixels |
+| `--style` | `clean` | `clean` (every lambda lit), `chase` (one frame of the splash) or `glitch` (one frame of a glitch burst) |
+| `--strength` | `1` | How strong the glitch is, 0 to 1 |
+| `--snowflake` | off | The snowflake alone, without the "NixOS" text |
+| `--logo-height` | `0.45` | Logo height as a share of the screen height |
+| `--seed` | `7` | Which glitch you get; the same seed always gives the same picture |
+
+When a scheme's blue and cyan are too close to tell apart (Nord's are), the darker one is shaded toward the
+background until the two differ as much as the logo's own blues do.
+
 ### Credits
 
 "NixOS Logo" by [Simon Frankau](https://github.com/simon-frankau),
@@ -654,7 +706,7 @@ and [Daniel Baker](https://github.com/djacu)
 from [nixos/branding](https://github.com/NixOS/branding),
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Changes: the lambdas' brightness is animated, and the glitch version distorts some frames.
-The logo itself is not altered.
+The wallpapers recolour the logo from a colour scheme. Its shape is not altered, except in the glitch versions.
 
 The frame-loop and password-prompt script is adapted from [Muddyblack/NixOS](https://github.com/Muddyblack/NixOS)
 (MIT, Copyright (c) 2026 Muddyblack; see [`plymouth-nixos-chase/LICENSE-MIT`](plymouth-nixos-chase/LICENSE-MIT)).

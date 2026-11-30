@@ -1,5 +1,5 @@
 {
-    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf";
+    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf, nixos-chase-wallpaper";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -69,6 +69,9 @@
             # Videos of each: `nix build .#plymouth-nixos-chase.videos`
             plymouth-nixos-chase = pkgs.callPackage ./plymouth-nixos-chase/package.nix { };
             plymouth-nixos-chase-glitch = pkgs.callPackage ./plymouth-nixos-chase/package.nix { settings.glitch = 2; };
+            # Wallpapers of the splash's logo in any base16 colour scheme.
+            # A ready-made set: `nix build .#plymouth-nixos-chase.wallpapers`
+            nixos-chase-wallpaper = (pkgs.callPackage ./plymouth-nixos-chase/package.nix { }).wallpaper;
         } // nixpkgs.lib.optionalAttrs (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
             # Moved to nixpkgs; this name now gives the nixpkgs package, with a warning.
             brave-origin = movedToNixpkgs pkgs "brave-origin" "brave-origin" pkgs.brave-origin;
@@ -108,6 +111,7 @@
         nixos-update-notifier = final.callPackage ./nixos-update-notifier/nixos-update-notifier.nix { };
         plymouth-nixos-chase = final.callPackage ./plymouth-nixos-chase/package.nix { };
         plymouth-nixos-chase-glitch = final.callPackage ./plymouth-nixos-chase/package.nix { settings.glitch = 2; };
+        nixos-chase-wallpaper = (final.callPackage ./plymouth-nixos-chase/package.nix { }).wallpaper;
         # brave-origin is in nixpkgs under the same name, so the overlay
         # leaves it alone. The Wineland names point at nixpkgs, with a warning.
         jopdf = final.callPackage ./jopdf/jopdf.nix { };

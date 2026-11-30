@@ -18,6 +18,10 @@
 #
 # `.videos` renders the same animation as video files (1080p MP4, lossless 1080p
 # WebM, Steam Deck 1280x800 WebM), smoother than the boot splash (30 fps).
+#
+# `.wallpaper` is a command that renders the logo as a wallpaper in any base16
+# colour scheme (wallpaper.nix); `.wallpapers` is a ready-made set of them
+# (wallpapers.nix).
 {
   lib,
   stdenvNoCC,
@@ -26,6 +30,7 @@
   resvg,
   optipng,
   ffmpeg-headless,
+  callPackage,
   # One attrset rather than separate arguments: callPackage would fill `dim`
   # (and other names) with nixpkgs packages of that name.
   settings ? { },
@@ -63,6 +68,9 @@ let
     rm -r frames
     mv glitched frames
   '';
+
+  # Wallpapers of the logo in base16 colour schemes (wallpaper.nix).
+  wallpaper = callPackage ./wallpaper.nix { inherit logo; };
 
   # Video: 30 fps, 2 s per turn (10 frames per lambda), same look as the splash.
   videos = stdenvNoCC.mkDerivation {
@@ -137,7 +145,11 @@ stdenvNoCC.mkDerivation {
     install -Dm644 ${./LICENSE-MIT} $out/share/doc/${name}/LICENSE-MIT
   '';
 
-  passthru = { inherit videos; };
+  passthru = {
+    inherit videos;
+    inherit wallpaper;
+    wallpapers = callPackage ./wallpapers.nix { nixos-chase-wallpaper = wallpaper; };
+  };
 
   meta = {
     description = "Plymouth boot splash: the NixOS logo with a light chasing around the snowflake";
