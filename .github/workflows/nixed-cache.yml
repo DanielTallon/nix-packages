@@ -28,10 +28,11 @@ permissions:
 env:
   CACHIX_NAME: danieltallon
   NIXED: github:DanielTallon/nixed
-  # Attributes of the nixed flake to build and push. Add any other package
-  # the laptop ends up compiling.
-  ATTRS: >-
-    nixosConfigurations.nixos-stable.config.programs.niri.package
+  # Packages (by pname) in nixos-stable's environment.systemPackages to build
+  # and push. Both are patched in nixed (modules/desktop/niri.nix,
+  # modules/system/vm.nix), so no other cache has them. Add any other
+  # package the laptop ends up compiling.
+  PNAMES: niri vm-curator
 
 jobs:
   build:
@@ -51,17 +52,20 @@ jobs:
         run: |
           rev="$(git ls-remote https://github.com/DanielTallon/nixed refs/heads/main | cut -f1)"
           echo "nixed main: $rev"
-          echo "NIXED_REV=$rev" >> "$GITHUB_ENV"
-          for a in $ATTRS; do
-            echo "::group::$a"
-            nix build --no-link -L "$NIXED/$rev#$a"
-            echo "::endgroup::"
-          done
+          mapfile -t drvs < <(nix eval --raw \
+            "$NIXED/$rev#nixosConfigurations.nixos-stable.config.environment.systemPackages" \
+            --apply "ps: builtins.concatStringsSep \"\n\" (map (p: p.drvPath)
+              (builtins.filter (p: builtins.elem (p.pname or \"\") [ $(printf '"%s" ' $PNAMES)]) ps))")
+          printf '%s\n' "${drvs[@]}"
+          if [ "${#drvs[@]}" -ne "$(wc -w <<< "$PNAMES")" ]; then
+            echo "::error::Expected one package per name in PNAMES ($PNAMES)"
+            exit 1
+          fi
+          printf '%s\n' "${drvs[@]}" > drvs.txt
+          nix build --no-link -L $(sed 's/$/^*/' drvs.txt)
 
       # Cachix skips paths that cache.nixos.org already has, so only our own
       # builds are uploaded.
       - name: Push to Cachix
         run: |
-          for a in $ATTRS; do
-            nix path-info -r "$NIXED/$NIXED_REV#$a" | cachix push "$CACHIX_NAME"
-          done
+          nix-store -qR $(nix-store -q --outputs $(cat drvs.txt)) | cachix push "$CACHIX_NAME"
