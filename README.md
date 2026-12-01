@@ -7,11 +7,12 @@ use and shared here in case they're useful to anyone else:
 - **[`kenku-fm`](./kenku-fm)** — [Kenku FM](https://www.kenku.fm/), an offline-capable text-to-speech and soundboard app for tabletop audio. Built from upstream's `.deb` release. You can check out their GitHub [here](https://github.com/owlbear-rodeo/kenku-fm). Kenku-FM is proprietary/unfree.
 - **[`boot-gardener`](https://github.com/DanielTallon/nix-packages/blob/main/boot-gardener)** — Boot Gardener, a bash (`jq` + `fzf`) tool for NixOS to pick, pin, prune, harvest, or garbage-collect boot-menu generations on Limine, systemd-boot, or GRUB, plus a rescue mode for a full `/boot` partition. Own project, MIT licensed.
 - **[`proton-wineland`](./proton-wineland)** — [Proton Wineland](https://github.com/nanomatters/proton-cachyos), a Wayland-focused Proton fork, packaged as a Steam compatibility tool. Restores DLSS, frame generation and ray/path tracing in *The Witcher 3* 5.x with no exe patching. x86_64-linux only. See [proton-wineland](#proton-wineland) below.
-- **[`nixed-error`](./nixed-error)** — explains a failed NixOS rebuild in plain words: what went wrong, the file and line, whether it's your config, upstream, or your machine, and how to fix it. Rule-based (no LLM, no network). Own project, still in testing.
+- **[`nixed-error`](./nixed-error)** — explains a failed NixOS rebuild in plain words: what went wrong, the file and line, whether it's your config, upstream, or your machine, and how to fix it. Rule-based (no LLM, no network). This is my own project, and still very much in testing. It can be very useful, but it is nothing to write home about.
 - **[`wallpaperpicker`](./wallpaperpicker)** — [kwepaperpicker](https://gitlab.com/theblackdon/qs-kwepaperpicker), packaged here as `wallpaperpicker`, a swatch-deck wallpaper picker for Quickshell. Brings its own icon font, and on KDE Plasma hands the chosen wallpaper to Plasma by default. Local patches add a trash button, a choice of transition and fill mode, and a transition on the picker's own screen. `wallpaperpicker-nixgl` is the same picker for Nix on other distros, and a Home Manager module (`homeModules.wallpaperpicker`) sets it up with autostart, a Plasma shortcut and colors from the wallpaper. See [wallpaperpicker](#wallpaperpicker) below. GPL-3.0-or-later.
 - **[`flow-desktop`](./flow-desktop)** — [Flow Desktop](https://github.com/Flow-Tube/Flow-Desktop), a privacy-respecting YouTube and YouTube Music client (Tauri 2), built from source. Based on [olafkfreund/nixos-FlowTube](https://github.com/olafkfreund/nixos-FlowTube)'s package, tracking upstream main, plus local patches: thumbnail previews above the seekbar, a reload button next to Back/Forward (also F5 and Ctrl+R), and music played without WebAudio unless the EQ is on, which fixes silent playback on some Bluetooth headphones. GPL-3.0.
-- **[`photo2scan`](./photo2scan)** — turns phone photos of paper pages into a scanned-looking PDF: finds the page, undoes the camera angle, evens out the lighting. Handy for forms someone photographed at an angle and sent you. Also a [web page](https://danieltallon.github.io/nix-packages/photo2scan/) that works on Windows, Linux and phones with nothing to install, and also takes existing PDFs and Word files. See [photo2scan](#photo2scan) below. Own project, MIT licensed.
-- **[`nti`](./nti)** — Nix Temporary Install: try out programs from nixpkgs without a full system rebuild. They're kept in a plain list file you can see and edit by hand, and they are installed to your Nix user profile. When you take them off the list, they are gone from your profile. This works on NixOS and on other distros with Nix. See [nti](#nti) below. This is my own project, covered by the MIT licensed.
+- **[`photo2scan`](./photo2scan)** — turns phone photos of paper pages into a scanned-looking PDF: finds the page, undoes the camera angle, evens out the lighting. Handy for forms someone photographed at an angle and sent you. Also a [web page](https://danieltallon.github.io/nix-packages/photo2scan/) that works on Windows, Linux and phones with nothing to install, and also takes existing PDFs and Word files. See [photo2scan](#photo2scan) below. This is my own project, and MIT licensed.
+- **[`nti`](./nti)** — Nix Temporary Install: try out programs from nixpkgs without a full system rebuild. They're kept in a plain list file you can see and edit by hand, and they are installed to your Nix user profile. When you take them off the list, they are gone from your profile. This works on NixOS and on other distros with Nix. See [nti](#nti) below. This is my own project, covered by the MIT license.
+- **[`nixos-update-notifier`](#nixos-update-notifier)** — a notification when a new NixOS stable release is out, with an **Upgrade** button that moves your flake's inputs from the old release branch to the new one (`nixos-26.05` → `nixos-26.11`, `release-26.05` → `release-26.11`) and runs your test rebuild. Puts everything back if the build fails. Home Manager module: `homeModules.nixos-update-notifier`. Own project, MIT licensed.
 - **[`brave-origin`](./brave-origin)** — [Brave Origin](https://brave.com/origin/), Brave with Rewards, Wallet, VPN, AI, News and telemetry taken out (free on Linux). Repackaged from the `.deb` in Brave's apt repo, adapted from the nixpkgs package removed in November 2026. A [scheduled workflow](./.github/workflows/update-brave-origin.yml) checks for a new release twice a day, builds it, and commits the bump. Policies go in `/etc/brave/policies/managed/`. x86_64-linux and aarch64-linux. MPL-2.0.
 - **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Both also come as video files (1080p, lossless, and Steam Deck startup movie). See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
 
@@ -342,6 +343,10 @@ nix-packages/
 ├── nti/
 │   ├── nti.nix
 │   └── nti.sh
+├── nixos-update-notifier/
+│   ├── nixos-update-notifier.nix
+│   ├── nixos-update-notifier.sh
+│   └── home-module.nix             # homeModules.nixos-update-notifier
 └── proton-wineland/
     ├── proton-wineland.nix
     ├── sources.json
@@ -512,6 +517,39 @@ nti says so if you try one.
 **Settings** (environment variables): `NTI_FILE` for another list file, `NTI_NIXPKGS` for
 another nixpkgs flake (e.g. `github:NixOS/nixpkgs/nixos-unstable`), `NTI_PROFILE` for another
 Nix profile, `NO_COLOR` to turn colors off.
+
+## nixos-update-notifier
+
+Moving a flake to a new NixOS release means noticing the release came out, then changing
+`nixos-26.05` to `nixos-26.11` (and `release-26.05` to `release-26.11` for Home Manager and
+friends) by hand. This does both. A user timer checks a few minutes after you log in and once
+a day after that. When nixpkgs has the new release's tag (made on release day, not at
+the beta), you get a notification with **Upgrade**, **Release notes** and **Remind me in a week**.
+
+**Upgrade** opens a terminal that:
+
+1. rewrites the release branches in each watched `flake.nix` (input URLs only; comments are left alone),
+2. runs `nix flake lock`, which re-locks just the inputs whose URL changed,
+3. runs your test commands, e.g. `nh os test`.
+
+If any step fails, `flake.nix` and `flake.lock` go back exactly as they were. Nothing is
+switched or committed either way.
+
+```nix
+# Home Manager, with inputs.nix-packages
+imports = [ inputs.nix-packages.homeModules.nixos-update-notifier ];
+services.nixos-update-notifier = {
+  enable = true;
+  terminal = [ "ghostty" "-e" ];         # default: xdg-terminal-exec
+  flakes = [
+    { path = "~/.dotfiles"; commands = [ "nh os test" ]; }
+  ];
+};
+```
+
+By hand: `nixos-update-notifier status` shows the latest release and what each flake pins,
+`nixos-update-notifier upgrade --dry-run` shows the diff without writing anything, and
+`NIXOS_UPDATE_NOTIFIER_LATEST=26.11` pretends a release is out, for trying it before release day.
 
 ## photo2scan
 

@@ -1,5 +1,5 @@
 {
-    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, proton-wineland, nixed-error, wallpaperpicker, flow-desktop, photo2scan, brave-origin, plymouth-nixos-chase";
+    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, proton-wineland, nixed-error, wallpaperpicker, flow-desktop, photo2scan, brave-origin, plymouth-nixos-chase, nixos-update-notifier";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -47,6 +47,7 @@
             flow-desktop = pkgs.callPackage ./flow-desktop/flow-desktop.nix { };
             photo2scan = pkgs.callPackage ./photo2scan/photo2scan.nix { };
             nti = pkgs.callPackage ./nti/nti.nix { };
+            nixos-update-notifier = pkgs.callPackage ./nixos-update-notifier/nixos-update-notifier.nix { };
             # Plymouth boot splash: NixOS logo with a chasing light (and a glitch variant).
             # Videos of each: `nix build .#plymouth-nixos-chase.videos`
             plymouth-nixos-chase = pkgs.callPackage ./plymouth-nixos-chase/package.nix { };
@@ -67,6 +68,10 @@
       # Plasma shortcut, matugen colors). See wallpaperpicker/home-module.nix.
       homeModules.wallpaperpicker = import ./wallpaperpicker/home-module.nix { inherit self; };
 
+      # Home Manager module: services.nixos-update-notifier, a user timer that
+      # notifies when a new NixOS release is out. See nixos-update-notifier/.
+      homeModules.nixos-update-notifier = import ./nixos-update-notifier/home-module.nix { inherit self; };
+
       # A starter Home Manager flake for other distros, set up with the picker:
       # nix flake init -t github:DanielTallon/nix-packages#wallpaperpicker-home
       templates.wallpaperpicker-home = {
@@ -83,6 +88,7 @@
         flow-desktop = final.callPackage ./flow-desktop/flow-desktop.nix { };
         photo2scan = final.callPackage ./photo2scan/photo2scan.nix { };
         nti = final.callPackage ./nti/nti.nix { };
+        nixos-update-notifier = final.callPackage ./nixos-update-notifier/nixos-update-notifier.nix { };
         plymouth-nixos-chase = final.callPackage ./plymouth-nixos-chase/package.nix { };
         plymouth-nixos-chase-glitch = final.callPackage ./plymouth-nixos-chase/package.nix { settings.glitch = 2; };
         brave-origin = final.callPackage ./brave-origin/brave-origin.nix { };
