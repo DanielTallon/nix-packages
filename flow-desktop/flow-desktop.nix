@@ -48,6 +48,11 @@ stdenv.mkDerivation (finalAttrs: {
     # Local: reload button next to Back/Forward, plus F5 and Ctrl+R, like a
     # browser. Full page reload, as upstream's error screen already does.
     ./flow-desktop-reload-button.patch
+    # Local: browser-style tabs, each with its own Back/Forward history. Tab
+    # strip under the top bar; Ctrl+T/W, Ctrl+Shift+T, Ctrl+Tab, Ctrl+1–9;
+    # middle-click or Ctrl+click opens a page in a background tab. Applies on
+    # top of the reload-button patch.
+    ./flow-desktop-tabs.patch
   ];
 
   pnpmDeps = fetchPnpmDeps {
