@@ -1,9 +1,10 @@
-{ lib, stdenvNoCC, makeWrapper, bash, gitMinimal, jq, libnotify, xdg-utils, coreutils, gnused, gnugrep, gawk, diffutils }:
+{ lib, stdenvNoCC, makeWrapper, bash, gitMinimal, jq, libnotify, xdg-utils, coreutils, gnused, gnugrep, gawk, diffutils, systemd }:
 
 # The script sits next to this file. Nix itself is not wrapped in: it uses
 # the nix already installed, so locking talks to your own daemon and config.
 # gitMinimal: only `git ls-remote` and `git diff` are used, and full git
 # brings perl along (for send-email and the like).
+# systemd: systemd-run, so the upgrade terminal outlives the check service.
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "nixos-update-notifier";
   version = "0.1.0";
@@ -21,7 +22,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       --subst-var-by self $out/bin/nixos-update-notifier
     patchShebangs $out/libexec/nixos-update-notifier/nixos-update-notifier
     makeWrapper $out/libexec/nixos-update-notifier/nixos-update-notifier $out/bin/nixos-update-notifier \
-      --prefix PATH : ${lib.makeBinPath [ bash gitMinimal jq libnotify xdg-utils coreutils gnused gnugrep gawk diffutils ]}
+      --prefix PATH : ${lib.makeBinPath [ bash gitMinimal jq libnotify xdg-utils coreutils gnused gnugrep gawk diffutils systemd ]}
     runHook postInstall
   '';
 

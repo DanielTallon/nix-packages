@@ -115,7 +115,16 @@ snoozed() {
 
 open_terminal() {
   # --hold keeps the window open at the end so the result can be read.
-  "${TERMINAL[@]}" "$SELF" upgrade --hold &
+  # The terminal gets its own scope: the check runs as a oneshot user service,
+  # and when that finishes systemd kills everything left in its cgroup,
+  # which would take the terminal (and a half-done upgrade) with it.
+  if command -v systemd-run >/dev/null && [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
+    systemd-run --user --scope --collect --quiet \
+      --description="NixOS $1 upgrade" -- \
+      "${TERMINAL[@]}" "$SELF" upgrade --hold &
+  else
+    "${TERMINAL[@]}" "$SELF" upgrade --hold &
+  fi
   disown
 }
 
@@ -153,7 +162,7 @@ Upgrade changes their inputs to $latest and runs your test commands. Nothing is 
     --wait "NixOS $latest is out" "$body" || true)
 
   case "$choice" in
-    upgrade) open_terminal ;;
+    upgrade) open_terminal "$latest" ;;
     notes) xdg-open "$NOTES_URL" >/dev/null 2>&1 & disown ;;
     later)
       mkdir -p "$STATE_DIR"
