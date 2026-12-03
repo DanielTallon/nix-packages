@@ -115,13 +115,20 @@ snoozed() {
 
 open_terminal() {
   # --hold keeps the window open at the end so the result can be read.
-  # The terminal gets its own scope: the check runs as a oneshot user service,
-  # and when that finishes systemd kills everything left in its cgroup,
-  # which would take the terminal (and a half-done upgrade) with it.
+  # The terminal runs as its own transient user service: the check runs as a
+  # oneshot user service, and when that finishes systemd kills everything
+  # left in its cgroup, which would take the terminal (and a half-done
+  # upgrade) with it. Not --scope: a backgrounded `systemd-run --scope` can
+  # be killed before it has moved itself out. Without --scope, systemd-run
+  # returns once the manager has started the unit, so there is no race.
+  # The unit gets the user manager's environment (WAYLAND_DISPLAY etc.);
+  # $SELF is the wrapper, so it sets its own PATH again.
   if command -v systemd-run >/dev/null && [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
-    systemd-run --user --scope --collect --quiet \
-      --description="NixOS $1 upgrade" -- \
-      "${TERMINAL[@]}" "$SELF" upgrade --hold &
+    systemd-run --user --collect --quiet \
+      --unit="$PROG-upgrade" --description="NixOS $1 upgrade" -- \
+      "${TERMINAL[@]}" "$SELF" upgrade --hold \
+      || echo "$PROG: could not start the upgrade terminal" >&2
+    return 0
   else
     "${TERMINAL[@]}" "$SELF" upgrade --hold &
   fi

@@ -4,7 +4,8 @@
 # the nix already installed, so locking talks to your own daemon and config.
 # gitMinimal: only `git ls-remote` and `git diff` are used, and full git
 # brings perl along (for send-email and the like).
-# systemd: systemd-run, so the upgrade terminal outlives the check service.
+# systemd: systemd-run, so the upgrade terminal runs as its own unit and
+# outlives the check service.
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "nixos-update-notifier";
   version = "0.1.0";
