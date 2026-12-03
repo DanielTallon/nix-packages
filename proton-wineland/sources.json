@@ -1,7 +1,7 @@
 {
-  "version": "11.0-20261127",
+  "version": "11.0-20261202",
   "hashes": {
-    "x86_64_v3": "sha256-JWeYFM/r60Y2HRAhdPrcp8mo0F6+TiFF6R/Z45GP/SQ=",
-    "x86_64": "sha256-oLpz3YhmmZHtEu1QNfBAS87cIqy3/lxJgzUXnXR0R2k="
+    "x86_64_v3": "sha256-WvZVyWAzzeQj1Ju9VTibjq6GvkuNhQwGSVKICKeaN9I=",
+    "x86_64": "sha256-M0up0Ubc2tazuGRKIU9b65H0sRsUYqODvHksu8hYU1s="
   }
 }
