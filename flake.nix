@@ -2,7 +2,7 @@
     description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, proton-wineland, nixed-error, wallpaperpicker, flow-desktop, photo2scan, brave-origin, plymouth-nixos-chase, nixos-update-notifier, jopdf";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-utils.url = "github:numtide/flake-utils";
     # OpenGL wrapper for running wallpaperpicker outside NixOS
     # (wallpaperpicker-nixgl). Only its expressions are used, built with
