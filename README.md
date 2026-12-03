@@ -5,6 +5,7 @@ use and shared here in case they're useful to anyone else:
 
 - **[`lgl-papercutter`](./lgl-papercutter)** — [LGL Papercutter](https://github.com/linuxgamerlife/lgl-papercutter), a Qt6/ImageMagick wallpaper editor for Linux. Pinned to `v0.3.0`, MIT licensed.
 - **[`kenku-fm`](./kenku-fm)** — [Kenku FM](https://www.kenku.fm/), an offline-capable text-to-speech and soundboard app for tabletop audio. Built from upstream's `.deb` release. You can check out their GitHub [here](https://github.com/owlbear-rodeo/kenku-fm). Kenku-FM is proprietary/unfree.
+- **[`jopdf`](./jopdf)** — [JOPDF](https://www.jopdf.com/), a free PDF editor, converter and reader (edit, OCR, compress, merge, sign). Built from upstream's `.deb`, which bundles its own Qt 5; runs under X11/XWayland. A [scheduled workflow](./.github/workflows/update-jopdf.yml) checks daily for a new release, builds it, and commits the bump. x86_64-linux only. JOPDF is proprietary/unfree.
 - **[`boot-gardener`](https://github.com/DanielTallon/nix-packages/blob/main/boot-gardener)** — Boot Gardener, a bash (`jq` + `fzf`) tool for NixOS to pick, pin, prune, harvest, or garbage-collect boot-menu generations on Limine, systemd-boot, or GRUB, plus a rescue mode for a full `/boot` partition. Own project, MIT licensed.
 - **[`proton-wineland`](./proton-wineland)** — [Proton Wineland](https://github.com/nanomatters/proton-cachyos), a Wayland-focused Proton fork, packaged as a Steam compatibility tool. Restores DLSS, frame generation and ray/path tracing in *The Witcher 3* 5.x with no exe patching. x86_64-linux only. See [proton-wineland](#proton-wineland) below.
 - **[`nixed-error`](./nixed-error)** — explains a failed NixOS rebuild in plain words: what went wrong, the file and line, whether it's your config, upstream, or your machine, and how to fix it. Rule-based (no LLM, no network). This is my own project, and still very much in testing. It can be very useful, but it is nothing to write home about.
@@ -23,8 +24,8 @@ Each package is exposed on its own — installing or building one never pulls in
 A [GitHub Action](./.github/workflows/cachix.yml) builds every x86_64-linux package on
 each push to `main` and uploads them to [Cachix](https://danieltallon.cachix.org), so
 `flow-desktop` and the rest download instead of compiling. `brave-origin`,
-`proton-wineland` and `kenku-fm` are built there too but not uploaded: they're
-repackaged upstream binaries (large, nothing to compile), and Kenku FM is unfree.
+`proton-wineland`, `kenku-fm` and `jopdf` are built there too but not uploaded: they're
+repackaged upstream binaries (large, nothing to compile), and Kenku FM and JOPDF are unfree.
 
 On NixOS:
 
@@ -110,10 +111,10 @@ imports = [ inputs.nix-packages.homeModules.wallpaperpicker ];
 programs.wallpaperpicker.enable = true;
 ```
 
-## A note on `kenku-fm`
+## A note on `kenku-fm` and `jopdf`
 
-Kenku FM is not my program and is proprietary software.
-This flake scopes nixpkgs' `allowUnfreePredicate` to just this one package (see `flake.nix`), so
+Kenku FM and JOPDF are not my programs and are proprietary software.
+This flake scopes nixpkgs' `allowUnfreePredicate` to just these two packages (see `flake.nix`), so
 building or installing it works out of the box — no `NIXPKGS_ALLOW_UNFREE`
 or `--impure` needed.
 
@@ -301,11 +302,16 @@ nix-packages/
 │   ├── cachix.yml                  # builds everything, fills the binary cache
 │   ├── pages.yml                   # publishes photo2scan's web page
 │   ├── update-brave-origin.yml
+│   ├── update-jopdf.yml
 │   └── update-proton-wineland.yml
 ├── lgl-papercutter/
 │   └── lgl-papercutter.nix
 ├── kenku-fm/
 │   └── kenku-fm.nix
+├── jopdf/
+│   ├── jopdf.nix
+│   ├── sources.json                # version + hash, kept current by update.sh
+│   └── update.sh
 ├── boot-gardener/
 │   └── boot-gardener.nix
 ├── nixed-error/

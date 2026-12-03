@@ -1,5 +1,5 @@
 {
-    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, proton-wineland, nixed-error, wallpaperpicker, flow-desktop, photo2scan, brave-origin, plymouth-nixos-chase, nixos-update-notifier";
+    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, proton-wineland, nixed-error, wallpaperpicker, flow-desktop, photo2scan, brave-origin, plymouth-nixos-chase, nixos-update-notifier, jopdf";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -18,7 +18,7 @@
       let
        pkgs = import nixpkgs {
         inherit system;
-        config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "kenku-fm" ];
+        config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "kenku-fm" "jopdf" ];
       };
        wallpaperpicker = pkgs.callPackage ./wallpaperpicker/wallpaperpicker.nix { };
        # Mesa drivers (Intel, AMD, nouveau). NVIDIA's proprietary driver needs
@@ -59,6 +59,8 @@
             # Steam compat tools (prebuilt upstream releases), x86_64-linux only.
             proton-wineland = pkgs.callPackage ./proton-wineland/proton-wineland.nix { };
             proton-wineland-x86_64 = pkgs.callPackage ./proton-wineland/proton-wineland.nix { variant = "x86_64"; };
+            # JOPDF PDF editor, from the official .deb (unfree, amd64 only).
+            jopdf = pkgs.callPackage ./jopdf/jopdf.nix { };
         };
       }
     ) // {
@@ -94,6 +96,7 @@
         brave-origin = final.callPackage ./brave-origin/brave-origin.nix { };
         proton-wineland = final.callPackage ./proton-wineland/proton-wineland.nix { };
         proton-wineland-x86_64 = final.callPackage ./proton-wineland/proton-wineland.nix { variant = "x86_64"; };
+        jopdf = final.callPackage ./jopdf/jopdf.nix { };
       };
     };
 }

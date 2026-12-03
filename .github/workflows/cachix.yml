@@ -22,8 +22,8 @@ env:
   # Built (so CI still checks them) but not pushed:
   #   brave-origin, proton-wineland*: repackaged upstream binaries, nothing to
   #     compile, large, and updated often. They'd use up the free plan's 5 GB.
-  #   kenku-fm: unfree, so not ours to redistribute.
-  NO_PUSH: brave-origin proton-wineland proton-wineland-x86_64 kenku-fm
+  #   kenku-fm, jopdf: unfree, so not ours to redistribute.
+  NO_PUSH: brave-origin proton-wineland proton-wineland-x86_64 kenku-fm jopdf
 
 jobs:
   build:
