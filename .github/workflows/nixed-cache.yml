@@ -29,10 +29,12 @@ env:
   CACHIX_NAME: danieltallon
   NIXED: github:DanielTallon/nixed
   # Packages (by pname) in nixos-stable's environment.systemPackages to build
-  # and push. Both are patched in nixed (modules/desktop/niri.nix,
-  # modules/system/vm.nix), so no other cache has them. Add any other
+  # and push. niri and vm-curator are patched in nixed
+  # (modules/desktop/niri.nix, modules/system/vm.nix), and
+  # amethyst-mod-manager comes from its own flake input
+  # (modules/gaming/gaming.nix), so no other cache has them. Add any other
   # package the laptop ends up compiling.
-  PNAMES: niri vm-curator
+  PNAMES: niri vm-curator amethyst-mod-manager
 
 jobs:
   build:
