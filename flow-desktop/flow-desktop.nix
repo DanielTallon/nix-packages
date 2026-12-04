@@ -126,9 +126,14 @@ stdenv.mkDerivation (finalAttrs: {
   # Local: keep WebKitGTK off NVDEC for H.264. nvh264dec outranks avdec_h264, and
   # its frames reach the screen with uneven pacing (240p H.264 played visibly
   # jittery on an RTX 4070 SUPER); software decoding plays smoothly.
+  # Local: decode H.264 with OpenH264, not avdec_h264. Since the GStreamer 1.28.9 /
+  # FFmpeg 9.0.2 / WebKitGTK 2.54.3 bump, avdec_h264 fails inside WebKit's MSE
+  # player ("Couldn't get codec frame", then "Failed to send data for decoding"):
+  # green frame or endless spinner, audio only. It still decodes fine in a plain
+  # gst-launch pipeline. Recheck avdec_h264 on the next gst-libav/WebKitGTK update.
   preFixup = ''
     gappsWrapperArgs+=(
-      --set-default GST_PLUGIN_FEATURE_RANK nvh264dec:NONE
+      --set-default GST_PLUGIN_FEATURE_RANK nvh264dec:NONE,avdec_h264:NONE,openh264dec:PRIMARY
       --set-default FLOW_NODE ${lib.getExe nodejs-slim_22}
       --set-default FLOW_INTEGRITY_SCRIPT $out/lib/Flow/sidecar/integrity.cjs
       --prefix PATH : ${lib.makeBinPath [ gst_all_1.gstreamer ]}
