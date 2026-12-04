@@ -20,7 +20,7 @@
 #                                          generation" messages use it)
 # Everything else (including a bare $VAR) is literal.
 
-{ lib, stdenvNoCC, makeWrapper, writeText, jq, fzf, coreutils, gnused, gawk, util-linux, findutils, diffutils, less
+{ lib, stdenvNoCC, makeWrapper, makeDesktopItem, copyDesktopItems, writeText, jq, fzf, coreutils, gnused, gawk, util-linux, findutils, diffutils, less
 }:
 
 let
@@ -3320,7 +3320,26 @@ stdenvNoCC.mkDerivation {
   dontUnpack = true;
   dontBuild = true;
 
-  nativeBuildInputs = [ makeWrapper ];
+  nativeBuildInputs = [ makeWrapper copyDesktopItems ];
+
+  # Lets it be opened from an app launcher. Terminal=true leaves the choice
+  # of terminal to whoever launches it, rather than naming one here:
+  # Noctalia uses $TERMINAL or the first it finds (Ghostty, Konsole, ...),
+  # KDE uses the terminal set in System Settings (Konsole by default), and
+  # GNOME uses xdg-terminal-exec or its own list.
+  desktopItems = [
+    (makeDesktopItem {
+      name = "boot-gardener";
+      desktopName = "Boot Gardener";
+      genericName = "Boot Menu Manager";
+      comment = "Pick, pin, prune, or harvest NixOS generations in your boot menu";
+      exec = "boot-gardener";
+      terminal = true;
+      icon = "drive-harddisk-system";
+      categories = [ "System" ];
+      keywords = [ "boot" "generation" "rollback" "limine" "grub" "systemd-boot" "nixos" ];
+    })
+  ];
 
   installPhase = ''
     runHook preInstall
