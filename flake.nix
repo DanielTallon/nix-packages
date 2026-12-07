@@ -1,5 +1,5 @@
 {
-    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, proton-wineland, nixed-error, wallpaperpicker, flow-desktop, photo2scan, brave-origin, plymouth-nixos-chase, nixos-update-notifier, jopdf";
+    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -14,6 +14,23 @@
   };
 
   outputs = { self, nixpkgs, flake-utils, nixgl }:
+    let
+      # brave-origin and proton-wineland moved to nixpkgs in December 2026.
+      # Their old names still work for a while: they give the nixpkgs package
+      # and print a warning naming the replacement. Remove after 2027-03.
+      movedToNixpkgs = pkgs: old: new: pkg:
+        pkgs.lib.warn "github:DanielTallon/nix-packages: ${old} is in nixpkgs now; use pkgs.${new} instead. This name goes away after March 2027." pkg;
+      # nixpkgs' Wineland, renamed to "Proton-Wineland" in Steam like the old
+      # package, so games keep their compatibility tool setting.
+      winelandAliases = pkgs: {
+        proton-wineland = movedToNixpkgs pkgs "proton-wineland"
+          ''proton-wineland-v3-bin.overrideAttrs { steamDisplayName = "Proton-Wineland"; }''
+          (pkgs.proton-wineland-v3-bin.overrideAttrs { steamDisplayName = "Proton-Wineland"; });
+        proton-wineland-x86_64 = movedToNixpkgs pkgs "proton-wineland-x86_64"
+          ''proton-wineland-bin.overrideAttrs { steamDisplayName = "Proton-Wineland"; }''
+          (pkgs.proton-wineland-bin.overrideAttrs { steamDisplayName = "Proton-Wineland"; });
+      };
+    in
     flake-utils.lib.eachDefaultSystem (system:
       let
        pkgs = import nixpkgs {
@@ -53,12 +70,10 @@
             plymouth-nixos-chase = pkgs.callPackage ./plymouth-nixos-chase/package.nix { };
             plymouth-nixos-chase-glitch = pkgs.callPackage ./plymouth-nixos-chase/package.nix { settings.glitch = 2; };
         } // nixpkgs.lib.optionalAttrs (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
-            # Brave Origin, from Brave's .deb. Kept current by update-brave-origin.yml.
-            brave-origin = pkgs.callPackage ./brave-origin/brave-origin.nix { };
+            # Moved to nixpkgs; this name now gives the nixpkgs package, with a warning.
+            brave-origin = movedToNixpkgs pkgs "brave-origin" "brave-origin" pkgs.brave-origin;
         } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
-            # Steam compat tools (prebuilt upstream releases), x86_64-linux only.
-            proton-wineland = pkgs.callPackage ./proton-wineland/proton-wineland.nix { };
-            proton-wineland-x86_64 = pkgs.callPackage ./proton-wineland/proton-wineland.nix { variant = "x86_64"; };
+            inherit (winelandAliases pkgs) proton-wineland proton-wineland-x86_64;
             # JOPDF PDF editor, from the official .deb (unfree, amd64 only).
             jopdf = pkgs.callPackage ./jopdf/jopdf.nix { };
         };
@@ -93,10 +108,9 @@
         nixos-update-notifier = final.callPackage ./nixos-update-notifier/nixos-update-notifier.nix { };
         plymouth-nixos-chase = final.callPackage ./plymouth-nixos-chase/package.nix { };
         plymouth-nixos-chase-glitch = final.callPackage ./plymouth-nixos-chase/package.nix { settings.glitch = 2; };
-        brave-origin = final.callPackage ./brave-origin/brave-origin.nix { };
-        proton-wineland = final.callPackage ./proton-wineland/proton-wineland.nix { };
-        proton-wineland-x86_64 = final.callPackage ./proton-wineland/proton-wineland.nix { variant = "x86_64"; };
+        # brave-origin is in nixpkgs under the same name, so the overlay
+        # leaves it alone. The Wineland names point at nixpkgs, with a warning.
         jopdf = final.callPackage ./jopdf/jopdf.nix { };
-      };
+      } // winelandAliases prev;
     };
 }

@@ -7,15 +7,14 @@ use and shared here in case they're useful to anyone else:
 - **[`kenku-fm`](./kenku-fm)** — [Kenku FM](https://www.kenku.fm/), an offline-capable text-to-speech and soundboard app for tabletop audio. Built from upstream's `.deb` release. You can check out their GitHub [here](https://github.com/owlbear-rodeo/kenku-fm). Kenku-FM is proprietary/unfree.
 - **[`jopdf`](./jopdf)** — [JOPDF](https://www.jopdf.com/), a free PDF editor, converter and reader (edit, OCR, compress, merge, sign). Built from upstream's `.deb`, which bundles its own Qt 5; runs under X11/XWayland. A [scheduled workflow](./.github/workflows/update-jopdf.yml) checks daily for a new release, builds it, and commits the bump. x86_64-linux only. JOPDF is proprietary/unfree.
 - **[`boot-gardener`](https://github.com/DanielTallon/nix-packages/blob/main/boot-gardener)** — Boot Gardener, a bash (`jq` + `fzf`) tool for NixOS to pick, pin, prune, harvest, or garbage-collect boot-menu generations on Limine, systemd-boot, or GRUB, plus a rescue mode for a full `/boot` partition. Own project, MIT licensed.
-- **[`proton-wineland`](./proton-wineland)** — [Proton Wineland](https://github.com/nanomatters/proton-cachyos), a Wayland-focused Proton fork, packaged as a Steam compatibility tool. Restores DLSS, frame generation and ray/path tracing in *The Witcher 3* 5.x with no exe patching. x86_64-linux only. See [proton-wineland](#proton-wineland) below.
 - **[`nixed-error`](./nixed-error)** — explains a failed NixOS rebuild in plain words: what went wrong, the file and line, whether it's your config, upstream, or your machine, and how to fix it. Rule-based (no LLM, no network). This is my own project, and still very much in testing. It can be very useful, but it is nothing to write home about.
 - **[`wallpaperpicker`](./wallpaperpicker)** — [kwepaperpicker](https://gitlab.com/theblackdon/qs-kwepaperpicker), packaged here as `wallpaperpicker`, a swatch-deck wallpaper picker for Quickshell. Brings its own icon font, and on KDE Plasma hands the chosen wallpaper to Plasma by default. Local patches add a trash button, a choice of transition and fill mode, and a transition on the picker's own screen. `wallpaperpicker-nixgl` is the same picker for Nix on other distros, and a Home Manager module (`homeModules.wallpaperpicker`) sets it up with autostart, a Plasma shortcut and colors from the wallpaper. See [wallpaperpicker](#wallpaperpicker) below. GPL-3.0-or-later.
 - **[`flow-desktop`](./flow-desktop)** — [Flow Desktop](https://github.com/Flow-Tube/Flow-Desktop), a privacy-respecting YouTube and YouTube Music client (Tauri 2), built from source. Based on [olafkfreund/nixos-FlowTube](https://github.com/olafkfreund/nixos-FlowTube)'s package, tracking upstream main, plus local patches: browser-style tabs (Ctrl+T, Ctrl+W, middle-click to open in a new tab), thumbnail previews above the seekbar, a reload button next to Back/Forward (also F5 and Ctrl+R), and music played without WebAudio unless the EQ is on, which fixes silent playback on some Bluetooth headphones. GPL-3.0.
 - **[`photo2scan`](./photo2scan)** — turns phone photos of paper pages into a scanned-looking PDF: finds the page, undoes the camera angle, evens out the lighting. Handy for forms someone photographed at an angle and sent you. Also a [web page](https://danieltallon.github.io/nix-packages/photo2scan/) that works on Windows, Linux and phones with nothing to install, and also takes existing PDFs and Word files. See [photo2scan](#photo2scan) below. This is my own project, and MIT licensed.
 - **[`nti`](./nti)** — Nix Temporary Install: try out programs from nixpkgs without a full system rebuild. They're kept in a plain list file you can see and edit by hand, and they are installed to your Nix user profile. When you take them off the list, they are gone from your profile. This works on NixOS and on other distros with Nix. See [nti](#nti) below. This is my own project, covered by the MIT license.
 - **[`nixos-update-notifier`](#nixos-update-notifier)** — a notification when a new NixOS stable release is out, with an **Upgrade** button that moves your flake's inputs from the old release branch to the new one (`nixos-26.05` → `nixos-26.11`, `release-26.05` → `release-26.11`) and runs your test rebuild. Puts everything back if the build fails. Home Manager module: `homeModules.nixos-update-notifier`. Own project, MIT licensed.
-- **[`brave-origin`](./brave-origin)** — [Brave Origin](https://brave.com/origin/), Brave with Rewards, Wallet, VPN, AI, News and telemetry taken out (free on Linux). Repackaged from the `.deb` in Brave's apt repo, adapted from the nixpkgs package removed in November 2026. A [scheduled workflow](./.github/workflows/update-brave-origin.yml) checks for a new release twice a day, builds it, and commits the bump. Policies go in `/etc/brave/policies/managed/`. x86_64-linux and aarch64-linux. MPL-2.0.
 - **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Both also come as video files (1080p, lossless, and Steam Deck startup movie). See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
+- **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
 
 Each package is exposed on its own — installing or building one never pulls in the others.
 
@@ -23,9 +22,8 @@ Each package is exposed on its own — installing or building one never pulls in
 
 A [GitHub Action](./.github/workflows/cachix.yml) builds every x86_64-linux package on
 each push to `main` and uploads them to [Cachix](https://danieltallon.cachix.org), so
-`flow-desktop` and the rest download instead of compiling. `brave-origin`,
-`proton-wineland`, `kenku-fm` and `jopdf` are built there too but not uploaded: they're
-repackaged upstream binaries (large, nothing to compile), and Kenku FM and JOPDF are unfree.
+`flow-desktop` and the rest download instead of compiling. `kenku-fm` and `jopdf`
+are built there too but not uploaded: they're unfree, so not mine to redistribute.
 
 On NixOS:
 
@@ -50,7 +48,6 @@ nix run github:DanielTallon/nix-packages#boot-gardener
 nix run github:DanielTallon/nix-packages#nixed-error
 nix run github:DanielTallon/nix-packages#wallpaperpicker
 nix run github:DanielTallon/nix-packages#flow-desktop
-nix run github:DanielTallon/nix-packages#brave-origin
 nix run github:DanielTallon/nix-packages#photo2scan -- -o form.pdf photo1.jpg photo2.jpg
 nix run github:DanielTallon/nix-packages#nti
 ```
@@ -62,7 +59,6 @@ nix run --extra-experimental-features "nix-command flakes" github:DanielTallon/n
 nix run --extra-experimental-features "nix-command flakes" github:DanielTallon/nix-packages#nixed-error
 nix run --extra-experimental-features "nix-command flakes" github:DanielTallon/nix-packages#wallpaperpicker
 nix run --extra-experimental-features "nix-command flakes" github:DanielTallon/nix-packages#flow-desktop
-nix run --extra-experimental-features "nix-command flakes" github:DanielTallon/nix-packages#brave-origin
 nix run --extra-experimental-features "nix-command flakes" github:DanielTallon/nix-packages#photo2scan -- -o form.pdf photo1.jpg photo2.jpg
 ```
 
@@ -78,14 +74,12 @@ nix profile install github:DanielTallon/nix-packages#boot-gardener
 nix profile install github:DanielTallon/nix-packages#nixed-error
 nix profile install github:DanielTallon/nix-packages#wallpaperpicker
 nix profile install github:DanielTallon/nix-packages#flow-desktop
-nix profile install github:DanielTallon/nix-packages#brave-origin
 nix profile install github:DanielTallon/nix-packages#photo2scan
 nix profile install github:DanielTallon/nix-packages#nti
 ```
 
-(`proton-wineland` is a Steam compatibility tool, not a program you run or install
-this way — see its section below. On distros other than NixOS, `wallpaperpicker` needs its
-nixGL build instead: see [Other distros](#other-distros-pikaos-arch-fedora-).)
+(On distros other than NixOS, `wallpaperpicker` needs its nixGL build instead: see
+[Other distros](#other-distros-pikaos-arch-fedora-).)
 
 **As a flake input, per-package:**
 ```nix
@@ -101,8 +95,8 @@ inputs.nix-packages.url = "github:DanielTallon/nix-packages";
 
 nixpkgs.overlays = [ inputs.nix-packages.overlays.default ];
 # now available anywhere in your config as pkgs.lgl-papercutter / pkgs.kenku-fm /
-# pkgs.boot-gardener / pkgs.proton-wineland / pkgs.nixed-error /
-# pkgs.wallpaperpicker / pkgs.flow-desktop / pkgs.photo2scan / pkgs.brave-origin / pkgs.nti
+# pkgs.boot-gardener / pkgs.nixed-error /
+# pkgs.wallpaperpicker / pkgs.flow-desktop / pkgs.photo2scan / pkgs.nti
 ```
 
 **As a Home Manager module** (just `wallpaperpicker` for now; see [its section](#home-manager)):
@@ -289,10 +283,6 @@ have it as a flake input, `nix flake update nix-packages` pulls in whatever's on
 `nixed-error` is my own project too, and its source lives in `nixed-error/`
 itself (see its README and CLAUDE.md), so there is no upstream to bump.
 
-`proton-wineland` and `brave-origin` update themselves: scheduled GitHub Actions
-bump their `sources.json` (see proton-wineland's section below), so there's
-nothing to do by hand beyond `nix flake update nix-packages`.
-
 ## Structure
 
 ```
@@ -301,9 +291,7 @@ nix-packages/
 ├── .github/workflows/
 │   ├── cachix.yml                  # builds everything, fills the binary cache
 │   ├── pages.yml                   # publishes photo2scan's web page
-│   ├── update-brave-origin.yml
-│   ├── update-jopdf.yml
-│   └── update-proton-wineland.yml
+│   └── update-jopdf.yml
 ├── lgl-papercutter/
 │   └── lgl-papercutter.nix
 ├── kenku-fm/
@@ -338,10 +326,6 @@ nix-packages/
 │   ├── flow-desktop-reload-button.patch
 │   ├── flow-desktop-tabs.patch
 │   └── flow-desktop-webaudio-only-for-eq.patch
-├── brave-origin/
-│   ├── brave-origin.nix
-│   ├── sources.json
-│   └── update.sh
 ├── photo2scan/
 │   ├── photo2scan.nix
 │   ├── photo2scan.py
@@ -350,78 +334,33 @@ nix-packages/
 ├── nti/
 │   ├── nti.nix
 │   └── nti.sh
-├── nixos-update-notifier/
-│   ├── nixos-update-notifier.nix
-│   ├── nixos-update-notifier.sh
-│   └── home-module.nix             # homeModules.nixos-update-notifier
-└── proton-wineland/
-    ├── proton-wineland.nix
-    ├── sources.json
-    └── update.sh
+└── nixos-update-notifier/
+    ├── nixos-update-notifier.nix
+    ├── nixos-update-notifier.sh
+    └── home-module.nix             # homeModules.nixos-update-notifier
 ```
 
-## proton-wineland
+## Moved to nixpkgs: brave-origin and proton-wineland
 
-[Proton Wineland](https://github.com/nanomatters/proton-cachyos) (a Wayland-focused Proton fork, published from nanomatters/proton-cachyos) packaged as a Steam compatibility tool. This is unofficial packaging of the upstream prebuilt releases.
+Both packages are in nixpkgs now, so this repo no longer builds them. The old
+names still work until March 2027: they give you the nixpkgs package and print
+a warning naming the replacement. Switch over before then:
 
-| Attribute | Build | Needs |
-| --- | --- | --- |
-| `proton-wineland` | `x86_64_v3` (default) | a CPU with AVX2 |
-| `proton-wineland-x86_64` | `x86_64` | any x86_64 CPU |
+| Old name here | nixpkgs |
+| --- | --- |
+| `brave-origin` | `pkgs.brave-origin` (same profile folder, `~/.config/BraveSoftware/Brave-Origin`) |
+| `proton-wineland` (AVX2) | `pkgs.proton-wineland-v3-bin` |
+| `proton-wineland-x86_64` | `pkgs.proton-wineland-bin` |
 
-Not sure about AVX2? `grep -m1 -o avx2 /proc/cpuinfo` prints `avx2` if you have it.
-
-**Stable name in Steam.** Upstream names each release after its version, so Steam forgets a game's tool selection on every update. This package renames it to **Proton-Wineland**, so your per-game choice survives updates.
-
-**Automatic updates.** A daily GitHub Action (`update-proton-wineland`) checks for new `wineland-*` releases, updates `proton-wineland/sources.json`, verifies that both variants build, and commits. To pick up a new version, update this flake input and rebuild.
-
-### NixOS
+**Keep your Wineland choice in Steam.** nixpkgs names the tools
+**Proton-Wineland-v3** and **Proton-Wineland**. If you used the AVX2 package
+from here, rename the nixpkgs one so games keep the tool you picked:
 
 ```nix
-# flake.nix
-inputs.nix-packages.url = "github:DanielTallon/nix-packages";
-
-# configuration
 programs.steam.extraCompatPackages = [
-  inputs.nix-packages.packages.x86_64-linux.proton-wineland
+  (pkgs.proton-wineland-v3-bin.overrideAttrs { steamDisplayName = "Proton-Wineland"; })
 ];
 ```
-
-Or with the overlay (`nixpkgs.overlays = [ inputs.nix-packages.overlays.default ];`), use `pkgs.proton-wineland`.
-
-Rebuild, fully restart Steam (Steam → Exit), then pick **Proton-Wineland** under the game's Properties → Compatibility.
-
-Updating:
-
-```sh
-nix flake update nix-packages
-sudo nixos-rebuild switch --flake .
-```
-
-### Other distros with Nix (native Steam)
-
-Steam reads compatibility tools from `~/.local/share/Steam/compatibilitytools.d`. Build the tool and symlink it there:
-
-```sh
-mkdir -p ~/.local/share/Steam/compatibilitytools.d
-nix build github:DanielTallon/nix-packages#proton-wineland^steamcompattool \
-  -o ~/.local/share/Steam/compatibilitytools.d/Proton-Wineland
-```
-
-The `-o` link also acts as a GC root, so `nix-collect-garbage` won't remove it. To update, run the same command again.
-
-### Flatpak Steam
-
-The Flatpak sandbox can't follow symlinks into `/nix/store`, so copy the files instead:
-
-```sh
-dest=~/.var/app/com.valvesoftware.Steam/data/Steam/compatibilitytools.d/Proton-Wineland
-rm -rf "$dest"
-cp -rL "$(nix build github:DanielTallon/nix-packages#proton-wineland^steamcompattool --no-link --print-out-paths)" "$dest"
-chmod -R u+w "$dest"
-```
-
-Repeat these commands to update. (`chmod` makes the copy writable again; Nix store files are read-only, so without it a later `rm` asks about every file.)
 
 ### Notes: The Witcher 3 5.x ("Remastered")
 
@@ -431,7 +370,6 @@ Wineland 11.0-20260930 and newer restores DLSS, frame generation, ray tracing an
 - Tested on NVIDIA (RTX 4070 SUPER, driver 610): RT and path tracing ran stable for 15+ minutes with these launch options:
   `MANGOHUD=1 PROTON_ENABLE_NVAPI=1 %command%`
 - Wineland enables Wine's Wayland driver by default. On a multi-monitor setup, the game may open on the wrong display the first time. Moving it to the right screen and setting the resolution once in the game's settings sticks across launches. If windowing misbehaves, `PROTON_ENABLE_WAYLAND=0` falls back to XWayland.
-
 
 ## nti
 

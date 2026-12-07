@@ -20,8 +20,8 @@ permissions:
 env:
   CACHIX_NAME: danieltallon
   # Built (so CI still checks them) but not pushed:
-  #   brave-origin, proton-wineland*: repackaged upstream binaries, nothing to
-  #     compile, large, and updated often. They'd use up the free plan's 5 GB.
+  #   brave-origin, proton-wineland*: aliases to nixpkgs packages (until
+  #     2027-03), which cache.nixos.org already has.
   #   kenku-fm, jopdf: unfree, so not ours to redistribute.
   NO_PUSH: brave-origin proton-wineland proton-wineland-x86_64 kenku-fm jopdf
 
