@@ -13,7 +13,7 @@ use and shared here in case they're useful to anyone else:
 - **[`photo2scan`](./photo2scan)** — turns phone photos of paper pages into a scanned-looking PDF: finds the page, undoes the camera angle, evens out the lighting. Handy for forms someone photographed at an angle and sent you. Also a [web page](https://danieltallon.github.io/nix-packages/photo2scan/) that works on Windows, Linux and phones with nothing to install, and also takes existing PDFs and Word files. See [photo2scan](#photo2scan) below. This is my own project, and MIT licensed.
 - **[`nti`](./nti)** — Nix Temporary Install: try out programs from nixpkgs without a full system rebuild. They're kept in a plain list file you can see and edit by hand, and they are installed to your Nix user profile. When you take them off the list, they are gone from your profile. This works on NixOS and on other distros with Nix. See [nti](#nti) below. This is my own project, covered by the MIT license.
 - **[`nixos-update-notifier`](#nixos-update-notifier)** — a notification when a new NixOS stable release is out, with an **Upgrade** button that moves your flake's inputs from the old release branch to the new one (`nixos-26.05` → `nixos-26.11`, `release-26.05` → `release-26.11`) and runs your test rebuild. Puts everything back if the build fails. Home Manager module: `homeModules.nixos-update-notifier`. Own project, MIT licensed.
-- **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
+- **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Either can be recolored to any base16 color scheme (Nord, Dracula, Catppuccin…). Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
 
 Each package is exposed on its own — installing or building one never pulls in the others.
@@ -556,7 +556,9 @@ white table may not be found; then it says so and uses the whole photo.
 A boot splash of the official NixOS logo (snowflake and "NixOS" text) on black. A light runs clockwise around
 the snowflake: one lambda at full brightness with a short trail fading behind it, the rest dimmed.
 `plymouth-nixos-chase-glitch` is the same chase, with a short glitch burst once per loop
-(torn slices, a red/cyan split, scanlines and neon blocks).
+(torn slices, a red/cyan split, scanlines and neon blocks). Both can take their colors from a base16 color
+scheme instead, such as your desktop's (see [Colour schemes](#colour-schemes)), and the same logo comes as
+[desktop wallpapers](#wallpapers).
 
 The frames are made when the package builds, straight from the logo's SVG, so the whole theme is under 1 MB
 (24 frames; 48 with the glitch). Your password prompt for an encrypted disk, and "Booting…"/"Shutting down…"
@@ -715,6 +717,9 @@ When a scheme's blue and cyan are too close to tell apart (Nord's are), the dark
 background until the two differ as much as the logo's own blues do.
 
 ### Credits
+
+The color schemes and the wallpapers are by [brett](https://github.com/brett)
+([#1](https://github.com/DanielTallon/nix-packages/pull/1), [#2](https://github.com/DanielTallon/nix-packages/pull/2)). Thank you!
 
 "NixOS Logo" by [Simon Frankau](https://github.com/simon-frankau),
 [Tim Cuthbertson](https://github.com/timbertson),
