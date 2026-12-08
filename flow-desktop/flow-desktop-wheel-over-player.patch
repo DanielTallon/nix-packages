@@ -1,0 +1,101 @@
+diff --git a/src/components/watch/GlobalVideoPlayer.tsx b/src/components/watch/GlobalVideoPlayer.tsx
+index 5f4bcfa3..ea6e0d5b 100644
+--- a/src/components/watch/GlobalVideoPlayer.tsx
++++ b/src/components/watch/GlobalVideoPlayer.tsx
+@@ -41,6 +41,30 @@ function boundsEqual(a: PlayerBounds | null, b: PlayerBounds | null) {
+   return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
+ }
+ 
++// One wheel "line" in pixels, for the rare event that isn't in pixel units.
++const WHEEL_LINE_PX = 40;
++// Pixel deltas at least this large are mouse-wheel notches; smaller ones are
++// touchpad motion.
++const WHEEL_NOTCH_PX = 40;
++
++function canScrollY(el: Element, dy: number) {
++  const { overflowY } = getComputedStyle(el);
++  if (overflowY !== "auto" && overflowY !== "scroll") return false;
++  return dy < 0
++    ? el.scrollTop > 0
++    : Math.ceil(el.scrollTop + el.clientHeight) < el.scrollHeight;
++}
++
++// The innermost element behind `frame` at (x, y) that can still scroll by dy,
++// as the wheel would have found it had the frame not been in the way.
++function scrollerBehind(frame: HTMLElement, x: number, y: number, dy: number) {
++  const under = document.elementsFromPoint(x, y).find((el) => !frame.contains(el));
++  for (let node = under ?? null; node; node = node.parentElement) {
++    if (node instanceof HTMLElement && canScrollY(node, dy)) return node;
++  }
++  return null;
++}
++
+ export function GlobalVideoPlayer() {
+   const navigate = useNavigate();
+   const location = useLocation();
+@@ -85,6 +109,65 @@ export function GlobalVideoPlayer() {
+   // While the pop-out owns playback it also owns the OS transport controls.
+   useMediaSessionMetadata(!isPoppedOut);
+ 
++  // Local: the docked player and the miniplayer are fixed frames laid over the
++  // page, outside its scroll container (<main>), so a wheel over the video
++  // reached only the window, which never scrolls. Hand the wheel to whatever
++  // scrolls behind the frame, as a browser does for YouTube's player.
++  useEffect(() => {
++    const frame = frameRef.current;
++    if (!frame || isVideoFullscreen || isPoppedOut) return;
++
++    let pending: { el: HTMLElement; top: number } | null = null;
++    let pendingTimer: number | null = null;
++
++    const onWheel = (event: WheelEvent) => {
++      if (event.defaultPrevented || event.ctrlKey) return;
++      let dy = event.deltaY;
++      if (!dy || Math.abs(event.deltaX) > Math.abs(dy)) return;
++
++      // Menus inside the player (quality, speed, captions, chapters) scroll
++      // themselves.
++      for (
++        let node = event.target instanceof Element ? event.target : null;
++        node && node !== frame;
++        node = node.parentElement
++      ) {
++        if (canScrollY(node, dy)) return;
++      }
++
++      const scroller = scrollerBehind(frame, event.clientX, event.clientY, dy);
++      if (!scroller) return;
++      event.preventDefault();
++
++      if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) dy *= WHEEL_LINE_PX;
++      else if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) dy *= scroller.clientHeight;
++
++      if (Math.abs(dy) < WHEEL_NOTCH_PX) {
++        pending = null;
++        scroller.scrollBy({ top: dy, behavior: "auto" });
++        return;
++      }
++
++      // Notches animate like the page's own wheel scrolling. Quick notches add
++      // up toward one target rather than each restarting from mid-animation.
++      const max = scroller.scrollHeight - scroller.clientHeight;
++      const from = pending?.el === scroller ? pending.top : scroller.scrollTop;
++      pending = { el: scroller, top: Math.min(max, Math.max(0, from + dy)) };
++      scroller.scrollTo({ top: pending.top, behavior: "smooth" });
++      if (pendingTimer !== null) window.clearTimeout(pendingTimer);
++      pendingTimer = window.setTimeout(() => {
++        pending = null;
++        pendingTimer = null;
++      }, 250);
++    };
++
++    frame.addEventListener("wheel", onWheel, { passive: false });
++    return () => {
++      frame.removeEventListener("wheel", onWheel);
++      if (pendingTimer !== null) window.clearTimeout(pendingTimer);
++    };
++  }, [isVideoFullscreen, isPoppedOut, currentVideo?.id]);
++
+   useEffect(() => {
+     if (isFloating || isPoppedOut || isVideoFullscreen || !currentVideo) return;
+ 

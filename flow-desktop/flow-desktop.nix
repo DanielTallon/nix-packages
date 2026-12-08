@@ -53,6 +53,10 @@ stdenv.mkDerivation (finalAttrs: {
     # middle-click or Ctrl+click opens a page in a background tab. Applies on
     # top of the reload-button patch.
     ./flow-desktop-tabs.patch
+    # Local: mouse wheel over the video scrolls the page. The docked player and
+    # the miniplayer are fixed frames over the page, outside its scroll
+    # container, so the wheel went nowhere; hand it to what scrolls behind.
+    ./flow-desktop-wheel-over-player.patch
   ];
 
   pnpmDeps = fetchPnpmDeps {
