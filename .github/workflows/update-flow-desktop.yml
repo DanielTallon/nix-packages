@@ -13,6 +13,10 @@ name: update-flow-desktop
 # packaging fixes (2026-12-07 needed aws-lc and AppIndicator), and a silent
 # failure would leave Flow stuck again.
 #
+# A passing build is pushed to Cachix, as cachix.yml would after the merge.
+# So after merging, machines download Flow at once instead of waiting for the
+# cachix workflow or compiling it: the merge leaves the package unchanged.
+#
 # One-time setup: Settings → Actions → General → Workflow permissions →
 # "Allow GitHub Actions to create and approve pull requests".
 
@@ -41,6 +45,14 @@ jobs:
           # For update.sh's nix-shell line.
           nix_path: nixpkgs=channel:nixos-unstable
 
+      # Also a substituter, so unchanged dependencies download. skipPush: push
+      # only Flow, below, not every store path the build touched.
+      - uses: cachix/cachix-action@v16
+        with:
+          name: danieltallon
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
+
       - name: Bump to upstream main
         id: bump
         run: ./flow-desktop/update.sh
@@ -52,6 +64,11 @@ jobs:
         run: |
           set -o pipefail
           nix build .#flow-desktop --no-link -L 2>&1 | tee build.log
+
+      # Cachix skips paths that cache.nixos.org already has.
+      - name: Push to Cachix
+        if: steps.build.outcome == 'success'
+        run: nix path-info -r .#flow-desktop | cachix push danieltallon
 
       - name: Write PR description
         if: steps.bump.outputs.updated == 'true'
