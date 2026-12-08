@@ -1,0 +1,585 @@
+diff --git a/modules/wallpaper/PickerSettings.qml b/modules/wallpaper/PickerSettings.qml
+index d05bf17..abac96e 100644
+--- a/modules/wallpaper/PickerSettings.qml
++++ b/modules/wallpaper/PickerSettings.qml
+@@ -10,10 +10,11 @@ import qs.settings
+ // The wallpaper picker's settings (the gear in its head): the folder it
+ // lists, which Wallhaven downloads are saved to as well; the command that
+ // sets a wallpaper when another program draws it (swww, swaybg, …); a
+-// Wallhaven API key; and whether a card set grows into the wallpaper. Each
+-// field applies on Enter: a folder once it's found (or made), a command
+-// after a try on the wallpaper on screen, a key after Wallhaven is asked
+-// whether it knows it. The switch applies as it's clicked.
++// Wallhaven API key; a Pexels API key (for its videos); and whether a card
++// set grows into the wallpaper. Each field applies on Enter: a folder once
++// it's found (or made), a command after a try on the wallpaper on screen,
++// a key after Wallhaven (or Pexels) is asked whether it knows it. The
++// switch applies as it's clicked.
+ Rectangle {
+     id: card
+ 
+@@ -80,20 +81,27 @@ Rectangle {
+     // "", "checking", "ok", "rejected" or "unreachable"
+     property string keyStatus: ""
+     property bool showKey: false
++    // The same for the Pexels key.
++    property string pexelsKeyStatus: ""
++    property bool showPexelsKey: false
+ 
+     readonly property bool folderEdited: folderField.text.trim().replace(/\/+$/, "") !== SettingsConfig.wallpaperDir
+     readonly property bool commandEdited: commandField.text.trim() !== SettingsConfig.wallpaperCommand
+     readonly property bool keyEdited: keyField.text.trim() !== SettingsConfig.wallhavenApiKey
++    readonly property bool pexelsKeyEdited: pexelsKeyField.text.trim() !== SettingsConfig.pexelsApiKey
+ 
+     // Fresh fields each time it opens, the folder's ready to type over.
+     function reset() {
+         folderField.text = SettingsConfig.wallpaperDir;
+         keyField.text = SettingsConfig.wallhavenApiKey;
++        pexelsKeyField.text = SettingsConfig.pexelsApiKey;
+         commandField.text = SettingsConfig.wallpaperCommand;
+         commandStatus = "";
+         folderStatus = "";
+         keyStatus = "";
+         showKey = false;
++        pexelsKeyStatus = "";
++        showPexelsKey = false;
+         folderField.forceActiveFocus();
+         folderField.selectAll();
+     }
+@@ -158,6 +166,28 @@ Rectangle {
+         xhr.send();
+     }
+ 
++    function applyPexelsKey() {
++        const key = pexelsKeyField.text.trim();
++        if (key !== SettingsConfig.pexelsApiKey)
++            SettingsConfig.pexelsApiKey = key;
++        pexelsKeyField.text = key;
++        if (!key) {
++            pexelsKeyStatus = "";
++            return;
++        }
++        pexelsKeyStatus = "checking";
++        const xhr = new XMLHttpRequest();
++        xhr.onreadystatechange = () => {
++            if (xhr.readyState !== XMLHttpRequest.DONE || pexelsKeyField.text.trim() !== key)
++                return;
++            pexelsKeyStatus = xhr.status === 200 ? "ok" : xhr.status === 401 || xhr.status === 403 ? "rejected" : "unreachable";
++        };
++        // The smallest request there is, with the key as Pexels takes it.
++        xhr.open("GET", "https://api.pexels.com/videos/popular?per_page=1");
++        xhr.setRequestHeader("Authorization", key);
++        xhr.send();
++    }
++
+     width: 460 * u
+     height: body.implicitHeight + 40 * u
+     radius: DesktopTheme.rad(20) * u
+@@ -410,7 +440,7 @@ Rectangle {
+                 passwordCharacter: "•"
+                 onAccepted: card.applyKey()
+                 onTextEdited: card.keyStatus = ""
+-                KeyNavigation.tab: folderField
++                KeyNavigation.tab: pexelsKeyField
+             }
+ 
+             ClickableRect {
+@@ -447,6 +477,59 @@ Rectangle {
+             height: 8 * card.u
+         }
+ 
++        Label {
++            text: "PEXELS API KEY"
++        }
++
++        Item {
++            width: parent.width
++            height: pexelsKeyField.height
++
++            Field {
++                id: pexelsKeyField
++                width: parent.width - pexelsEye.width - 8 * card.u
++                placeholderText: "Needed for the Pexels tab"
++                echoMode: card.showPexelsKey ? TextInput.Normal : TextInput.Password
++                passwordCharacter: "•"
++                onAccepted: card.applyPexelsKey()
++                onTextEdited: card.pexelsKeyStatus = ""
++                KeyNavigation.tab: folderField
++            }
++
++            ClickableRect {
++                id: pexelsEye
++                anchors.right: parent.right
++                width: 40 * card.u
++                height: 40 * card.u
++                radius: DesktopTheme.rad(12) * card.u
++                color: pexelsEye.hovered ? Colors.withAlpha(card.ink, 0.12) : Colors.withAlpha(card.ink, 0.06)
++                cursorShape: Qt.PointingHandCursor
++                onClicked: card.showPexelsKey = !card.showPexelsKey
++
++                Glyph {
++                    anchors.centerIn: parent
++                    text: card.showPexelsKey ? "visibility_off" : "visibility"
++                    font.pixelSize: 18 * card.u
++                    color: card.ink
++                }
++            }
++        }
++
++        Note {
++            text: card.pexelsKeyStatus === "checking" ? "Asking Pexels…"
++                : card.pexelsKeyStatus === "ok" ? "Pexels knows this key: the Pexels tab has its videos."
++                : card.pexelsKeyStatus === "rejected" ? "Pexels doesn't accept this key."
++                : card.pexelsKeyStatus === "unreachable" ? "Saved, but Pexels couldn't be reached to check it."
++                : card.pexelsKeyEdited ? (pexelsKeyField.text.trim() ? "Enter to save the key" : "Enter to remove the key")
++                : "Free: sign in at pexels.com/api and ask for one. The Pexels tab browses its videos with it."
++            color: card.pexelsKeyStatus === "ok" ? card.accent : card.pexelsKeyStatus === "rejected" ? Colors.error : card.muted
++        }
++
++        Item {
++            width: 1
++            height: 8 * card.u
++        }
++
+         Label {
+             text: "SETTING A WALLPAPER"
+         }
+diff --git a/modules/wallpaper/Wallpaper.qml b/modules/wallpaper/Wallpaper.qml
+index 412803d..8a55ff1 100644
+--- a/modules/wallpaper/Wallpaper.qml
++++ b/modules/wallpaper/Wallpaper.qml
+@@ -22,11 +22,14 @@ import qs.settings
+ // and the picker's own accents take on its colours, so browsing is trying
+ // each wallpaper on.
+ //
+-// Sources: Local (the wallpaper folder), Favourites (the hearted ones) and
++// Sources: Local (the wallpaper folder), Favourites (the hearted ones),
+ // Wallhaven (search results fetched page by page as you reach the end;
+ // setting one downloads it first; their cards wear the colours Wallhaven
+-// reports for the image). Local cards sort by name, by colour (round the
+-// hue wheel: the deck becomes a spectrum) or newest first. The ribbon under
++// reports for the image), and Pexels (free stock videos, as live
++// wallpapers: popular ones or a search, each downloaded as an MP4 no wider
++// than its chips allow; needs a free Pexels API key). Local cards sort by
++// name, by colour (round the hue wheel: the deck becomes a spectrum) or
++// newest first. The ribbon under
+ // the header is the whole deck in colour: hover for a glimpse, click or
+ // drag to go there. The gear opens the settings: the wallpaper folder
+ // (~/Pictures/wallpapers by default) and a Wallhaven API key.
+@@ -90,11 +93,13 @@ Item {
+     }
+ 
+     // ── What's in the deck ───────────────────────────────────────────────
+-    // Source: "local", "favorites" or "wallhaven".
++    // Source: "local", "favorites", "wallhaven" or "pexels" (videos). Both
++    // online ones are served by the Wallhaven service (its `source`).
+     property string mode: "local"
+-    readonly property var modes: ["local", "favorites", "wallhaven"]
++    readonly property var modes: ["local", "favorites", "wallhaven", "pexels"]
+     readonly property bool favoritesOnly: mode === "favorites"
+-    readonly property bool online: mode === "wallhaven"
++    readonly property bool online: mode === "wallhaven" || mode === "pexels"
++    readonly property bool pexels: mode === "pexels"
+     readonly property string sort: WallpaperSwatches.sort
+     readonly property var sorts: ["name", "colour", "newest"]
+ 
+@@ -106,7 +111,7 @@ Item {
+     property var sortedWallpapers: []
+     readonly property var displayedWallpapers: {
+         if (online)
+-            return Wallhaven.onlineWallpapers.map(w => ({ fileName: w.id, fileUrl: w.thumbUrl, fullUrl: w.fullUrl, resolution: w.resolution, colors: w.colors ?? [], favorites: w.favorites ?? 0, fileSize: w.fileSize ?? 0, item: w }));
++            return Wallhaven.onlineWallpapers.filter(w => (w.source ?? "wallhaven") === mode).map(w => ({ fileName: w.id, fileUrl: w.thumbUrl, fullUrl: w.previewUrl ?? w.fullUrl, resolution: w.resolution, colors: w.colors ?? [], favorites: w.favorites ?? 0, fileSize: w.fileSize ?? 0, item: w }));
+         if (!favoritesOnly)
+             return sortedWallpapers;
+         const favs = WallpaperFavorites.favorites;
+@@ -204,6 +209,16 @@ Item {
+         return entry && entry.item ? Wallhaven.savePathFor(entry.item).split("/").pop() : "";
+     }
+ 
++    // A card's title: a local file's name, or where an online one is from
++    // (a Pexels video credits its videographer).
++    function titleOf(entry) {
++        if (!entry)
++            return "";
++        if (!entry.item)
++            return baseName(entry.fileName);
++        return entry.item.label ?? "wallhaven " + entry.fileName;
++    }
++
+     function isSaved(entry) {
+         return !!entry && (!entry.item || localNames[savedName(entry)] === true);
+     }
+@@ -229,6 +244,8 @@ Item {
+     function metaOf(entry) {
+         if (!entry)
+             return "";
++        if (entry.item && entry.item.meta)
++            return entry.item.meta + (entry.fileSize ? "  ·  " + bytes(entry.fileSize) : "");
+         if (entry.item)
+             return entry.resolution + "  ·  ♥ " + compact(entry.favorites) + (entry.fileSize ? "  ·  " + bytes(entry.fileSize) : "");
+         const parts = [];
+@@ -318,8 +335,14 @@ Item {
+         reshuffle(() => {
+             modeChanging = true;
+             mode = m;
+-            if (m === "wallhaven" && Wallhaven.onlineWallpapers.length === 0 && !Wallhaven.isFetchingOnline)
+-                Wallhaven.fetchWallhaven(true);
++            if (m === "wallhaven" || m === "pexels") {
++                // Another online source starts from scratch (a search of
++                // the last one still running is dropped).
++                const other = Wallhaven.source !== m;
++                Wallhaven.setSource(m);
++                if (other || (Wallhaven.onlineWallpapers.length === 0 && !Wallhaven.isFetchingOnline))
++                    Wallhaven.fetchWallhaven(true);
++            }
+             Qt.callLater(refocus);
+         });
+     }
+@@ -1132,7 +1155,7 @@ Item {
+             } else if (k === Qt.Key_V && window.hasMotion) {
+                 SettingsConfig.wallpaperLivePreview = !SettingsConfig.wallpaperLivePreview;
+             } else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
+-                window.setMode(window.modes[(window.modes.indexOf(window.mode) + (k === Qt.Key_Tab ? 1 : 2)) % 3]);
++                window.setMode(window.modes[(window.modes.indexOf(window.mode) + (k === Qt.Key_Tab ? 1 : window.modes.length - 1)) % window.modes.length]);
+             } else if (k === Qt.Key_Slash && window.online) {
+                 search.forceActiveFocus();
+             } else {
+@@ -1244,7 +1267,7 @@ Item {
+                     favourite: !!slot.entry && !slot.entry.item && WallpaperFavorites.favorites.indexOf(slot.entry.fileName) >= 0
+                     saved: !!slot.entry && !!slot.entry.item && window.isSaved(slot.entry)
+                     download: !!slot.entry && !!slot.entry.item && Wallhaven.downloadingWallpaperId === slot.entry.fileName ? Wallhaven.downloadProgress : -1
+-                    title: !slot.entry ? "" : slot.entry.item ? "wallhaven " + slot.entry.fileName : window.baseName(slot.entry.fileName)
++                    title: window.titleOf(slot.entry)
+                     meta: window.metaOf(slot.entry)
+                     art: slot.playing && backdrop.motionShown > 0 ? liveTexture : null
+                     artAspect: window.width / Math.max(1, window.height)
+@@ -1550,7 +1573,7 @@ Item {
+ 
+                 StyledText {
+                     text: window.count === 0 ? "" : (window.currentIndex + 1) + " of " + window.count + (window.online && Wallhaven.hasMorePages ? "+" : "")
+-                        + (window.online ? "  ·  wallhaven.cc" : window.sort === "colour" ? "  ·  by colour" : window.sort === "newest" ? "  ·  newest first" : "  ·  by name")
++                        + (window.pexels ? "  ·  videos from pexels.com" : window.online ? "  ·  wallhaven.cc" : window.sort === "colour" ? "  ·  by colour" : window.sort === "newest" ? "  ·  newest first" : "  ·  by name")
+                     font.pixelSize: 12 * window.u
+                     color: Colors.withAlpha("white", 0.72)
+                 }
+@@ -1562,7 +1585,8 @@ Item {
+             options: [
+                 { key: "local", label: "Local", icon: "photo_library" },
+                 { key: "favorites", label: "Favourites", icon: "favorite" },
+-                { key: "wallhaven", label: "Wallhaven", icon: "travel_explore" }
++                { key: "wallhaven", label: "Wallhaven", icon: "travel_explore" },
++                { key: "pexels", label: "Pexels", icon: "movie" }
+             ]
+             value: window.mode
+             onPicked: key => window.setMode(key)
+@@ -1671,7 +1695,7 @@ Item {
+                 focusBorderColor: tint.accent
+                 color: tint.ink
+                 placeholderTextColor: tint.muted
+-                placeholderText: "Search Wallhaven  ( / )"
++                placeholderText: window.pexels ? "Search Pexels videos  ( / )" : "Search Wallhaven  ( / )"
+                 font.pixelSize: 13 * window.u
+                 leftPadding: 16 * window.u
+                 text: Wallhaven.currentSearchText
+@@ -1743,7 +1767,7 @@ Item {
+         }
+         activeIndex: window.displayedWallpapers.findIndex(e => window.isActive(e))
+         thumbs: window.displayedWallpapers.map(e => window.pictureOf(e))
+-        names: window.displayedWallpapers.map(e => e.item ? "wallhaven " + e.fileName : e.fileName)
++        names: window.displayedWallpapers.map(e => e.item ? window.titleOf(e) : e.fileName)
+         onScrub: index => {
+             posAnim.stop();
+             window.pos = index;
+@@ -1794,7 +1818,7 @@ Item {
+         }
+ 
+         Repeater {
+-            model: [["Recent", "date_added"], ["Hot", "toplist"], ["Views", "views"], ["Favs", "favorites"], ["Random", "random"], ["Relevant", "relevance"]]
++            model: window.pexels ? [] : [["Recent", "date_added"], ["Hot", "toplist"], ["Views", "views"], ["Favs", "favorites"], ["Random", "random"], ["Relevant", "relevance"]]
+ 
+             Chip {
+                 required property var modelData
+@@ -1805,7 +1829,7 @@ Item {
+         }
+ 
+         Repeater {
+-            model: SettingsConfig.wallhavenSorting === "toplist" ? ["1d", "3d", "1w", "1M", "3M", "6M", "1y"] : []
++            model: !window.pexels && SettingsConfig.wallhavenSorting === "toplist" ? ["1d", "3d", "1w", "1M", "3M", "6M", "1y"] : []
+ 
+             Chip {
+                 required property string modelData
+@@ -1816,14 +1840,15 @@ Item {
+         }
+ 
+         Chip {
++            visible: !window.pexels
+             label: SettingsConfig.wallhavenOrder === "desc" ? "↓" : "↑"
+             onClicked: SettingsConfig.wallhavenOrder = SettingsConfig.wallhavenOrder === "desc" ? "asc" : "desc"
+         }
+ 
+-        Gap {}
++        Gap { visible: !window.pexels }
+ 
+         Repeater {
+-            model: [["General", 0], ["Anime", 1], ["People", 2]]
++            model: window.pexels ? [] : [["General", 0], ["Anime", 1], ["People", 2]]
+ 
+             Chip {
+                 required property var modelData
+@@ -1838,10 +1863,10 @@ Item {
+             }
+         }
+ 
+-        Gap {}
++        Gap { visible: !window.pexels }
+ 
+         Repeater {
+-            model: SettingsConfig.wallhavenApiKey.length > 0 ? [["SFW", 0], ["Sketchy", 1], ["NSFW", 2]] : [["SFW", 0], ["Sketchy", 1]]
++            model: window.pexels ? [] : SettingsConfig.wallhavenApiKey.length > 0 ? [["SFW", 0], ["Sketchy", 1], ["NSFW", 2]] : [["SFW", 0], ["Sketchy", 1]]
+ 
+             Chip {
+                 required property var modelData
+@@ -1856,6 +1881,31 @@ Item {
+                 }
+             }
+         }
++
++        // Pexels: popular videos (no search), and the most a download may
++        // be (a video plays all the time, so smaller is lighter).
++        Chip {
++            visible: window.pexels
++            label: "Popular"
++            active: Wallhaven.currentSearchText === ""
++            onClicked: {
++                search.text = "";
++                Wallhaven.updateSearch("");
++            }
++        }
++
++        Gap { visible: window.pexels }
++
++        Repeater {
++            model: window.pexels ? [["Up to 1080p", 1920], ["Up to 1440p", 2560], ["Up to 4K", 3840]] : []
++
++            Chip {
++                required property var modelData
++                label: modelData[0]
++                active: SettingsConfig.pexelsMaxWidth === modelData[1]
++                onClicked: SettingsConfig.pexelsMaxWidth = modelData[1]
++            }
++        }
+     }
+ 
+     Glass {
+@@ -1964,7 +2014,7 @@ Item {
+ 
+         StyledText {
+             anchors.horizontalCenter: parent.horizontalCenter
+-            text: window.online ? (Wallhaven.onlineError || (Wallhaven.isFetchingOnline ? "Searching Wallhaven…" : "No results"))
++            text: window.online ? (Wallhaven.onlineError || (Wallhaven.isFetchingOnline ? (window.pexels ? "Searching Pexels…" : "Searching Wallhaven…") : "No results"))
+                 : window.favoritesOnly ? "No favourites yet: press F on a wallpaper you like" : "No wallpapers in " + WallpaperEngine.tildeHome(WallpaperEngine.dir)
+             font.pixelSize: 16 * window.u
+             color: "white"
+@@ -2193,7 +2243,7 @@ Item {
+ 
+             StyledText {
+                 anchors.verticalCenter: parent.verticalCenter
+-                text: window.currentEntry ? (window.currentEntry.item ? "wallhaven " + window.currentName : window.currentName) : ""
++                text: window.currentEntry ? (window.currentEntry.item ? window.titleOf(window.currentEntry) : window.currentName) : ""
+                 font.pixelSize: 13 * window.u
+                 font.weight: Font.DemiBold
+                 color: tint.ink
+@@ -2301,7 +2351,7 @@ Item {
+             favourite: !!chosen && !chosen.item && WallpaperFavorites.favorites.indexOf(chosen.fileName) >= 0
+             saved: !!chosen && !!chosen.item && window.isSaved(chosen)
+             download: !!chosen && !!chosen.item && Wallhaven.downloadingWallpaperId === chosen.fileName ? Wallhaven.downloadProgress : -1
+-            title: !chosen ? "" : chosen.item ? "wallhaven " + chosen.fileName : window.baseName(chosen.fileName)
++            title: window.titleOf(chosen)
+             meta: window.metaOf(chosen)
+             art: window.chosenArt
+             artAspect: window.chosenArtAspect
+diff --git a/services/Wallhaven.qml b/services/Wallhaven.qml
+index ceaa892..ca74ee5 100644
+--- a/services/Wallhaven.qml
++++ b/services/Wallhaven.qml
+@@ -28,6 +28,10 @@ Singleton {
+     }
+ 
+     // ── Online / Wallhaven ──────────────────────────────────────────────────
++    // Where results come from: "wallhaven" (pictures) or "pexels" (videos,
++    // pexels.com's free stock footage). One list, one search and one
++    // download at a time, whichever it is.
++    property string source: "wallhaven"
+     property list<var> onlineWallpapers: []
+     property bool isFetchingOnline: false
+     property int  onlinePage: 1
+@@ -52,11 +56,96 @@ Singleton {
+         function onWallhavenAtleastChanged()     { root.fetchWallhaven(true) }
+         function onWallhavenRatiosChanged()      { root.fetchWallhaven(true) }
+         function onWallhavenApiKeyChanged()      { root.fetchWallhaven(true) }
++        function onPexelsApiKeyChanged()         { if (root.source === "pexels") root.fetchWallhaven(true) }
++        function onPexelsMaxWidthChanged()       { if (root.source === "pexels") root.fetchWallhaven(true) }
+     }
+ 
+     // No fetch at startup: the wallpaper picker asks when its Wallhaven tab
+     // is first opened.
+ 
++    // Another source: its own results and search, from scratch.
++    function setSource(s) {
++        if (s === source)
++            return
++        resetSearch()
++        source = s
++    }
++
++    // ── Pexels (videos) ─────────────────────────────────────────────────────
++    // https://www.pexels.com/api/documentation/#videos. Popular videos with
++    // no search, else a search. The key goes in a header, read from the
++    // environment by bash's own printf, so it's never in a command line.
++    function buildPexelsUrl(page) {
++        const p = ["per_page=40", "page=" + page]
++        if (currentSearchText.length > 0) {
++            p.push("query=" + encodeURIComponent(currentSearchText))
++            p.push("orientation=landscape")
++            return "https://api.pexels.com/videos/search?" + p.join("&")
++        }
++        p.push("min_width=1920")
++        return "https://api.pexels.com/videos/popular?" + p.join("&")
++    }
++
++    // The MP4 to download: the widest no wider than pexelsMaxWidth, else
++    // the narrowest there is.
++    function _pexelsFile(video) {
++        const files = (video.video_files || [])
++            .filter(f => f.link && f.width > 0 && (f.file_type || "") === "video/mp4")
++            .sort((a, b) => a.width - b.width)
++        if (files.length === 0)
++            return null
++        const fit = files.filter(f => f.width <= SettingsConfig.pexelsMaxWidth)
++        return fit.length > 0 ? fit[fit.length - 1] : files[0]
++    }
++
++    function _parsePexelsResults(json) {
++        try {
++            const data = JSON.parse(json)
++            if (data.error || !Array.isArray(data.videos)) {
++                onlineError = data.error ? "Pexels: " + data.error : "Unexpected answer from Pexels"
++                console.error("[ServiceWallpaper] Pexels API error:", json.trim())
++                isFetchingOnline = false
++                return
++            }
++            const parsed = []
++            for (const v of data.videos) {
++                // Wallpapers are landscape; popular videos aren't always.
++                if (!(v.width >= v.height))
++                    continue
++                const f = _pexelsFile(v)
++                if (!f)
++                    continue
++                const secs = Math.round(v.duration || 0)
++                parsed.push({
++                    source:     "pexels",
++                    id:         "pexels-" + v.id,
++                    // A still of the video, for the card and the preview.
++                    thumbUrl:   v.image,
++                    previewUrl: v.image,
++                    fullUrl:    f.link,
++                    resolution: f.width + "x" + f.height,
++                    fileType:   "video/mp4",
++                    fileSize:   f.size || 0,
++                    favorites:  0,
++                    colors:     [],
++                    // Pexels asks that the videographer be credited.
++                    label:      v.user && v.user.name ? "pexels · " + v.user.name : "pexels " + v.id,
++                    meta:       f.width + " × " + f.height + "  ·  " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0")
++                        + (f.fps ? "  ·  " + Math.round(f.fps) + " fps" : "")
++                })
++            }
++            onlineWallpapers = (onlinePage === 1) ? parsed : [...onlineWallpapers, ...parsed]
++            hasMorePages = !!data.next_page
++            onlineError = ""
++            console.log("[ServiceWallpaper] Pexels: got", parsed.length, "videos, page", data.page)
++        } catch (e) {
++            const msg = json.trim()
++            onlineError = msg.length > 0 ? "Pexels: " + msg : "Failed to parse response"
++            console.error("[ServiceWallpaper] Pexels parse error:", e, "| body:", msg)
++        }
++        isFetchingOnline = false
++    }
++
+     function buildWallhavenUrl(page) {
+         const p = []
+         p.push("categories=" + SettingsConfig.wallhavenCategories)
+@@ -100,9 +189,31 @@ Singleton {
+         } else if (isFetchingOnline) {
+             return
+         }
++        if (source === "pexels") {
++            const key = SettingsConfig.pexelsApiKey.trim()
++            if (key.length === 0) {
++                hasMorePages = false
++                onlineError = "Pexels needs an API key: add yours in settings (the gear)"
++                return
++            }
++            isFetchingOnline = true
++            onlineError = ""
++            _fetchBuffer = ""
++            const purl = buildPexelsUrl(onlinePage)
++            console.log("[ServiceWallpaper] Fetching Pexels page", onlinePage, "–", purl)
++            wallhavenFetcher.environment = { PEXELS_KEY: key }
++            wallhavenFetcher.command = [
++                "bash", "-c",
++                "printf 'Authorization: %s\\n' \"$PEXELS_KEY\" | curl -s --fail -H @- \"$1\"",
++                "bash", purl
++            ]
++            wallhavenFetcher.running = true
++            return
++        }
+         isFetchingOnline = true
+         onlineError = ""
+         _fetchBuffer = ""
++        wallhavenFetcher.environment = {}
+         const url = buildWallhavenUrl(onlinePage)
+         console.log("[ServiceWallpaper] Fetching Wallhaven page", onlinePage, "–", url)
+         wallhavenFetcher.command = ["curl", "-s", url]
+@@ -220,8 +331,16 @@ Singleton {
+                     root.fetchWallhaven(false)
+                 }
+                 return
++            } else if (exitCode === 0 && root.source === "pexels") {
++                root._parsePexelsResults(root._fetchBuffer)
+             } else if (exitCode === 0) {
+                 root._parseWallhavenResults(root._fetchBuffer)
++            } else if (exitCode === 22 && root.source === "pexels") {
++                // An HTTP error (curl --fail): 401 for a bad key, 429 past
++                // the hourly limit.
++                root.onlineError = "Pexels refused the request: check the API key in settings, or try again later"
++                console.error("[ServiceWallpaper] Pexels answered with an HTTP error")
++                root.isFetchingOnline = false
+             } else {
+                 root.onlineError = "Network error — check your connection (curl exit " + exitCode + ")"
+                 console.error("[ServiceWallpaper] Wallhaven curl failed, exit:", exitCode)
+diff --git a/settings/SettingsConfig.qml b/settings/SettingsConfig.qml
+index bb43245..a449d1a 100644
+--- a/settings/SettingsConfig.qml
++++ b/settings/SettingsConfig.qml
+@@ -37,6 +37,8 @@ Singleton {
+     property alias wallhavenTopRange: settingsAdapter.wallhavenTopRange
+     property alias wallhavenAtleast: settingsAdapter.wallhavenAtleast
+     property alias wallhavenRatios: settingsAdapter.wallhavenRatios
++    property alias pexelsApiKey: settingsAdapter.pexelsApiKey
++    property alias pexelsMaxWidth: settingsAdapter.pexelsMaxWidth
+ 
+     Timer {
+         id: writeTimer
+@@ -91,6 +93,10 @@ Singleton {
+             property string wallhavenTopRange: "1M"
+             property string wallhavenAtleast: ""
+             property string wallhavenRatios: ""
++            // Pexels (video wallpapers): a free key from pexels.com/api,
++            // and the widest video to download (1920, 2560 or 3840).
++            property string pexelsApiKey: ""
++            property int pexelsMaxWidth: 1920
+         }
+     }
+ }

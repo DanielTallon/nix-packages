@@ -64,6 +64,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # click-through window over Plasma's desktop, has Plasma change the
   # wallpaper under it as it starts, and steps aside once Plasma has. The
   # fill mode is passed to Plasma too (--fill-mode), so the two match.
+  #
+  # A Pexels tab next to Wallhaven browses pexels.com's free stock videos
+  # (popular ones, or a search) as live wallpapers, downloaded as MP4s no
+  # wider than its 1080p / 1440p / 4K chips allow. It needs a free Pexels
+  # API key, entered in the picker's settings like the Wallhaven one.
   patches = [
     ./trash-wallpaper.patch
     ./wipe-on-picker-screen.patch
@@ -71,6 +76,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./choose-transition.patch
     ./fill-mode.patch
     ./plasma-transitions.patch
+    ./pexels-videos.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
