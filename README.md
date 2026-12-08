@@ -9,7 +9,7 @@ use and shared here in case they're useful to anyone else:
 - **[`boot-gardener`](https://github.com/DanielTallon/nix-packages/blob/main/boot-gardener)** — Boot Gardener, a bash (`jq` + `fzf`) tool for NixOS to pick, pin, prune, harvest, or garbage-collect boot-menu generations on Limine, systemd-boot, or GRUB, plus a rescue mode for a full `/boot` partition. Own project, MIT licensed.
 - **[`nixed-error`](./nixed-error)** — explains a failed NixOS rebuild in plain words: what went wrong, the file and line, whether it's your config, upstream, or your machine, and how to fix it. Rule-based (no LLM, no network). This is my own project, and still very much in testing. It can be very useful, but it is nothing to write home about.
 - **[`wallpaperpicker`](./wallpaperpicker)** — [kwepaperpicker](https://gitlab.com/theblackdon/qs-kwepaperpicker), packaged here as `wallpaperpicker`, a swatch-deck wallpaper picker for Quickshell. Brings its own icon font, and on KDE Plasma hands the chosen wallpaper to Plasma by default. Local patches add a trash button, a choice of transition and fill mode, and a transition on the picker's own screen. `wallpaperpicker-nixgl` is the same picker for Nix on other distros, and a Home Manager module (`homeModules.wallpaperpicker`) sets it up with autostart, a Plasma shortcut and colors from the wallpaper. See [wallpaperpicker](#wallpaperpicker) below. GPL-3.0-or-later.
-- **[`flow-desktop`](./flow-desktop)** — [Flow Desktop](https://github.com/Flow-Tube/Flow-Desktop), a privacy-respecting YouTube and YouTube Music client (Tauri 2), built from source. Based on [olafkfreund/nixos-FlowTube](https://github.com/olafkfreund/nixos-FlowTube)'s package, tracking upstream main, plus local patches: browser-style tabs (Ctrl+T, Ctrl+W, middle-click to open in a new tab), thumbnail previews above the seekbar, a reload button next to Back/Forward (also F5 and Ctrl+R), and music played without WebAudio unless the EQ is on, which fixes silent playback on some Bluetooth headphones. GPL-3.0.
+- **[`flow-desktop`](./flow-desktop)** — [Flow Desktop](https://github.com/Flow-Tube/Flow-Desktop), a privacy-respecting YouTube and YouTube Music client (Tauri 2), built from source. Based on [olafkfreund/nixos-FlowTube](https://github.com/olafkfreund/nixos-FlowTube)'s package, tracking upstream main. A [scheduled workflow](./.github/workflows/update-flow-desktop.yml) checks weekly for new upstream commits, builds them, and opens a pull request with the bump, even when the build fails. GPL-3.0.
 - **[`photo2scan`](./photo2scan)** — turns phone photos of paper pages into a scanned-looking PDF: finds the page, undoes the camera angle, evens out the lighting. Handy for forms someone photographed at an angle and sent you. Also a [web page](https://danieltallon.github.io/nix-packages/photo2scan/) that works on Windows, Linux and phones with nothing to install, and also takes existing PDFs and Word files. See [photo2scan](#photo2scan) below. This is my own project, and MIT licensed.
 - **[`nti`](./nti)** — Nix Temporary Install: try out programs from nixpkgs without a full system rebuild. They're kept in a plain list file you can see and edit by hand, and they are installed to your Nix user profile. When you take them off the list, they are gone from your profile. This works on NixOS and on other distros with Nix. See [nti](#nti) below. This is my own project, covered by the MIT license.
 - **[`nixos-update-notifier`](#nixos-update-notifier)** — a notification when a new NixOS stable release is out, with an **Upgrade** button that moves your flake's inputs from the old release branch to the new one (`nixos-26.05` → `nixos-26.11`, `release-26.05` → `release-26.11`) and runs your test rebuild. Puts everything back if the build fails. Home Manager module: `homeModules.nixos-update-notifier`. Own project, MIT licensed.
@@ -291,6 +291,7 @@ nix-packages/
 ├── .github/workflows/
 │   ├── cachix.yml                  # builds everything, fills the binary cache
 │   ├── pages.yml                   # publishes photo2scan's web page
+│   ├── update-flow-desktop.yml     # weekly Flow bump, as a pull request
 │   └── update-jopdf.yml
 ├── lgl-papercutter/
 │   └── lgl-papercutter.nix
@@ -322,10 +323,7 @@ nix-packages/
 │   └── LICENSE-MIT                 # for the script's Muddyblack origin
 ├── flow-desktop/
 │   ├── flow-desktop.nix
-│   ├── flow-desktop-storyboard-preview.patch
-│   ├── flow-desktop-reload-button.patch
-│   ├── flow-desktop-tabs.patch
-│   └── flow-desktop-webaudio-only-for-eq.patch
+│   └── update.sh                   # bumps rev, version and hashes to upstream main
 ├── photo2scan/
 │   ├── photo2scan.nix
 │   ├── photo2scan.py
