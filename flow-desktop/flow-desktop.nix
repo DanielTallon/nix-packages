@@ -29,13 +29,13 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "flow-desktop";
   # Upstream main, which gets YouTube extraction fixes well before a release.
   # Bumped weekly by .github/workflows/update-flow-desktop.yml (./update.sh).
-  version = "0.1.0-beta4-unstable-2026-12-07";
+  version = "0.1.0-beta4-unstable-2026-12-08";
 
   src = fetchFromGitHub {
     owner = "Flow-Tube";
     repo = "Flow-Desktop";
-    rev = "0e6bbb3825322c68ffc5221ba9e480d5213bd48f";
-    hash = "sha256-4bI4nPLGDFDo8kk8AD8fH0N6LCEuatGzAn7jundTd+I=";
+    rev = "b5d3378e75674ec46b1c311ce4a4283b0f96ec77";
+    hash = "sha256-MKgW7A/lFN0aQlBsWMQJQAorQbHTVPkd/op3w2pNrZc=";
   };
 
   pnpmDeps = fetchPnpmDeps {
