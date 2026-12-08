@@ -1,0 +1,97 @@
+name: update-flow-desktop
+
+# Weekly bump of flow-desktop to Flow-Desktop's main, as a pull request for
+# review. Flow is pinned by rev in flow-desktop/flow-desktop.nix, not a flake
+# input, so system updates never move it on their own.
+#
+# Weekly, not daily: upstream lands about 15 commits a day, and each bump
+# rebuilds Flow from source. One PR on the update/flow-desktop branch; an
+# unmerged one is updated in place the next week.
+#
+# The PR is opened even when the bump doesn't build, with "[build fails]" in
+# the title and the end of the log in the description: a bump can need
+# packaging fixes (2026-12-07 needed aws-lc and AppIndicator), and a silent
+# failure would leave Flow stuck again.
+#
+# One-time setup: Settings → Actions → General → Workflow permissions →
+# "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays
+  workflow_dispatch: # "Run workflow" button
+
+concurrency:
+  group: update-flow-desktop
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          # For update.sh's nix-shell line.
+          nix_path: nixpkgs=channel:nixos-unstable
+
+      - name: Bump to upstream main
+        id: bump
+        run: ./flow-desktop/update.sh
+
+      - name: Build
+        id: build
+        if: steps.bump.outputs.updated == 'true'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          nix build .#flow-desktop --no-link -L 2>&1 | tee build.log
+
+      - name: Write PR description
+        if: steps.bump.outputs.updated == 'true'
+        env:
+          OLD: ${{ steps.bump.outputs.old }}
+          NEW: ${{ steps.bump.outputs.new }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          COMMITS: ${{ steps.bump.outputs.commits }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          {
+            echo "Bumps flow-desktop to Flow-Desktop main at \`${NEW:0:8}\` ($VERSION)."
+            echo
+            echo "$COMMITS upstream commits: https://github.com/Flow-Tube/Flow-Desktop/compare/$OLD...$NEW"
+            echo
+            if [[ $BUILD == success ]]; then
+              echo "**Build: passes** on x86_64-linux."
+            else
+              echo "**Build: fails.** The package needs fixing before this can merge. End of the log:"
+              echo
+              echo '```'
+              grep -v 'rerun-if-env-changed' build.log | tail -n 60
+              echo '```'
+            fi
+            echo
+            echo "Check the local workarounds in flow-desktop.nix still apply (H.264 decoder ranks, sidecar paths)."
+          } >pr-body.md
+          if [[ $BUILD == success ]]; then
+            echo "title=flow-desktop: update to $VERSION" >>"$GITHUB_ENV"
+          else
+            echo "title=[build fails] flow-desktop: update to $VERSION" >>"$GITHUB_ENV"
+          fi
+
+      - name: Open or update the pull request
+        if: steps.bump.outputs.updated == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: update/flow-desktop
+          delete-branch: true
+          add-paths: flow-desktop/flow-desktop.nix
+          commit-message: "flow-desktop: update to ${{ steps.bump.outputs.version }}"
+          title: ${{ env.title }}
+          body-path: pr-body.md
