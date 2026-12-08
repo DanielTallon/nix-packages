@@ -65,10 +65,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # wallpaper under it as it starts, and steps aside once Plasma has. The
   # fill mode is passed to Plasma too (--fill-mode), so the two match.
   #
-  # A Pexels tab next to Wallhaven browses pexels.com's free stock videos
-  # (popular ones, or a search) as live wallpapers, downloaded as MP4s no
-  # wider than its 1080p / 1440p / 4K chips allow. It needs a free Pexels
-  # API key, entered in the picker's settings like the Wallhaven one.
+  # A Pixabay tab next to Wallhaven browses pixabay.com's free stock videos
+  # (popular or latest, or a search) as live wallpapers, downloaded as MP4s
+  # no wider than its 1080p / 4K chips allow. It needs a free Pixabay API
+  # key (shown at pixabay.com/api/docs once signed in), entered in the
+  # picker's settings like the Wallhaven one. Answers are kept for 24 hours,
+  # as Pixabay asks. (Pexels was the first choice, but it has stopped
+  # handing out new API keys.)
   patches = [
     ./trash-wallpaper.patch
     ./wipe-on-picker-screen.patch
@@ -76,7 +79,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./choose-transition.patch
     ./fill-mode.patch
     ./plasma-transitions.patch
-    ./pexels-videos.patch
+    ./pixabay-videos.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
