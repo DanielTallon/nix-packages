@@ -28,13 +28,14 @@ permissions:
 env:
   CACHIX_NAME: danieltallon
   NIXED: github:DanielTallon/nixed
-  # Packages (by pname) in nixos-stable's environment.systemPackages to build
-  # and push. niri and vm-curator are patched in nixed
-  # (modules/desktop/niri.nix, modules/system/vm.nix), and
+  # Packages (by pname) in nixos-stable's environment.systemPackages or its
+  # Home Manager users' home.packages to build and push. niri, vm-curator
+  # and ghostty are patched in nixed (modules/desktop/niri.nix,
+  # modules/system/vm.nix, modules/desktop/ghostty.nix), and
   # amethyst-mod-manager comes from its own flake input
   # (modules/gaming/gaming.nix), so no other cache has them. Add any other
   # package the laptop ends up compiling.
-  PNAMES: niri vm-curator amethyst-mod-manager
+  PNAMES: niri vm-curator amethyst-mod-manager ghostty
 
 jobs:
   build:
@@ -54,9 +55,14 @@ jobs:
         run: |
           rev="$(git ls-remote https://github.com/DanielTallon/nixed refs/heads/main | cut -f1)"
           echo "nixed main: $rev"
+          # Home Manager packages are read from home.packages: with
+          # useUserPackages, users.users.*.packages only holds HM's combined
+          # home-manager-path, not the packages in it.
           mapfile -t drvs < <(nix eval --raw \
-            "$NIXED/$rev#nixosConfigurations.nixos-stable.config.environment.systemPackages" \
-            --apply "ps: builtins.concatStringsSep \"\n\" (map (p: p.drvPath)
+            "$NIXED/$rev#nixosConfigurations.nixos-stable.config" \
+            --apply "c: let ps = c.environment.systemPackages
+                ++ builtins.concatLists (map (u: u.home.packages) (builtins.attrValues c.home-manager.users));
+              in builtins.concatStringsSep \"\n\" (map (p: p.drvPath)
               (builtins.filter (p: builtins.elem (p.pname or \"\") [ $(printf '"%s" ' $PNAMES)]) ps))")
           printf '%s\n' "${drvs[@]}"
           if [ "${#drvs[@]}" -ne "$(wc -w <<< "$PNAMES")" ]; then
