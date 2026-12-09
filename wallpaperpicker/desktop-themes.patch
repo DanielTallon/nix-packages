@@ -1,6 +1,44 @@
+diff -ruN a/bin/kwepaperpicker b/bin/kwepaperpicker
+--- a/bin/kwepaperpicker	2026-12-09 16:11:08.074699104 -0500
++++ b/bin/kwepaperpicker	2026-12-09 16:11:14.142970040 -0500
+@@ -10,6 +10,10 @@
+ #   kwepaperpicker current    the wallpaper's path
+ #   kwepaperpicker stop       quit it
+ #   kwepaperpicker log        its log
++#   kwepaperpicker theme next|previous|toggle|reset|list|NAME|off
++#                             the desktop theme: the next or previous one,
++#                             off and back on, back to the one set in Nix,
++#                             their names, or one by name
+ set -euo pipefail
+ 
+ cfg="${XDG_CONFIG_HOME:-$HOME/.config}/kwepaperpicker"
+@@ -17,7 +21,7 @@
+     [[ -f $cfg/shell.qml ]] || { echo "kwepaperpicker: no config in $cfg (run its install.sh)" >&2; exit 1; } ;;
+ esac
+ 
+-usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
++usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; }
+ 
+ case ${1-start} in
+     start)     exec qs -p "$cfg" --no-duplicate ;;
+@@ -32,6 +36,14 @@
+     current)   exec qs -p "$cfg" ipc call wallpaper current ;;
+     stop)      exec qs -p "$cfg" kill ;;
+     log)       exec qs -p "$cfg" log ;;
++    theme)
++        case ${2-} in
++            next | previous | toggle | reset | list) exec qs -p "$cfg" ipc call desktopTheme "$2" ;;
++            "") exec qs -p "$cfg" ipc call desktopTheme get ;;
++            *)
++                out=$(qs -p "$cfg" ipc call desktopTheme set "$2")
++                [[ -z $out ]] || { echo "kwepaperpicker: $out" >&2; exit 1; } ;;
++        esac ;;
+     -h|--help|help) usage ;;
+     *) usage >&2; exit 1 ;;
+ esac
 diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
 --- a/services/BarLayout.qml	1969-12-31 19:00:00.000000000 -0500
-+++ b/services/BarLayout.qml	2026-12-09 15:53:09.973397804 -0500
++++ b/services/BarLayout.qml	2026-12-09 16:11:02.005749127 -0500
 @@ -0,0 +1,19 @@
 +pragma Singleton
 +import QtQuick
@@ -8,7 +46,7 @@ diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
 +
 +// Stand-in for the rice's bar layout. The desktop themes' layers keep their
 +// ornaments clear of the bar; here the bar belongs to another program (e.g.
-+// Noctalia), so the room it takes on each edge is set in desktoptheme.json
++// Noctalia), so the room it takes on each edge is set in desktoptheme-nix.json
 +// (DesktopTheme.reserveTop …) instead of read from a bar of our own.
 +Singleton {
 +    readonly property int reserveTop: Math.max(0, DesktopTheme.reserveTop)
@@ -23,8 +61,8 @@ diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
 +}
 diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
 --- a/services/DesktopTheme.qml	2026-12-09 15:52:50.997459688 -0500
-+++ b/services/DesktopTheme.qml	2026-12-09 15:53:05.025414016 -0500
-@@ -2,10 +2,17 @@
++++ b/services/DesktopTheme.qml	2026-12-09 16:10:57.061438387 -0500
+@@ -2,10 +2,19 @@
  pragma ComponentBehavior: Bound
  import Quickshell
  import Quickshell.Io
@@ -35,26 +73,172 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
 +// In wallpaperpicker: the rice's registry, brought in for its desktop layers
 +// (modules/desktoptheme) and the look they give the picker. The picker never
 +// sets `manage`, so the Hyprland part below never runs, and its reaction to
-+// Hyprland reloads is gone. The theme is read from desktoptheme.json in the
-+// picker's state folder (written by the Home Manager module's desktopTheme
-+// option), along with how much room another program's bar takes on each
-+// edge (`reserveTop` …), which the layers keep clear of (BarLayout).
++// Hyprland reloads is gone. Two files in the picker's state folder set the
++// theme: desktoptheme-nix.json, written by the Home Manager module's
++// desktopTheme option (the theme, and how much room another program's bar
++// takes on each edge, which the layers keep clear of: BarLayout), and
++// desktoptheme.json, where a theme chosen with `wallpaperpicker theme …`
++// (the desktopTheme IPC target, below) is kept until the Nix one changes.
 +
  // Desktop themes: one coordinated look across the rice, still coloured by
  // the wallpaper. A theme touches three layers:
  //   - Hyprland: corner rounding, a glow on the focused window, optional
-@@ -382,6 +389,10 @@
-     readonly property alias theme: adapter.theme
+@@ -379,12 +388,21 @@
+ 
+     readonly property var plainLook: ({ shape: "round", font: "", weight: Font.Normal, sizeDelta: 0, letterSpacing: 0, border: 0 })
+ 
+-    readonly property alias theme: adapter.theme
++    // The theme on screen: one chosen here (setTheme) while the Nix one is
++    // still the one it was chosen over, otherwise the Nix one. Nothing until
++    // both files have been read, so a theme never flashes up on its way to
++    // another.
++    readonly property string theme: !ready || !nixReady ? ""
++        : adapter.chosen && adapter.overNix === nixAdapter.theme ? adapter.theme : nixAdapter.theme
      readonly property alias screenEffect: adapter.screenEffect
      readonly property alias matchLock: adapter.matchLock
-+    readonly property alias reserveTop: adapter.reserveTop
-+    readonly property alias reserveBottom: adapter.reserveBottom
-+    readonly property alias reserveLeft: adapter.reserveLeft
-+    readonly property alias reserveRight: adapter.reserveRight
-     readonly property bool enabled: has(adapter.theme)
-     readonly property var current: enabled ? themeFor(adapter.theme) : null
-     readonly property var look: lookFor(adapter.theme)
-@@ -826,23 +837,6 @@
+-    readonly property bool enabled: has(adapter.theme)
+-    readonly property var current: enabled ? themeFor(adapter.theme) : null
+-    readonly property var look: lookFor(adapter.theme)
++    readonly property alias reserveTop: nixAdapter.reserveTop
++    readonly property alias reserveBottom: nixAdapter.reserveBottom
++    readonly property alias reserveLeft: nixAdapter.reserveLeft
++    readonly property alias reserveRight: nixAdapter.reserveRight
++    readonly property bool enabled: has(root.theme)
++    readonly property var current: enabled ? themeFor(root.theme) : null
++    readonly property var look: lookFor(root.theme)
+     readonly property bool hud: look.shape === "chamfer"
+     // What a theme changes, for its description: each one's first line is
+     // what it does to the windows.
+@@ -525,8 +543,8 @@
+     //          the gold of the silver grass at dusk when there is none.
+     // accent/accent2 are the active theme's; accentOf/accent2Of any theme's
+     // (previews show themes that aren't on).
+-    readonly property color accent: accentOf(adapter.theme)
+-    readonly property color accent2: accent2Of(adapter.theme)
++    readonly property color accent: accentOf(root.theme)
++    readonly property color accent2: accent2Of(root.theme)
+ 
+     function toneOf(id) {
+         return has(id) ? (themeFor(id).tone ?? "") : "";
+@@ -624,7 +642,7 @@
+ 
+     // A colour role: a Colors name, or a theme's toned "accent" / "accent2".
+     function roleColor(role, id) {
+-        const themeId = id ?? adapter.theme;
++        const themeId = id ?? root.theme;
+         return role === "accent" ? accentOf(themeId) : role === "accent2" ? accent2Of(themeId) : Qt.color(Colors[role]);
+     }
+ 
+@@ -680,17 +698,99 @@
+         return Qt.hsla(h, 0.8, _dark ? 0.66 : 0.38, 1);
+     }
+ 
++    // A theme chosen here (keys, IPC) is kept over the Nix one until the Nix
++    // one changes: `overNix` notes the Nix theme it was chosen over.
+     function setTheme(id) {
+         const next = has(id) ? id : "";
+         if (next)
+             adapter.lastTheme = next;
++        else if (enabled)
++            adapter.lastTheme = root.theme;
+         adapter.theme = next;
++        adapter.overNix = nixAdapter.theme;
++        adapter.chosen = true;
+     }
+ 
+     function toggle() {
+         setTheme(enabled ? "" : (has(adapter.lastTheme) ? adapter.lastTheme : themes[0].id));
+     }
+ 
++    // The next (d = 1) or previous (d = -1) theme in the list, round and
++    // round; from no theme, the first or the last.
++    function step(d) {
++        const ids = themes.map(t => t.id);
++        const i = ids.indexOf(root.theme);
++        const n = ids.length;
++        setTheme(ids[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n]);
++    }
++
++    // Says which theme is on, replacing its last notice so that pressing a
++    // key over and over leaves one.
++    property string _noticeId: ""
++
++    function announce() {
++        const t = current;
++        const args = ["notify-send", "--print-id", "--app-name=Wallpaper picker",
++            "--icon=preferences-desktop-wallpaper", "--expire-time=2500"];
++        if (_noticeId)
++            args.push("--replace-id=" + _noticeId);
++        args.push(t ? "Desktop theme: " + t.name : "Desktop theme off", t ? t.tagline : "Just the wallpaper");
++        notice.exec(args);
++    }
++
++    Process {
++        id: notice
++        stdout: StdioCollector {
++            onStreamFinished: {
++                const id = text.trim();
++                if (id)
++                    root._noticeId = id;
++            }
++        }
++    }
++
++    // `wallpaperpicker theme …` (see bin/wallpaperpicker), for key bindings.
++    IpcHandler {
++        target: "desktopTheme"
++
++        function next(): void {
++            root.step(1);
++            root.announce();
++        }
++
++        function previous(): void {
++            root.step(-1);
++            root.announce();
++        }
++
++        function toggle(): void {
++            root.toggle();
++            root.announce();
++        }
++
++        function set(id: string): string {
++            if (id !== "" && id !== "off" && !root.has(id))
++                return "unknown theme: " + id + " (one of: " + root.themes.map(t => t.id).join(", ") + ", off)";
++            root.setTheme(id === "off" ? "" : id);
++            root.announce();
++            return "";
++        }
++
++        // Back to the theme set in Nix (desktopTheme.theme).
++        function reset(): void {
++            adapter.chosen = false;
++            root.announce();
++        }
++
++        function get(): string {
++            return root.theme;
++        }
++
++        function list(): string {
++            return root.themes.map(t => t.id + "\t" + t.name).join("\n");
++        }
++    }
++
+     function setScreenEffect(mode) {
+         if (["off", "subtle", "strong"].includes(mode))
+             adapter.screenEffect = mode;
+@@ -755,7 +855,7 @@
+     }
+ 
+     function _apply() {
+-        const id = adapter.theme;
++        const id = root.theme;
+         const effect = adapter.screenEffect;
+         let shader = "";
+         if (effect !== "off") {
+@@ -826,23 +926,6 @@
          }
      }
  
@@ -78,7 +262,21 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
      Process {
          id: hyprctl
          stdout: StdioCollector {
-@@ -896,7 +890,7 @@
+@@ -857,11 +940,11 @@
+ 
+     FileView {
+         id: template
+-        path: Quickshell.shellPath("shaders/" + (adapter.theme || "none") + "_screen.frag.in")
++        path: Quickshell.shellPath("shaders/" + (root.theme || "none") + "_screen.frag.in")
+         printErrors: false
+         onPathChanged: root._templateId = ""
+         onLoaded: {
+-            root._templateId = adapter.theme;
++            root._templateId = root.theme;
+             if (root.enabled)
+                 syncTimer.restart();
+         }
+@@ -896,7 +979,7 @@
  
      FileView {
          id: settingsFile
@@ -87,11 +285,56 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
          watchChanges: true
          printErrors: false
          onFileChanged: reloadTimer.restart()
-@@ -917,6 +911,11 @@
+@@ -917,6 +1000,56 @@
              // Theme whose overrides are (or may still be) live in Hyprland, so
              // switching or turning off knows a reload is needed.
              property string appliedTheme: ""
-+            // Room another program's bar takes on each edge, in pixels.
++            // A theme chosen here (setTheme), and the Nix theme it was chosen
++            // over: it stands until the Nix one changes.
++            property bool chosen: false
++            property string overNix: ""
++        }
++    }
++
++    // What Nix sets (the Home Manager module's desktopTheme option): the
++    // theme, and the room another program's bar takes on each edge. Home
++    // Manager links the file, and a rebuild swaps the link for another,
++    // which the file watch doesn't see; so it's also read again every few
++    // seconds (a few dozen bytes). Gone (the option set back to null), it
++    // means no theme.
++    property bool nixReady: false
++
++    function _nixDefaults() {
++        nixAdapter.theme = "";
++        nixAdapter.reserveTop = 0;
++        nixAdapter.reserveBottom = 0;
++        nixAdapter.reserveLeft = 0;
++        nixAdapter.reserveRight = 0;
++    }
++
++    Timer {
++        interval: 3000
++        running: true
++        repeat: true
++        onTriggered: nixFile.reload()
++    }
++
++    FileView {
++        id: nixFile
++        path: Quickshell.env("WALLPAPERPICKER_STATE") + "/desktoptheme-nix.json"
++        watchChanges: true
++        blockWrites: true
++        printErrors: false
++        onFileChanged: reload()
++        onLoaded: root.nixReady = true
++        onLoadFailed: error => {
++            root._nixDefaults();
++            root.nixReady = true;
++        }
++
++        adapter: JsonAdapter {
++            id: nixAdapter
++            property string theme: ""
 +            property int reserveTop: 0
 +            property int reserveBottom: 0
 +            property int reserveLeft: 0

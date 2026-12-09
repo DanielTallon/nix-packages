@@ -221,6 +221,11 @@ in
 
           The levels and ranks some themes show come from the rice's lock
           screen, which isn't part of this, so they stay at the start.
+
+          A rebuild changes the theme on screen within a few seconds.
+          `wallpaperpicker theme next` (or `previous`, `toggle`, `off`, a
+          name) switches it from a key binding; that choice stands until
+          this option changes, or until `wallpaperpicker theme reset`.
         '';
       };
 
@@ -294,8 +299,9 @@ in
         '';
       };
 
-      # Read (and watched) by the picker's services/DesktopTheme.qml.
-      xdg.configFile."wallpaperpicker/desktoptheme.json" = lib.mkIf (cfg.desktopTheme.theme != null) {
+      # Read by the picker's services/DesktopTheme.qml, again every few
+      # seconds, so a rebuild changes the theme without a restart.
+      xdg.configFile."wallpaperpicker/desktoptheme-nix.json" = lib.mkIf (cfg.desktopTheme.theme != null) {
         text = builtins.toJSON {
           inherit (cfg.desktopTheme) theme;
           reserveTop = cfg.desktopTheme.reserve.top;

@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, material-symbols, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
+{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, libnotify, material-symbols, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
 
 # Upstream is qs-kwepaperpicker, a Quickshell config folder meant to live
 # (writable) in ~/.config/kwepaperpicker. Here it is renamed wallpaperpicker,
@@ -146,12 +146,18 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # (Neon Noir's rain and neon spill, HUD's dot grid and corner brackets,
   # Broadsheet printing the wallpaper in halftone…), the theme's own
   # wallpaper transition, and its fonts and corners in the picker. The
-  # theme is read from desktoptheme.json in the picker's state folder,
-  # written by the Home Manager module's desktopTheme option; with none
-  # set, nothing changes. Their files come from the rice (riceFiles, copied
-  # in prePatch over the picker's stand-ins), and desktop-themes.patch
-  # drops the registry's Hyprland hooks and swaps the rice's bar layout for
-  # the room another program's bar takes (desktopTheme.reserve).
+  # theme is read from desktoptheme-nix.json in the picker's state
+  # folder, written by the Home Manager module's desktopTheme option, and
+  # read again every few seconds, so a rebuild changes it without a
+  # restart; with none set, nothing changes. `wallpaperpicker theme next`
+  # (previous, toggle, reset, a name, off) switches it from a key binding,
+  # with a notice naming the theme; that choice is kept in
+  # desktoptheme.json until the Nix theme changes. Their files come from
+  # the rice (riceFiles, copied in prePatch over the picker's stand-ins),
+  # and desktop-themes.patch drops the registry's Hyprland hooks, adds the
+  # two files, the IPC target and the launcher's `theme`, and swaps the
+  # rice's bar layout for the room another program's bar takes
+  # (desktopTheme.reserve).
   prePatch = ''
     for f in ${lib.escapeShellArgs riceFiles}; do
       mkdir -p "$(dirname "$f")"
@@ -256,6 +262,8 @@ ensure() {
                      'start)     mkdir -p "''${link%/*}"; ln -sfn "$cfg" "$link"
                exec qs -p "$link" --no-duplicate ;;' \
       --replace-fail 'toggle)    exec' 'toggle)    ensure; exec' \
+      --replace-fail 'list) exec' 'list) ensure; exec' \
+      --replace-fail 'out=$(qs' 'ensure; out=$(qs' \
       --replace-fail 'wallhaven) exec' 'wallhaven) ensure; exec' \
       --replace-fail 'qs -p "$cfg"' 'qs -p "$link"' \
       --replace-fail '(run its install.sh)' '(broken package)'
@@ -279,7 +287,7 @@ ensure() {
   postFixup = ''
     wrapProgram $out/bin/wallpaperpicker \
       --set FONTCONFIG_FILE ${fontsConf} \
-      --prefix PATH : ${lib.makeBinPath [ quickshell matugen ffmpeg curl python3 coreutils glib ]} \
+      --prefix PATH : ${lib.makeBinPath [ quickshell matugen ffmpeg curl python3 coreutils glib libnotify ]} \
       --prefix QML_IMPORT_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtQmlPrefix} \
       --prefix QT_PLUGIN_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtPluginPrefix} \
       --prefix QT_PLUGIN_PATH : ${qt6.qtimageformats}/${qt6.qtbase.qtPluginPrefix}
