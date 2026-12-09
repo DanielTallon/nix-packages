@@ -177,6 +177,64 @@ in
       };
     };
 
+    desktopTheme = {
+      theme = lib.mkOption {
+        type = lib.types.nullOr (lib.types.enum [
+          "hud" "terminal" "cosmos" "zen" "xianxia" "cyberpunk" "wabisabi" "artdeco"
+          "gothic" "newspaper" "wasteland" "observatory" "abyss" "devaloka" "siege" "sekiro"
+        ]);
+        default = null;
+        example = "cyberpunk";
+        description = ''
+          A desktop theme from the rice the picker comes from, drawn over the
+          wallpaper and still colored by it. It also picks the wallpaper
+          transition (the theme's own, in place of the one chosen in the
+          picker's settings) and gives the picker the theme's fonts and
+          corners. Not drawn on Plasma, where Plasma draws the wallpaper.
+
+          - `"hud"` (HUD): a dot grid and vignette, viewfinder brackets in
+            the corners and a player readout.
+          - `"terminal"` (Mainframe): scanlines, a tube vignette and a
+            console frame.
+          - `"cosmos"` (Astral): a starfield and nebula.
+          - `"zen"` (Still): only a faint vignette.
+          - `"xianxia"` (Cave Abode): ink bleeding in from the edges, mist and
+            motes of qi.
+          - `"cyberpunk"` (Neon Noir): a noir shade, neon spilling in from the
+            sides, city haze, rain and a katakana neon sign.
+          - `"wabisabi"` (Wabi-sabi): a washi veil with gold-mended cracks and
+            the week's micro-season.
+          - `"artdeco"` (Art Deco): a sunburst behind a skyline of towers.
+          - `"gothic"` (Cathedral): shafts of stained-glass light and dust.
+          - `"newspaper"` (Broadsheet): the wallpaper printed in halftone on
+            newsprint.
+          - `"wasteland"` (Wasteland): dust, rust and hazard tape.
+          - `"observatory"` (Observatory): tonight's sky as an engraved star
+            chart.
+          - `"abyss"` (Abyss): the wallpaper sunk under the sea, as deep as
+            the hour.
+          - `"devaloka"` (Devaloka): a plaque with the day's panchang.
+          - `"siege"` (Siege): a burning town's smoke, fires and embers.
+          - `"sekiro"` (Sekiro): the season's sakura, fireflies, leaves or
+            snow, and mist.
+          - `null`: no theme, the picker as it was.
+
+          The levels and ranks some themes show come from the rice's lock
+          screen, which isn't part of this, so they stay at the start.
+        '';
+      };
+
+      reserve = lib.genAttrs [ "top" "bottom" "left" "right" ] (edge: lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = 0;
+        example = 40;
+        description = ''
+          Pixels a bar (e.g. Noctalia's) takes along the ${edge} edge of the
+          screen. The theme keeps its ornaments clear of it.
+        '';
+      });
+    };
+
     plasmaColors = lib.mkOption {
       type = lib.types.nullOr (lib.types.enum [ "matugen" "accent" ]);
       default = null;
@@ -234,6 +292,17 @@ in
           output_path = "${schemeDir}/Matugen.colors"
           post_hook = "${applyMatugenScheme}"
         '';
+      };
+
+      # Read (and watched) by the picker's services/DesktopTheme.qml.
+      xdg.configFile."wallpaperpicker/desktoptheme.json" = lib.mkIf (cfg.desktopTheme.theme != null) {
+        text = builtins.toJSON {
+          inherit (cfg.desktopTheme) theme;
+          reserveTop = cfg.desktopTheme.reserve.top;
+          reserveBottom = cfg.desktopTheme.reserve.bottom;
+          reserveLeft = cfg.desktopTheme.reserve.left;
+          reserveRight = cfg.desktopTheme.reserve.right;
+        };
       };
 
       # Colors matugen wrote while matugen.enable was on would otherwise stay.

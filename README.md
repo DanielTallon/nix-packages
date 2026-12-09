@@ -140,6 +140,7 @@ Added by this package's patches:
 - **Fill mode:** **FILL MODE** in the settings picks crop (upstream's only behavior), fit, stretch, center or tile, for the desktop and the full-screen preview.
 - **Plasma:** Plasma draws the wallpaper there, so upstream plays no transitions on Plasma. Here the picker plays them in a see-through, click-through layer over Plasma's desktop (under windows and panels), has Plasma change the wallpaper underneath as the transition starts, and steps aside a moment after it ends. The fill mode is passed to Plasma as well (`--fill-mode`), so FILL MODE works on Plasma too, unless the command in the settings names a fill mode itself.
 - **Preview:** the full-screen preview of the card in front shows only while peeking (hold Space), so the transition is your first full look at a new wallpaper. A switch in the settings brings back the always-on preview.
+- **Desktop themes:** the 16 desktop themes of the rice the picker was cut from ([dhrruvsharma/shell](https://github.com/dhrruvsharma/shell)) are back, set with the Home Manager module's `desktopTheme` option (below). Each draws a layer over the wallpaper, colored by it (Neon Noir's neon spill and rain, Broadsheet printing the wallpaper in halftone, Observatory's star chart of tonight's sky…), plays its own transition and gives the picker its fonts and corners. Their fonts come with the package, except Neon Noir's Fragile Bombers, which isn't in nixpkgs. Not drawn on Plasma.
 
 ### Home Manager
 
@@ -153,6 +154,8 @@ programs.wallpaperpicker = {
   matugen.enable = true;       # the picker's own UI takes the wallpaper's colors
   plasmaColors = "matugen";    # and so does Plasma: a dark scheme from each wallpaper
   nixGL = true;                # other distros only, see below
+  desktopTheme.theme = "cyberpunk";  # a desktop theme over the wallpaper (null: none)
+  desktopTheme.reserve.top = 40;     # room your bar takes at the top, kept clear
 };
 ```
 
@@ -162,6 +165,7 @@ programs.wallpaperpicker = {
   - `"accent"` keeps your scheme and turns on Plasma's own accent color from wallpaper, so only highlights, selection and focus follow it. Coming from `"matugen"`, it puts back plasma-manager's `workspace.colorScheme` at the next login, if you set one.
   - `null` (the default) leaves Plasma's colors alone. To leave `"matugen"` this way, pick a scheme yourself in System Settings → Colors & Themes.
 - `hotkey` and `plasmaColors` need [plasma-manager](https://github.com/nix-community/plasma-manager)'s Home Manager module imported as well. Everything else works on any desktop the picker runs on. On others, bind `wallpaperpicker toggle` to a key in the desktop's own config (in niri: `Mod+Space { spawn "wallpaperpicker" "toggle"; }`).
+- `desktopTheme.theme` is one of `hud`, `terminal` (Mainframe), `cosmos` (Astral), `zen` (Still), `xianxia` (Cave Abode), `cyberpunk` (Neon Noir), `wabisabi`, `artdeco`, `gothic` (Cathedral), `newspaper` (Broadsheet), `wasteland`, `observatory`, `abyss`, `devaloka`, `siege` or `sekiro`; the option's description says what each draws. While one is set, its transition replaces the one chosen in the picker's settings. `desktopTheme.reserve.{top,bottom,left,right}` is how many pixels another program's bar takes on that edge, so the theme's ornaments stay clear of it.
 - The picker sets the wallpaper on Plasma and draws it itself elsewhere, so one config works for a Plasma user and a niri user alike, or for both sessions on one machine.
 
 #### Home Manager on other distros

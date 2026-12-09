@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, fetchFromGitLab, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, material-symbols, ...}:
+{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, material-symbols, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
 
 # Upstream is qs-kwepaperpicker, a Quickshell config folder meant to live
 # (writable) in ~/.config/kwepaperpicker. Here it is renamed wallpaperpicker,
@@ -8,14 +8,83 @@
 # (from upstream's install.sh or an older build of this package) is moved
 # there on first run, so existing settings carry over.
 let
-  # The system's fonts plus Material Symbols (the picker's icons), so the
-  # icon font needn't be installed system-wide.
+  # The rice the picker was cut from (dhrruvsharma/shell, GPL-3.0-or-later).
+  # Its desktop themes are brought back from here: see prePatch.
+  rice = fetchFromGitHub {
+    owner = "dhrruvsharma";
+    repo = "shell";
+    rev = "7bb5097e0e67fb57022ee64e986db0203e2cc9b3";
+    hash = "sha256-SQzH0JnWUhzL9qiiYje/lW2Mucvl3jONSEe4ALh2lYw=";
+  };
+
+  # What the desktop themes' layers need from the rice, beyond what the
+  # picker already has: their layers, the ornaments they're drawn with (many
+  # shared with the rice's lock screens), the services they read, and their
+  # shaders (prebuilt .qsb, as the rice ships them).
+  riceFiles = [
+    "modules/desktoptheme"
+    "components/BrushStroke.qml" "components/CuspFrame.qml" "components/DecoFrame.qml"
+    "components/HazardStripes.qml" "components/Lotus.qml" "components/PanelDecor.qml"
+    "components/PingArcs.qml" "components/PostureGauge.qml" "components/ResurrectionNode.qml"
+    "components/Rivet.qml" "components/ScaleTicks.qml" "components/TempleBorder.qml"
+    "components/ThemeShapes.qml"
+    "modules/lock/themes/abyss/Deep.qml" "modules/lock/themes/abyss/ZoneGauge.qml"
+    "modules/lock/themes/arcade/HudCorners.qml"
+    "modules/lock/themes/artdeco/Deco.qml" "modules/lock/themes/artdeco/DecoDial.qml"
+    "modules/lock/themes/cyberpunk/Neon.qml"
+    "modules/lock/themes/devaloka/Deva.qml"
+    "modules/lock/themes/gothic/Gothic.qml"
+    "modules/lock/themes/newspaper/Newsprint.qml" "modules/lock/themes/newspaper/NewsprintInk.qml"
+    "modules/lock/themes/newspaper/Press.qml"
+    "modules/lock/themes/observatory/Astrolabe.qml" "modules/lock/themes/observatory/Orb.qml"
+    "modules/lock/themes/observatory/Sky.qml" "modules/lock/themes/observatory/StarChart.qml"
+    "modules/lock/themes/sekiro/Idol.qml" "modules/lock/themes/sekiro/Shinobi.qml"
+    "modules/lock/themes/siege/Arms.qml" "modules/lock/themes/siege/Board.qml"
+    "modules/lock/themes/siege/Scroll.qml" "modules/lock/themes/siege/Sword.qml"
+    "modules/lock/themes/siege/War.qml"
+    "modules/lock/themes/wabisabi/Wabi.qml"
+    "modules/lock/themes/wasteland/ScrapPlate.qml" "modules/lock/themes/wasteland/Waste.qml"
+    "modules/lock/themes/xianxia/Xian.qml"
+    "services/DesktopTheme.qml" "services/Heraldry.qml" "services/LockStats.qml"
+    "services/Battery.qml"
+  ] ++ map (s: "shaders/${s}.frag.qsb") [
+    "astrolabe" "brush_stroke" "desktop_abyss" "desktop_deco" "desktop_dust"
+    "desktop_glass" "desktop_ink" "desktop_neon" "desktop_press" "desktop_sekiro"
+    "desktop_siege" "desktop_stars" "desktop_washi" "desktop_yantra" "heraldry"
+    "lock_backdrop" "newsprint" "orb" "scrap_plate" "star_chart"
+  ];
+
+  # The desktop themes' type: the Google Fonts the rice's installer fetches
+  # (by file name, as google-fonts picks them), and the rest it installs.
+  # Neon Noir's sign is set in Fragile Bombers, which isn't in nixpkgs (the
+  # rice expects it installed already); without it the sign falls back to
+  # the default font.
+  themeFonts = google-fonts.override {
+    fonts = [
+      "Limelight" "PoiretOne" "JosefinSans" "UnifrakturMaguntia" "GrenzeGotisch"
+      "Cinzel" "Alegreya" "PlayfairDisplay" "OldStandard" "Anton" "StardosStencil"
+      "BigShouldersStencil" "BarlowCondensed" "BarlowSemiCondensed" "SpecialElite"
+      "IMFeENrm28P" "IMFeENit28P" "IMFeENsc28P" "EBGaramond" "MarcellusSC"
+      "Michroma" "B612" "B612Mono" "Eczar" "TiroDevanagariSanskrit" "GermaniaOne"
+      "Texturina" "MaShanZheng" "YujiSyuku" "ZenOldMincho" "ZenAntique" "YujiBoku"
+      "Orbitron" "Rubik"
+    ];
+  };
+
+  # The system's fonts plus Material Symbols (the picker's icons) and the
+  # desktop themes' type, so none of them need be installed system-wide.
   fontsConf = writeText "wallpaperpicker-fonts.conf" ''
     <?xml version="1.0"?>
     <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
     <fontconfig>
       <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
       <dir>${material-symbols}/share/fonts</dir>
+      <dir>${themeFonts}/share/fonts</dir>
+      <dir>${nerd-fonts.jetbrains-mono}/share/fonts</dir>
+      <dir>${nerd-fonts.iosevka}/share/fonts</dir>
+      <dir>${noto-fonts}/share/fonts</dir>
+      <dir>${noto-fonts-cjk-serif}/share/fonts</dir>
+      <dir>${adwaita-fonts}/share/fonts</dir>
     </fontconfig>
   '';
 
@@ -72,6 +141,24 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # picker's settings like the Wallhaven one. Answers are kept for 24 hours,
   # as Pixabay asks. (Pexels was the first choice, but it has stopped
   # handing out new API keys.)
+  #
+  # The rice's desktop themes are back: a layer drawn over the wallpaper
+  # (Neon Noir's rain and neon spill, HUD's dot grid and corner brackets,
+  # Broadsheet printing the wallpaper in halftone…), the theme's own
+  # wallpaper transition, and its fonts and corners in the picker. The
+  # theme is read from desktoptheme.json in the picker's state folder,
+  # written by the Home Manager module's desktopTheme option; with none
+  # set, nothing changes. Their files come from the rice (riceFiles, copied
+  # in prePatch over the picker's stand-ins), and desktop-themes.patch
+  # drops the registry's Hyprland hooks and swaps the rice's bar layout for
+  # the room another program's bar takes (desktopTheme.reserve).
+  prePatch = ''
+    for f in ${lib.escapeShellArgs riceFiles}; do
+      mkdir -p "$(dirname "$f")"
+      cp -rT --no-preserve=mode "${rice}/quickshell/$f" "$f"
+    done
+  '';
+
   patches = [
     ./trash-wallpaper.patch
     ./wipe-on-picker-screen.patch
@@ -80,6 +167,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./fill-mode.patch
     ./plasma-transitions.patch
     ./pixabay-videos.patch
+    ./desktop-themes.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];

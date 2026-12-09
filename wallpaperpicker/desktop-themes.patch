@@ -1,0 +1,101 @@
+diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
+--- a/services/BarLayout.qml	1969-12-31 19:00:00.000000000 -0500
++++ b/services/BarLayout.qml	2026-12-09 15:53:09.973397804 -0500
+@@ -0,0 +1,19 @@
++pragma Singleton
++import QtQuick
++import Quickshell
++
++// Stand-in for the rice's bar layout. The desktop themes' layers keep their
++// ornaments clear of the bar; here the bar belongs to another program (e.g.
++// Noctalia), so the room it takes on each edge is set in desktoptheme.json
++// (DesktopTheme.reserveTop …) instead of read from a bar of our own.
++Singleton {
++    readonly property int reserveTop: Math.max(0, DesktopTheme.reserveTop)
++    readonly property int reserveBottom: Math.max(0, DesktopTheme.reserveBottom)
++    readonly property int reserveLeft: Math.max(0, DesktopTheme.reserveLeft)
++    readonly property int reserveRight: Math.max(0, DesktopTheme.reserveRight)
++
++    readonly property int clearTop: reserveTop > 0 ? reserveTop + 2 : 0
++    readonly property int clearBottom: reserveBottom > 0 ? reserveBottom + 2 : 0
++    readonly property int clearLeft: reserveLeft > 0 ? reserveLeft + 2 : 0
++    readonly property int clearRight: reserveRight > 0 ? reserveRight + 2 : 0
++}
+diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
+--- a/services/DesktopTheme.qml	2026-12-09 15:52:50.997459688 -0500
++++ b/services/DesktopTheme.qml	2026-12-09 15:53:05.025414016 -0500
+@@ -2,10 +2,17 @@
+ pragma ComponentBehavior: Bound
+ import Quickshell
+ import Quickshell.Io
+-import Quickshell.Hyprland
+ import QtQuick
+ import qs.colors
+ 
++// In wallpaperpicker: the rice's registry, brought in for its desktop layers
++// (modules/desktoptheme) and the look they give the picker. The picker never
++// sets `manage`, so the Hyprland part below never runs, and its reaction to
++// Hyprland reloads is gone. The theme is read from desktoptheme.json in the
++// picker's state folder (written by the Home Manager module's desktopTheme
++// option), along with how much room another program's bar takes on each
++// edge (`reserveTop` …), which the layers keep clear of (BarLayout).
++
+ // Desktop themes: one coordinated look across the rice, still coloured by
+ // the wallpaper. A theme touches three layers:
+ //   - Hyprland: corner rounding, a glow on the focused window, optional
+@@ -382,6 +389,10 @@
+     readonly property alias theme: adapter.theme
+     readonly property alias screenEffect: adapter.screenEffect
+     readonly property alias matchLock: adapter.matchLock
++    readonly property alias reserveTop: adapter.reserveTop
++    readonly property alias reserveBottom: adapter.reserveBottom
++    readonly property alias reserveLeft: adapter.reserveLeft
++    readonly property alias reserveRight: adapter.reserveRight
+     readonly property bool enabled: has(adapter.theme)
+     readonly property var current: enabled ? themeFor(adapter.theme) : null
+     readonly property var look: lookFor(adapter.theme)
+@@ -826,23 +837,6 @@
+         }
+     }
+ 
+-    // A config reload wipes the runtime overrides: put them back, unless the
+-    // reload was ours.
+-    Connections {
+-        target: Hyprland
+-
+-        function onRawEvent(event) {
+-            if (event.name !== "configreloaded")
+-                return;
+-            if (root._reverting) {
+-                root._reverting = false;
+-            } else if (root.manage && root.enabled) {
+-                adapter.appliedTheme = "";
+-                syncTimer.restart();
+-            }
+-        }
+-    }
+-
+     Process {
+         id: hyprctl
+         stdout: StdioCollector {
+@@ -896,7 +890,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/desktoptheme.json"
++        path: Quickshell.env("WALLPAPERPICKER_STATE") + "/desktoptheme.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reloadTimer.restart()
+@@ -917,6 +911,11 @@
+             // Theme whose overrides are (or may still be) live in Hyprland, so
+             // switching or turning off knows a reload is needed.
+             property string appliedTheme: ""
++            // Room another program's bar takes on each edge, in pixels.
++            property int reserveTop: 0
++            property int reserveBottom: 0
++            property int reserveLeft: 0
++            property int reserveRight: 0
+         }
+     }
+ }
