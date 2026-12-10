@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, libnotify, material-symbols, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
+{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, libnotify, grim, cava, util-linux, material-symbols, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
 
 # Upstream is qs-kwepaperpicker, a Quickshell config folder meant to live
 # (writable) in ~/.config/kwepaperpicker. Here it is renamed wallpaperpicker,
@@ -62,6 +62,11 @@ let
     # dial, and the carousel's cards.
     "modules/wallpaper/FanHub.qml" "modules/wallpaper/FanWedge.qml"
     "modules/wallpaper/CarouselCard.qml"
+    # The lock screens (lock-screen.patch, launcher-lock.bash): the lock and
+    # its preview, every theme of it, and what they read.
+    "Lock.qml" "LockPreview.qml" "modules/lock"
+    "components/CavaShader.qml" "components/CuspMask.qml"
+    "services/Cava.qml" "services/LockScreen.qml"
   ] ++ map (s: "shaders/${s}.frag.qsb") [
     "astrolabe" "brush_stroke" "desktop_abyss" "desktop_deco" "desktop_dust"
     "desktop_glass" "desktop_ink" "desktop_neon" "desktop_press" "desktop_sekiro"
@@ -69,6 +74,11 @@ let
     "lock_backdrop" "newsprint" "orb" "scrap_plate" "star_chart"
     "brush_kanji" "buckler" "dive_dial" "enso" "konark" "rose"
     "fan_wedge"
+    "abyss_hull" "abyss_view" "cava" "lock_ashina" "lock_churn" "lock_crt"
+    "lock_deco_door" "lock_dome" "lock_dustburst" "lock_flood" "lock_gatehouse"
+    "lock_glitch" "lock_ink_backdrop" "lock_ink_dissolve" "lock_leaded"
+    "lock_neon_city" "lock_nightfall" "lock_sabi" "lock_shutter" "lock_space"
+    "lock_transition" "lock_warp" "lock_washi" "manthan" "ratna" "susuki" "torch"
   ];
 
   # The desktop themes' type: the Google Fonts the rice's installer fetches
@@ -210,6 +220,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./desktop-widgets.patch
     ./self-update.patch
     ./picker-looks.patch
+    ./lock-screen.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
@@ -303,10 +314,15 @@ ensure() {
       --replace-fail 'toggle)    exec' 'toggle)    ensure; exec' \
       --replace-fail '    stop)      exec' '    refresh)   ensure ;;
     stop)      exec' \
+      --replace-fail '    refresh)   ensure ;;' "$(cat ${./launcher-lock.bash})" \
       --replace-fail '#   wallpaperpicker log        its log' \
                      '#   wallpaperpicker log        its log
-#   wallpaperpicker refresh    restart it if it is an older build than this' \
-      --replace-fail "sed -n '2,16p'" "sed -n '2,17p'" \
+#   wallpaperpicker refresh    restart it if it is an older build than this
+#   wallpaperpicker lock       lock the screen: the desktop theme lock, or
+#                             Noctalia when no theme is on
+#   wallpaperpicker lock preview [THEME]
+#                             try a lock theme without locking (Esc leaves)' \
+      --replace-fail "sed -n '2,16p'" "sed -n '2,21p'" \
       --replace-fail 'list) exec' 'list) ensure; exec' \
       --replace-fail 'out=$(qs' 'ensure; out=$(qs' \
       --replace-fail 'wallhaven) exec' 'wallhaven) ensure; exec' \
@@ -318,7 +334,7 @@ ensure() {
     runHook preInstall
 
     mkdir -p $out/share/wallpaperpicker $out/bin
-    cp -r colors components extras modules scripts services settings shaders shell.qml \
+    cp -r colors components extras modules scripts services settings shaders shell.qml Lock.qml LockPreview.qml \
       $out/share/wallpaperpicker/
     install -Dm755 bin/kwepaperpicker $out/bin/wallpaperpicker
     substituteInPlace $out/bin/wallpaperpicker --subst-var out
@@ -332,7 +348,7 @@ ensure() {
   postFixup = ''
     wrapProgram $out/bin/wallpaperpicker \
       --set FONTCONFIG_FILE ${fontsConf} \
-      --prefix PATH : ${lib.makeBinPath [ quickshell matugen ffmpeg curl python3 coreutils glib libnotify ]} \
+      --prefix PATH : ${lib.makeBinPath [ quickshell matugen ffmpeg curl python3 coreutils glib libnotify grim cava util-linux ]} \
       --prefix QML_IMPORT_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtQmlPrefix} \
       --prefix QT_PLUGIN_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtPluginPrefix} \
       --prefix QT_PLUGIN_PATH : ${qt6.qtimageformats}/${qt6.qtbase.qtPluginPrefix}

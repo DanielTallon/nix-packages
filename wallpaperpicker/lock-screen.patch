@@ -1,0 +1,182 @@
+diff -ruN a/LockPreview.qml b/LockPreview.qml
+--- a/LockPreview.qml	2026-12-10 09:40:17.428367690 -0500
++++ b/LockPreview.qml	2026-12-10 09:45:42.234621858 -0500
+@@ -14,9 +14,16 @@
+ ShellRoot {
+     id: root
+ 
++    // A lock theme's id or a desktop theme's (its matching lock), else the
++    // desktop theme's own, else the default.
+     readonly property string themeId: {
+         const requested = Quickshell.env("QS_LOCK_THEME");
+-        return requested && Services.LockScreen.has(requested) ? requested : Services.LockScreen.current;
++        if (requested && Services.LockScreen.has(requested))
++            return requested;
++        const desk = requested ? Services.DesktopTheme.themeFor(requested)?.lockTheme : "";
++        if (desk && Services.LockScreen.has(desk))
++            return desk;
++        return Services.DesktopTheme.lockTheme || Services.LockScreen.current;
+     }
+     readonly property var theme: Services.LockScreen.theme(themeId)
+     property bool started: false
+diff -ruN a/Lock.qml b/Lock.qml
+--- a/Lock.qml	2026-12-10 09:40:17.428367690 -0500
++++ b/Lock.qml	2026-12-10 09:45:42.233165310 -0500
+@@ -1,6 +1,7 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import Quickshell
++import Quickshell.Io
+ import Quickshell.Wayland
+ import qs.modules.lock
+ import qs.services as Services
+@@ -8,6 +9,14 @@
+ // Lock screen, run as its own instance:
+ //   quickshell -p ~/.config/quickshell/Lock.qml
+ //
++// In wallpaperpicker: started by `wallpaperpicker lock` only while a desktop
++// theme is on, and always as that theme's lock. With none (or the theme's
++// settings not read in time) it leaves without locking, exit code 4, and
++// the launcher locks with Noctalia instead. Once every screen is covered it
++// touches $WALLPAPERPICKER_LOCK_STATE, so the launcher knows it holds the
++// lock; if it ends any other way than a correct password, the launcher
++// locks with Noctalia, so the screen is never left without a way in.
++//
+ // 1. Grabs every screen first (ScreenCapture), so each lock surface can start
+ //    on a frame identical to the desktop.
+ // 2. Picks the theme (the desktop theme's matching one if it asks for it,
+@@ -42,8 +51,13 @@
+         if (engaged)
+             return;
+         engaged = true;
+-        // A desktop theme can ask for its matching lock screen.
+-        themeId = Services.DesktopTheme.lockTheme || Services.LockScreen.pick();
++        // The desktop theme's matching lock screen; with none, Noctalia's.
++        themeId = Services.DesktopTheme.lockTheme;
++        if (!themeId || !Services.LockScreen.has(themeId)) {
++            console.warn("lock: no desktop theme's lock to show, leaving it to Noctalia");
++            Qt.exit(4);
++            return;
++        }
+         Services.LockScreen.remember(themeId);
+         lockCtx.configure(Services.LockScreen.theme(themeId));
+         lockCtx.begin();
+@@ -83,6 +97,14 @@
+         onReleased: root.release()
+     }
+ 
++    // Tells `wallpaperpicker lock` that every screen is locked.
++    FileView {
++        id: markFile
++        path: Quickshell.env("WALLPAPERPICKER_LOCK_STATE") ?? ""
++        blockWrites: true
++        printErrors: false
++    }
++
+     WlSessionLock {
+         id: sessionLock
+ 
+@@ -91,13 +113,17 @@
+         // Then there's nothing left to guard. (`locked` can't be watched for
+         // this: Quickshell doesn't notify it when the compositor unlocks.)
+         onSecureChanged: {
++            // Written here and now (a process started from here would wait
++            // for the theme to finish loading).
++            if (secure && markFile.path !== "")
++                markFile.setText("locked\n");
+             if (secure && root.suspendAfter && !root.suspended) {
+                 root.suspended = true;
+                 Quickshell.execDetached(["systemctl", "suspend"]);
+             }
+             if (!secure && root.engaged && !root.releasing) {
+                 console.warn("lock: session lock refused or ended by the compositor, exiting");
+-                Qt.quit();
++                Qt.exit(3);
+             }
+         }
+ 
+diff -ruN a/modules/lock/LockContext.qml b/modules/lock/LockContext.qml
+--- a/modules/lock/LockContext.qml	2026-12-10 09:40:17.432367666 -0500
++++ b/modules/lock/LockContext.qml	2026-12-10 09:45:42.235250357 -0500
+@@ -2,7 +2,6 @@
+ import QtQuick
+ import Quickshell
+ import Quickshell.Io
+-import Quickshell.Hyprland
+ import Quickshell.Services.Pam
+ import qs.services as Services
+ 
+@@ -572,41 +571,22 @@
+         onTriggered: if (capsFile.path.length > 0) capsFile.reload()
+     }
+ 
+-    // niri says which layout it is, and when that changes.
+-    Binding {
+-        when: Services.Compositor.isNiri
+-        ctx.layout: ctx._shortLayout(Services.Compositor.isNiri ? Services.Niri.layoutName : "")
+-        ctx.multiLayout: Services.Compositor.isNiri && Services.Niri.layoutNames.length > 1
+-    }
+-
++    // niri says which layout it is (read as the lock begins; the rice's
++    // Niri and Hyprland services aren't in wallpaperpicker).
+     Process {
+-        running: Services.Compositor.isHyprland
+-        command: ["hyprctl", "devices", "-j"]
++        running: Services.Compositor.isNiri
++        command: ["niri", "msg", "-j", "keyboard-layouts"]
+         stdout: StdioCollector {
+             onStreamFinished: {
+                 try {
+-                    const kbs = JSON.parse(text).keyboards;
+-                    const main = kbs.find(k => k.main) ?? kbs[0];
+-                    if (main) {
+-                        ctx.layout = ctx._shortLayout(main.active_keymap);
+-                        ctx.multiLayout = String(main.layout).includes(",");
+-                    }
++                    const k = JSON.parse(text);
++                    ctx.layout = ctx._shortLayout(k.names[k.current_idx] ?? "");
++                    ctx.multiLayout = k.names.length > 1;
+                 } catch (e) {}
+             }
+         }
+     }
+ 
+-    Connections {
+-        target: Hyprland
+-
+-        function onRawEvent(event) {
+-            if (event.name !== "activelayout")
+-                return;
+-            const parts = event.data.split(",");
+-            ctx.layout = ctx._shortLayout(parts[parts.length - 1]);
+-        }
+-    }
+-
+     // ── Clock ────────────────────────────────────────────────────────
+     readonly property date now: clock.date
+ 
+diff -ruN a/services/Compositor.qml b/services/Compositor.qml
+--- a/services/Compositor.qml	2026-12-10 09:45:18.770614469 -0500
++++ b/services/Compositor.qml	2026-12-10 09:45:42.235405084 -0500
+@@ -15,6 +15,9 @@
+     id: root
+ 
+     readonly property bool available: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? "") !== ""
++    // Which one it is, as the rice's lock screen asks.
++    readonly property bool isHyprland: available
++    readonly property bool isNiri: (Quickshell.env("NIRI_SOCKET") ?? "") !== ""
+ 
+     // `hyprctl clients -j`: the open windows.
+     property var windowList: []
+diff -ruN a/services/LockScreen.qml b/services/LockScreen.qml
+--- a/services/LockScreen.qml	2026-12-10 09:40:17.432367666 -0500
++++ b/services/LockScreen.qml	2026-12-10 09:45:42.235660810 -0500
+@@ -247,7 +247,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/lockscreen.json"
++        path: Quickshell.env("WALLPAPERPICKER_STATE") + "/lockscreen.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reloadTimer.restart()
