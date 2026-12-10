@@ -58,12 +58,17 @@ let
     "modules/lock/themes/devaloka/KonarkWheel.qml" "modules/lock/themes/gothic/RoseWindow.qml"
     "modules/lock/themes/siege/Buckler.qml" "modules/lock/themes/wabisabi/Enso.qml"
     "services/DesktopWidgets.qml" "services/Media.qml" "services/System.qml"
+    # The picker's other two looks (picker-looks.patch): the fan's blades and
+    # dial, and the carousel's cards.
+    "modules/wallpaper/FanHub.qml" "modules/wallpaper/FanWedge.qml"
+    "modules/wallpaper/CarouselCard.qml"
   ] ++ map (s: "shaders/${s}.frag.qsb") [
     "astrolabe" "brush_stroke" "desktop_abyss" "desktop_deco" "desktop_dust"
     "desktop_glass" "desktop_ink" "desktop_neon" "desktop_press" "desktop_sekiro"
     "desktop_siege" "desktop_stars" "desktop_washi" "desktop_yantra" "heraldry"
     "lock_backdrop" "newsprint" "orb" "scrap_plate" "star_chart"
     "brush_kanji" "buckler" "dive_dial" "enso" "konark" "rose"
+    "fan_wedge"
   ];
 
   # The desktop themes' type: the Google Fonts the rice's installer fetches
@@ -204,6 +209,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./theme-chooser.patch
     ./desktop-widgets.patch
     ./self-update.patch
+    ./picker-looks.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
