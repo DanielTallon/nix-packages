@@ -1,5 +1,9 @@
 # nix-packages
 
+<p align="center">
+  <img src=".github/assets/nixos-chase-glitch.gif" width="600" alt="The plymouth-nixos-chase-glitch boot splash: the NixOS logo with a light chasing around the snowflake and a short red and cyan glitch burst"/>
+</p>
+
 Standalone, independently-installable Nix packages, packaged for personal
 use and shared here in case they're useful to anyone else:
 
@@ -296,14 +300,19 @@ itself (see its README and CLAUDE.md), so there is no upstream to bump.
 
 ## Structure
 
-```
+```text
 nix-packages/
-├── flake.nix
-├── .github/workflows/
-│   ├── cachix.yml                  # builds everything, fills the binary cache
-│   ├── pages.yml                   # publishes photo2scan's web page
-│   ├── update-flow-desktop.yml     # weekly Flow bump, as a pull request
-│   └── update-jopdf.yml
+├── flake.nix                       # every package, overlay and module
+├── limine-pins.json
+├── .github/
+│   ├── assets/
+│   │   └── nixos-chase-glitch.gif  # the animation at the top of this README
+│   └── workflows/
+│       ├── cachix.yml              # builds everything, fills the binary cache
+│       ├── nixed-cache.yml         # caches nixed's patched niri for the laptop
+│       ├── pages.yml               # publishes photo2scan's web page
+│       ├── update-flow-desktop.yml # weekly Flow bump, as a pull request
+│       └── update-jopdf.yml        # daily JOPDF bump, committed when it builds
 ├── lgl-papercutter/
 │   └── lgl-papercutter.nix
 ├── kenku-fm/
@@ -313,15 +322,18 @@ nix-packages/
 │   ├── sources.json                # version + hash, kept current by update.sh
 │   └── update.sh
 ├── boot-gardener/
-│   └── boot-gardener.nix
+│   ├── boot-gardener.nix
+│   └── README.md
 ├── nixed-error/
 │   ├── nixed-error.nix
 │   ├── nixed_error.py              # the tool itself
 │   ├── rules.toml
-│   └── tests/
+│   ├── README.md
+│   └── tests/                      # one broken config per case + expected output
 ├── wallpaperpicker/
 │   ├── wallpaperpicker.nix
-│   ├── *.patch                     # trash, transitions, fill mode, preview
+│   ├── *.patch                     # trash, transitions, fill mode, lock screen…
+│   ├── launcher-lock.bash
 │   ├── home-module.nix             # homeModules.wallpaperpicker
 │   └── home-template/              # templates.wallpaperpicker-home
 │       ├── flake.nix
@@ -330,6 +342,10 @@ nix-packages/
 │   ├── package.nix                 # the theme; .videos renders it as video
 │   ├── logo-chase.py               # writes the chase frames from the logo SVG
 │   ├── logo-glitch.py              # adds the glitch bursts
+│   ├── logo-scheme.py              # recolors the logo from a base16 scheme
+│   ├── logo-wallpaper.py           # draws the logo as a wallpaper
+│   ├── wallpaper.nix               # nixos-chase-wallpaper
+│   ├── wallpapers.nix              # .wallpapers, a ready-made set
 │   ├── nixos-chase.script          # Plymouth script: frame loop and prompts
 │   └── LICENSE-MIT                 # for the script's Muddyblack origin
 ├── flow-desktop/
