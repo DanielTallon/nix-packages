@@ -1,6 +1,6 @@
 diff -ruN a/bin/kwepaperpicker b/bin/kwepaperpicker
---- a/bin/kwepaperpicker	2026-12-09 16:11:08.074699104 -0500
-+++ b/bin/kwepaperpicker	2026-12-09 16:11:14.142970040 -0500
+--- a/bin/kwepaperpicker	2026-12-09 22:59:03.992660518 -0500
++++ b/bin/kwepaperpicker	2026-12-09 22:59:04.009673465 -0500
 @@ -10,6 +10,10 @@
  #   kwepaperpicker current    the wallpaper's path
  #   kwepaperpicker stop       quit it
@@ -38,7 +38,7 @@ diff -ruN a/bin/kwepaperpicker b/bin/kwepaperpicker
  esac
 diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
 --- a/services/BarLayout.qml	1969-12-31 19:00:00.000000000 -0500
-+++ b/services/BarLayout.qml	2026-12-09 16:11:02.005749127 -0500
++++ b/services/BarLayout.qml	2026-12-09 22:59:04.010223086 -0500
 @@ -0,0 +1,19 @@
 +pragma Singleton
 +import QtQuick
@@ -60,8 +60,8 @@ diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
 +    readonly property int clearRight: reserveRight > 0 ? reserveRight + 2 : 0
 +}
 diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
---- a/services/DesktopTheme.qml	2026-12-09 15:52:50.997459688 -0500
-+++ b/services/DesktopTheme.qml	2026-12-09 16:10:57.061438387 -0500
+--- a/services/DesktopTheme.qml	2026-12-09 22:59:03.984660684 -0500
++++ b/services/DesktopTheme.qml	2026-12-09 22:59:10.528204578 -0500
 @@ -2,10 +2,19 @@
  pragma ComponentBehavior: Bound
  import Quickshell
@@ -83,7 +83,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
  // Desktop themes: one coordinated look across the rice, still coloured by
  // the wallpaper. A theme touches three layers:
  //   - Hyprland: corner rounding, a glow on the focused window, optional
-@@ -379,12 +388,21 @@
+@@ -379,12 +388,26 @@
  
      readonly property var plainLook: ({ shape: "round", font: "", weight: Font.Normal, sizeDelta: 0, letterSpacing: 0, border: 0 })
  
@@ -94,6 +94,11 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
 +    // another.
 +    readonly property string theme: !ready || !nixReady ? ""
 +        : adapter.chosen && adapter.overNix === nixAdapter.theme ? adapter.theme : nixAdapter.theme
++    // The theme set in Nix, and whether the one on screen was chosen here
++    // over it (the picker's settings offer the way back: resetToNix).
++    readonly property string nixTheme: nixAdapter.theme
++    readonly property bool chosenHere: ready && nixReady && adapter.chosen
++        && adapter.overNix === nixAdapter.theme && adapter.theme !== nixAdapter.theme
      readonly property alias screenEffect: adapter.screenEffect
      readonly property alias matchLock: adapter.matchLock
 -    readonly property bool enabled: has(adapter.theme)
@@ -109,7 +114,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
      readonly property bool hud: look.shape === "chamfer"
      // What a theme changes, for its description: each one's first line is
      // what it does to the windows.
-@@ -525,8 +543,8 @@
+@@ -525,8 +548,8 @@
      //          the gold of the silver grass at dusk when there is none.
      // accent/accent2 are the active theme's; accentOf/accent2Of any theme's
      // (previews show themes that aren't on).
@@ -120,7 +125,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
  
      function toneOf(id) {
          return has(id) ? (themeFor(id).tone ?? "") : "";
-@@ -624,7 +642,7 @@
+@@ -624,7 +647,7 @@
  
      // A colour role: a Colors name, or a theme's toned "accent" / "accent2".
      function roleColor(role, id) {
@@ -129,7 +134,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
          return role === "accent" ? accentOf(themeId) : role === "accent2" ? accent2Of(themeId) : Qt.color(Colors[role]);
      }
  
-@@ -680,17 +698,99 @@
+@@ -680,17 +703,104 @@
          return Qt.hsla(h, 0.8, _dark ? 0.66 : 0.38, 1);
      }
  
@@ -150,6 +155,11 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
          setTheme(enabled ? "" : (has(adapter.lastTheme) ? adapter.lastTheme : themes[0].id));
      }
  
++    // Back to the theme set in Nix (desktopTheme.theme).
++    function resetToNix() {
++        adapter.chosen = false;
++    }
++
 +    // The next (d = 1) or previous (d = -1) theme in the list, round and
 +    // round; from no theme, the first or the last.
 +    function step(d) {
@@ -213,7 +223,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
 +
 +        // Back to the theme set in Nix (desktopTheme.theme).
 +        function reset(): void {
-+            adapter.chosen = false;
++            root.resetToNix();
 +            root.announce();
 +        }
 +
@@ -229,7 +239,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
      function setScreenEffect(mode) {
          if (["off", "subtle", "strong"].includes(mode))
              adapter.screenEffect = mode;
-@@ -755,7 +855,7 @@
+@@ -755,7 +865,7 @@
      }
  
      function _apply() {
@@ -238,7 +248,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
          const effect = adapter.screenEffect;
          let shader = "";
          if (effect !== "off") {
-@@ -826,23 +926,6 @@
+@@ -826,23 +936,6 @@
          }
      }
  
@@ -262,7 +272,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
      Process {
          id: hyprctl
          stdout: StdioCollector {
-@@ -857,11 +940,11 @@
+@@ -857,11 +950,11 @@
  
      FileView {
          id: template
@@ -276,7 +286,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
              if (root.enabled)
                  syncTimer.restart();
          }
-@@ -896,7 +979,7 @@
+@@ -896,7 +989,7 @@
  
      FileView {
          id: settingsFile
@@ -285,7 +295,7 @@ diff -ruN a/services/DesktopTheme.qml b/services/DesktopTheme.qml
          watchChanges: true
          printErrors: false
          onFileChanged: reloadTimer.restart()
-@@ -917,6 +1000,56 @@
+@@ -917,6 +1010,56 @@
              // Theme whose overrides are (or may still be) live in Hyprland, so
              // switching or turning off knows a reload is needed.
              property string appliedTheme: ""

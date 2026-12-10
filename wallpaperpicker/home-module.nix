@@ -224,8 +224,10 @@ in
 
           A rebuild changes the theme on screen within a few seconds.
           `wallpaperpicker theme next` (or `previous`, `toggle`, `off`, a
-          name) switches it from a key binding; that choice stands until
-          this option changes, or until `wallpaperpicker theme reset`.
+          name) switches it from a key binding, and so does DESKTOP THEME
+          at the top of the picker's settings (a menu of them all) or T in
+          the picker; that choice stands until this option changes, or until
+          `wallpaperpicker theme reset` (or the settings' "Back to …").
         '';
       };
 

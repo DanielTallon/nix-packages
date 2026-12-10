@@ -1,0 +1,274 @@
+diff -ruN a/modules/wallpaper/PickerSettings.qml b/modules/wallpaper/PickerSettings.qml
+--- a/modules/wallpaper/PickerSettings.qml	2026-12-09 22:57:53.557948572 -0500
++++ b/modules/wallpaper/PickerSettings.qml	2026-12-09 23:00:27.470660471 -0500
+@@ -14,7 +14,9 @@
+ // set grows into the wallpaper. Each field applies on Enter: a folder once
+ // it's found (or made), a command after a try on the wallpaper on screen,
+ // a key after Wallhaven (or Pixabay) is asked whether it knows it. The
+-// switch applies as it's clicked.
++// switch applies as it's clicked. At the top, the desktop theme drawn over
++// the wallpaper: ‹ › step through them, and the name opens a menu of all of
++// them; it applies at once.
+ Rectangle {
+     id: card
+ 
+@@ -27,6 +29,9 @@
+     property color accentInk: Colors.on_primary
+     // Wallpapers listed from the folder now set.
+     property int wallpaperCount: 0
++    // The most it may take up; taller (the theme menu open on a short
++    // screen), its contents scroll.
++    property real maxHeight: Infinity
+ 
+     // The wallpaper transitions (WallpaperEngine.transitions, then random).
+     readonly property var transitionOptions: [
+@@ -70,6 +75,17 @@
+         SettingsConfig.wallpaperFillMode = fillOptions[(fillIndex + d + n) % n].key;
+     }
+ 
++    // The desktop theme (DesktopTheme): none, then each theme. Chosen here,
++    // it stands over the one set in Nix until that changes.
++    readonly property var themeOptions: [{ id: "", name: "Off", tagline: "Just the wallpaper" }].concat(DesktopTheme.themes)
++    readonly property int themeIndex: Math.max(0, themeOptions.findIndex(t => t.id === DesktopTheme.theme))
++    property bool themeMenuOpen: false
++
++    function stepTheme(d) {
++        const n = themeOptions.length;
++        DesktopTheme.setTheme(themeOptions[(themeIndex + d + n) % n].id);
++    }
++
+     signal closeRequested
+ 
+     // "", "checking", "missing", "relative", "failed" or "saved"
+@@ -188,7 +204,7 @@
+     }
+ 
+     width: 460 * u
+-    height: body.implicitHeight + 40 * u
++    height: Math.min(body.implicitHeight + 40 * u, maxHeight)
+     radius: DesktopTheme.rad(20) * u
+     color: Colors.withAlpha(surface, 0.95)
+     border.width: 1
+@@ -266,6 +282,31 @@
+         }
+     }
+ 
++    // One theme in the theme menu; the one on is filled, bold and unbordered.
++    component ThemeChip: ClickableRect {
++        id: themeChip
++
++        property string label
++        property bool selected: false
++
++        width: themeChipText.implicitWidth + 22 * card.u
++        height: 30 * card.u
++        radius: DesktopTheme.rad(14) * card.u
++        color: selected ? card.accent : themeChip.hovered ? Colors.withAlpha(card.ink, 0.14) : Colors.withAlpha(card.ink, 0.06)
++        border.width: selected ? 0 : 1
++        border.color: Colors.withAlpha(card.ink, 0.12)
++        cursorShape: Qt.PointingHandCursor
++
++        StyledText {
++            id: themeChipText
++            anchors.centerIn: parent
++            text: themeChip.label
++            font.pixelSize: 12 * card.u
++            font.weight: themeChip.selected ? Font.Bold : Font.DemiBold
++            color: themeChip.selected ? card.accentInk : card.ink
++        }
++    }
++
+     component Field: StyledTextField {
+         width: parent.width
+         height: 40 * card.u
+@@ -304,12 +345,22 @@
+         }
+     }
+ 
++    Flickable {
++        id: scroller
++
++        anchors.fill: parent
++        contentWidth: width
++        contentHeight: body.implicitHeight + 40 * card.u
++        clip: true
++        interactive: contentHeight > height + 1
++        boundsBehavior: Flickable.StopAtBounds
++
+     Column {
+         id: body
+ 
+         x: 20 * card.u
+         y: 20 * card.u
+-        width: parent.width - 40 * card.u
++        width: scroller.width - 40 * card.u
+         spacing: 8 * card.u
+ 
+         Item {
+@@ -363,6 +414,99 @@
+         }
+ 
+         Label {
++            text: "DESKTOP THEME"
++        }
++
++        // ‹ name › : the arrows step through the themes; the name opens the
++        // menu of them all.
++        Item {
++            width: parent.width
++            height: 40 * card.u
++
++            Arrow {
++                id: themePrev
++                anchors.left: parent.left
++                icon: "chevron_left"
++                onClicked: card.stepTheme(-1)
++            }
++
++            ClickableRect {
++                id: themeName
++                anchors.left: themePrev.right
++                anchors.right: themeNext.left
++                anchors.margins: 8 * card.u
++                height: parent.height
++                radius: DesktopTheme.rad(12) * card.u
++                color: themeName.hovered ? Colors.withAlpha(card.ink, 0.12) : Colors.withAlpha(card.ink, 0.06)
++                border.width: 1
++                border.color: Colors.withAlpha(card.ink, 0.12)
++                cursorShape: Qt.PointingHandCursor
++                onClicked: card.themeMenuOpen = !card.themeMenuOpen
++
++                Row {
++                    anchors.centerIn: parent
++                    spacing: 4 * card.u
++
++                    StyledText {
++                        anchors.verticalCenter: parent.verticalCenter
++                        text: card.themeOptions[card.themeIndex].name
++                        font.pixelSize: 13 * card.u
++                        font.weight: Font.DemiBold
++                        color: card.ink
++                    }
++
++                    Glyph {
++                        anchors.verticalCenter: parent.verticalCenter
++                        text: card.themeMenuOpen ? "expand_less" : "expand_more"
++                        font.pixelSize: 18 * card.u
++                        color: card.muted
++                    }
++                }
++            }
++
++            Arrow {
++                id: themeNext
++                anchors.right: parent.right
++                icon: "chevron_right"
++                onClicked: card.stepTheme(1)
++            }
++        }
++
++        Flow {
++            width: parent.width
++            visible: card.themeMenuOpen
++            spacing: 6 * card.u
++
++            Repeater {
++                model: card.themeOptions
++
++                ThemeChip {
++                    required property var modelData
++                    label: modelData.name
++                    selected: modelData.id === DesktopTheme.theme
++                    onClicked: DesktopTheme.setTheme(modelData.id)
++                }
++            }
++        }
++
++        Note {
++            text: WallpaperEngine.external ? "Another program draws the wallpaper here, so desktop themes don't show."
++                : card.themeOptions[card.themeIndex].tagline + "."
++                    + (DesktopTheme.chosenHere ? " Chosen here, over the one set in Nix." : "")
++        }
++
++        Chip {
++            visible: DesktopTheme.chosenHere
++            label: "Back to " + (DesktopTheme.nixTheme ? (DesktopTheme.themeFor(DesktopTheme.nixTheme)?.name ?? DesktopTheme.nixTheme) : "no theme") + ", as set in Nix"
++            onClicked: DesktopTheme.resetToNix()
++        }
++
++        Item {
++            width: 1
++            height: 8 * card.u
++        }
++
++        Label {
+             text: "WALLPAPER FOLDER"
+         }
+ 
+@@ -711,6 +855,7 @@
+ 
+         Note {
+             text: WallpaperEngine.external && !WallpaperEngine.overlay ? "Another program draws the wallpaper here (the wallpaper command), so these don't play."
++                : DesktopTheme.enabled ? "The desktop theme (" + DesktopTheme.current.name + ") plays its own transition instead."
+                 : card.transitionOptions[card.transitionIndex].note
+         }
+ 
+@@ -767,4 +912,17 @@
+                 : card.fillOptions[card.fillIndex].note
+         }
+     }
++    }
++
++    // Where the scroll stands, when there's more than fits.
++    Rectangle {
++        visible: scroller.interactive
++        anchors.right: parent.right
++        anchors.rightMargin: 6 * card.u
++        y: 20 * card.u + (parent.height - 40 * card.u) * scroller.visibleArea.yPosition
++        width: 3 * card.u
++        height: (parent.height - 40 * card.u) * scroller.visibleArea.heightRatio
++        radius: width / 2
++        color: Colors.withAlpha(card.ink, 0.35)
++    }
+ }
+diff -ruN a/modules/wallpaper/Wallpaper.qml b/modules/wallpaper/Wallpaper.qml
+--- a/modules/wallpaper/Wallpaper.qml	2026-12-09 22:57:53.561948513 -0500
++++ b/modules/wallpaper/Wallpaper.qml	2026-12-09 23:00:27.471073006 -0500
+@@ -52,7 +52,8 @@
+ //
+ // Keys: ←→ browse, Home/End, PgUp/PgDn, R a random card, Enter set, F
+ // favourite, S sort, Space peek (hold, or tap to keep: the deck steps aside
+-// for a clear look), V live preview, Tab next source, / search (Wallhaven),
++// for a clear look), V live preview, T next desktop theme (Shift+T the
++// previous one), Tab next source, / search (Wallhaven),
+ // Delete (twice) moves a local wallpaper to the trash, Esc close.
+ // Mouse: wheel or drag anywhere to browse, click a card to bring it to the
+ // front, click the front card (or double-click any) to set it, click the
+@@ -1152,6 +1153,9 @@
+                 window.setSort(window.sorts[(window.sorts.indexOf(window.sort) + 1) % window.sorts.length]);
+             } else if (k === Qt.Key_R) {
+                 window.random();
++            } else if (k === Qt.Key_T && !WallpaperEngine.external) {
++                DesktopTheme.step(event.modifiers & Qt.ShiftModifier ? -1 : 1);
++                DesktopTheme.announce();
+             } else if (k === Qt.Key_V && window.hasMotion) {
+                 SettingsConfig.wallpaperLivePreview = !SettingsConfig.wallpaperLivePreview;
+             } else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
+@@ -1932,7 +1936,8 @@
+             id: hints
+             anchors.centerIn: parent
+             text: "←→ or wheel browse  ·  Enter set  ·  F favourite  ·  S sort  ·  R random  ·  Space peek  ·  "
+-                + (window.hasMotion ? "V live preview  ·  " : "") + "Del trash  ·  Tab source  ·  Esc close"
++                + (window.hasMotion ? "V live preview  ·  " : "") + (WallpaperEngine.external ? "" : "T theme  ·  ")
++                + "Del trash  ·  Tab source  ·  Esc close"
+             font.pixelSize: 12 * window.u
+             color: Colors.withAlpha(tint.ink, 0.78)
+         }
+@@ -2072,6 +2077,7 @@
+         anchors.right: parent.right
+         anchors.rightMargin: 40 * window.u
+         y: head.y + head.height + 12 * window.u
++        maxHeight: parent.height - y - 24 * window.u
+         z: 10
+         visible: window.settingsOpen && head.visible
+         opacity: head.opacity

@@ -158,6 +158,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # two files, the IPC target and the launcher's `theme`, and swaps the
   # rice's bar layout for the room another program's bar takes
   # (desktopTheme.reserve).
+  #
+  # DESKTOP THEME at the top of the picker's settings picks one too: ‹ ›
+  # step through them, the name opens a menu of them all, and a chip goes
+  # back to the Nix one (theme-chooser.patch). In the picker, T is the next
+  # theme and Shift+T the previous.
   prePatch = ''
     for f in ${lib.escapeShellArgs riceFiles}; do
       mkdir -p "$(dirname "$f")"
@@ -174,6 +179,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./plasma-transitions.patch
     ./pixabay-videos.patch
     ./desktop-themes.patch
+    ./theme-chooser.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
