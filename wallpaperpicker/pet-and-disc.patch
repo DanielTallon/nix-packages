@@ -161,7 +161,7 @@ diff -ruN a/modules/workspacedisc/WorkspaceDisc.qml b/modules/workspacedisc/Work
          }
 diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedisc/WorkspaceDiscWindow.qml
 --- a/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 14:41:44.484162613 -0500
-+++ b/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 14:44:43.541471537 -0500
++++ b/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 15:01:27.754866041 -0500
 @@ -30,6 +30,10 @@
  
      readonly property string corner: WorkspaceDiscService.corner
@@ -173,7 +173,7 @@ diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedis
      readonly property real sw: screen ? screen.width : 1920
      readonly property real sh: screen ? screen.height : 1200
      readonly property real boxW: disc.implicitWidth
-@@ -43,10 +47,10 @@
+@@ -43,14 +47,22 @@
      }
      // Where the disc's box sits in a corner, clear of the bar.
      function boxX(c) {
@@ -186,22 +186,44 @@ diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedis
      }
  
      // Pressed: the surface covers the screen.
-@@ -76,10 +80,10 @@
-         left: win.held || !win.onRight(win.corner)
-         right: win.held || win.onRight(win.corner)
-     }
+     property bool held: false
++    // Grown to the screen: the pointer is on the disc, or it's held. It
++    // grows on hover, not on press: niri keeps giving a held button's
++    // motion relative to where the surface's corner was at the press, so
++    // a surface that grew on the press read every step of the drag off by
++    // the disc's distance from the screen's corner (it jumped). Grown
++    // before the press, nothing moves during it.
++    property bool hovering: false
++    readonly property bool open: held || hovering
+     // Dragged far enough to be a move; settling into its new corner after.
+     property bool dragging: false
+     property bool settling: false
+@@ -71,15 +83,15 @@
+     color: "transparent"
+ 
+     anchors {
+-        top: win.held || !win.onBottom(win.corner)
+-        bottom: win.held || win.onBottom(win.corner)
+-        left: win.held || !win.onRight(win.corner)
+-        right: win.held || win.onRight(win.corner)
+-    }
 -    margins.top: win.held ? 0 : BarLayout.reserveTop
 -    margins.bottom: win.held ? 0 : BarLayout.reserveBottom
 -    margins.left: win.held ? 0 : BarLayout.reserveLeft
 -    margins.right: win.held ? 0 : BarLayout.reserveRight
-+    margins.top: win.held ? 0 : BarLayout.keepTop
-+    margins.bottom: win.held ? 0 : BarLayout.keepBottom
-+    margins.left: win.held ? 0 : BarLayout.keepLeft
-+    margins.right: win.held ? 0 : BarLayout.keepRight
++        top: win.open || !win.onBottom(win.corner)
++        bottom: win.open || win.onBottom(win.corner)
++        left: win.open || !win.onRight(win.corner)
++        right: win.open || win.onRight(win.corner)
++    }
++    margins.top: win.open ? 0 : BarLayout.keepTop
++    margins.bottom: win.open ? 0 : BarLayout.keepBottom
++    margins.left: win.open ? 0 : BarLayout.keepLeft
++    margins.right: win.open ? 0 : BarLayout.keepRight
  
      implicitWidth: disc.implicitWidth
      implicitHeight: disc.implicitHeight
-@@ -94,7 +98,8 @@
+@@ -94,7 +106,8 @@
      // The edge line's minimal mode: the line shows the workspaces. The
      // surface stays (unmapped and mapped again it would stack over the
      // panels), empty and out of the pointer's way.
@@ -211,6 +233,77 @@ diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedis
  
      Region {
          id: revealMask
+@@ -123,7 +136,8 @@
+     }
+ 
+     function press(p) {
+-        if (win.settling)
++        // Still growing (the press came with the pointer): not yet.
++        if (win.settling || !win.full)
+             return;
+         win.pressPos = win.toScreen(p);
+         win.dragX = win.boxX(win.corner);
+@@ -167,12 +181,22 @@
+         settleTimer.restart();
+     }
+ 
++    // Back to the disc's size a moment after the pointer's gone (checked
++    // again once grown, should it have left while the surface grew).
++    Timer {
++        id: shrink
++        interval: 400
++        onTriggered: if (!discHover.hovered && !win.held && !win.settling) win.hovering = false
++    }
++    onFullChanged: if (full) shrink.restart()
++
+     Timer {
+         id: settleTimer
+         interval: Anim.slow + 40
+         onTriggered: {
+             win.settling = false;
+             win.held = false;
++            shrink.restart();
+         }
+     }
+ 
+@@ -182,7 +206,7 @@
+         // The surface's new anchors go out with the next frame, still drawn
+         // at the old size: on press that small frame sits at the screen's
+         // corner, so hide it until the surface covers the screen.
+-        opacity: win.held && !win.full ? 0 : 1
++        opacity: win.open && !win.full ? 0 : 1
+ 
+         // A press that loses the pointer to another surface gets no
+         // release; with the surface covering the screen, the pointer leaving
+@@ -227,8 +251,8 @@
+             // surface covers it (following the drag, then the glide). Back
+             // at the corner in the very frame the surface is given back, not
+             // once it has shrunk, or that frame draws it off in the distance.
+-            x: win.held && win.full ? win.dragX : 0
+-            y: win.held && win.full ? win.dragY : 0
++            x: !win.open ? 0 : win.held && win.full ? win.dragX : win.boxX(win.corner)
++            y: !win.open ? 0 : win.held && win.full ? win.dragY : win.boxY(win.corner)
+             width: implicitWidth
+             height: implicitHeight
+             corner: win.corner
+@@ -236,6 +260,17 @@
+             // Open while it's held, and while it glides into place.
+             forceExpanded: win.held || win.settling
+ 
++            // The pointer on it grows the surface (see `hovering`).
++            HoverHandler {
++                id: discHover
++                onHoveredChanged: {
++                    if (hovered)
++                        win.hovering = true;
++                    else
++                        shrink.restart();
++                }
++            }
++
+             onGrabbed: pos => win.press(pos)
+             onDragged: pos => win.drag(pos)
+             onLetGo: win.letGo()
 diff -ruN a/scripts/bar-gaps.py b/scripts/bar-gaps.py
 --- a/scripts/bar-gaps.py	1969-12-31 19:00:00.000000000 -0500
 +++ b/scripts/bar-gaps.py	2026-12-10 14:53:10.611918580 -0500
