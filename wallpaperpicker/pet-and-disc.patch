@@ -1,0 +1,886 @@
+diff -ruN a/modules/pet/PetBar.qml b/modules/pet/PetBar.qml
+--- a/modules/pet/PetBar.qml	1969-12-31 19:00:00.000000000 -0500
++++ b/modules/pet/PetBar.qml	2026-12-10 14:44:08.208352091 -0500
+@@ -0,0 +1,90 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import Quickshell
++import Quickshell.Wayland
++import qs.services as Services
++
++// The pet's strip along Noctalia's bar (the rice puts it in its own bar):
++// a see-through surface the bar's size over it, on the pet's screen, taking
++// the pointer only where the pet is. Where it may roam comes from a picture
++// of the bar (Services.HostBar), looked at again every 20 seconds and soon
++// after the music or the workspaces change (they move the bar's widgets).
++// Crossing a widget it's ghosted, as in the rice.
++PanelWindow {
++    id: win
++
++    screen: Services.Pet.homeScreen
++    anchors {
++        left: true
++        right: true
++        top: Services.HostBar.position !== "bottom"
++        bottom: Services.HostBar.position === "bottom"
++    }
++    implicitHeight: Services.HostBar.size
++    exclusionMode: ExclusionMode.Ignore
++    WlrLayershell.layer: WlrLayer.Top
++    WlrLayershell.namespace: "wallpaperpicker:pet"
++    color: "transparent"
++
++    mask: Region {
++        x: Math.round(barPet.px - barPet.figW / 2 - 6)
++        y: 0
++        width: Math.round(barPet.figW + 12)
++        height: win.height
++    }
++
++    function look() {
++        Services.HostBar.scan(win.screen, [barPet.px - barPet.figW / 2, barPet.px + barPet.figW / 2]);
++    }
++
++    Timer {
++        interval: 20000
++        running: true
++        repeat: true
++        triggeredOnStart: true
++        onTriggered: win.look()
++    }
++
++    // Once Noctalia has laid the bar out again.
++    Timer {
++        id: soon
++        interval: 1500
++        onTriggered: win.look()
++    }
++
++    Connections {
++        target: Services.Media
++        function onTitleChanged() {
++            soon.restart();
++        }
++        function onIsPlayingChanged() {
++            soon.restart();
++        }
++    }
++
++    Connections {
++        target: Services.Compositor
++        function onWorkspaceIdsChanged() {
++            soon.restart();
++        }
++    }
++
++    onWidthChanged: soon.restart()
++
++    BarPet {
++        id: barPet
++
++        // All of it in a free stretch, not crossing a widget.
++        readonly property bool clear: barPet.gaps.some(s => barPet.px >= s[0] + barPet.figW / 2 && barPet.px <= s[1] - barPet.figW / 2)
++
++        anchors.fill: parent
++        gaps: Services.HostBar.gaps.length > 0 ? Services.HostBar.gaps : [[0, win.width]]
++        opacity: barPet.placed && !barPet.clear && !barPet.dragging && !barPet.falling ? 0.22 : 1
++
++        Behavior on opacity {
++            NumberAnimation {
++                duration: 160
++            }
++        }
++    }
++}
+diff -ruN a/modules/pet/PetBubble.qml b/modules/pet/PetBubble.qml
+--- a/modules/pet/PetBubble.qml	2026-12-10 14:41:44.488183554 -0500
++++ b/modules/pet/PetBubble.qml	2026-12-10 14:44:43.543750823 -0500
+@@ -62,6 +62,8 @@
+         PanelWindow {
+             id: win
+ 
++            screen: Services.Pet.homeScreen
++
+             readonly property real maxW: 300
+             readonly property string edge: Services.BarLayout.edge
+             readonly property bool vertical: Services.BarLayout.vertical
+diff -ruN a/modules/pet/PetHub.qml b/modules/pet/PetHub.qml
+--- a/modules/pet/PetHub.qml	2026-12-10 14:41:44.488183554 -0500
++++ b/modules/pet/PetHub.qml	2026-12-10 14:44:43.543616367 -0500
+@@ -51,6 +51,8 @@
+         PanelWindow {
+             id: win
+ 
++            screen: Services.Pet.homeScreen
++
+             anchors {
+                 top: true
+                 bottom: true
+diff -ruN a/modules/workspacedisc/WorkspaceDisc.qml b/modules/workspacedisc/WorkspaceDisc.qml
+--- a/modules/workspacedisc/WorkspaceDisc.qml	2026-12-10 14:41:44.484162613 -0500
++++ b/modules/workspacedisc/WorkspaceDisc.qml	2026-12-10 14:44:43.542212646 -0500
+@@ -305,8 +305,7 @@
+                     property var wsMonitor: {
+                         if (!Compositor.canPictureWindows)
+                             return null
+-                        var ws = (Hyprland.workspaces.values || []).find(w => w && w.id === wsItem.wsIndex)
+-                        return (ws && ws.monitor) ? ws.monitor : Hyprland.focusedMonitor
++                        return null
+                     }
+ 
+                     readonly property int thumbW: 420
+@@ -318,7 +317,6 @@
+                     implicitWidth: thumbW + 2
+                     implicitHeight: thumbH + 2
+ 
+-                    onVisibleChanged: if (visible) Hyprland.updateAll()
+ 
+                     Loader {
+                         active: wsPopup.visible
+@@ -338,7 +336,7 @@
+                                 clip: true
+ 
+                                 Repeater {
+-                                    model: (Hyprland.toplevels.values || []).filter(t => t.workspace && t.workspace.id === wsItem.wsIndex)
++                                    model: []
+                                     delegate: Item {
+                                         id: winItem
+                                         required property var modelData
+@@ -386,11 +384,7 @@
+                 continue
+             const q = c.mapFromItem(grip, p.x, p.y)
+             if (Math.hypot(q.x - c.width / 2, q.y - c.height / 2) <= c.width / 2) {
+-                // through the panorama when it plays (services/Panorama)
+-                if (Compositor.canRouteSwitches)
+-                    Panorama.switchTo(c.wsIndex)
+-                else
+-                    Compositor.goTo(c.wsIndex)
++                Compositor.goTo(c.wsIndex)
+                 return
+             }
+         }
+diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedisc/WorkspaceDiscWindow.qml
+--- a/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 14:41:44.484162613 -0500
++++ b/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 14:44:43.541471537 -0500
+@@ -30,6 +30,10 @@
+ 
+     readonly property string corner: WorkspaceDiscService.corner
+ 
++    // On the screen with the keyboard, whose workspaces it shows (niri
++    // numbers each screen's by themselves).
++    screen: Compositor.focusedScreen
++
+     readonly property real sw: screen ? screen.width : 1920
+     readonly property real sh: screen ? screen.height : 1200
+     readonly property real boxW: disc.implicitWidth
+@@ -43,10 +47,10 @@
+     }
+     // Where the disc's box sits in a corner, clear of the bar.
+     function boxX(c) {
+-        return win.onRight(c) ? win.sw - BarLayout.reserveRight - win.boxW : BarLayout.reserveLeft;
++        return win.onRight(c) ? win.sw - BarLayout.keepRight - win.boxW : BarLayout.keepLeft;
+     }
+     function boxY(c) {
+-        return win.onBottom(c) ? win.sh - BarLayout.reserveBottom - win.boxH : BarLayout.reserveTop;
++        return win.onBottom(c) ? win.sh - BarLayout.keepBottom - win.boxH : BarLayout.keepTop;
+     }
+ 
+     // Pressed: the surface covers the screen.
+@@ -76,10 +80,10 @@
+         left: win.held || !win.onRight(win.corner)
+         right: win.held || win.onRight(win.corner)
+     }
+-    margins.top: win.held ? 0 : BarLayout.reserveTop
+-    margins.bottom: win.held ? 0 : BarLayout.reserveBottom
+-    margins.left: win.held ? 0 : BarLayout.reserveLeft
+-    margins.right: win.held ? 0 : BarLayout.reserveRight
++    margins.top: win.held ? 0 : BarLayout.keepTop
++    margins.bottom: win.held ? 0 : BarLayout.keepBottom
++    margins.left: win.held ? 0 : BarLayout.keepLeft
++    margins.right: win.held ? 0 : BarLayout.keepRight
+ 
+     implicitWidth: disc.implicitWidth
+     implicitHeight: disc.implicitHeight
+@@ -94,7 +98,8 @@
+     // The edge line's minimal mode: the line shows the workspaces. The
+     // surface stays (unmapped and mapped again it would stack over the
+     // panels), empty and out of the pointer's way.
+-    readonly property bool away: EdgeLine.minimal
++    // (The rice's edge line isn't here.)
++    readonly property bool away: false
+ 
+     Region {
+         id: revealMask
+diff -ruN a/scripts/bar-gaps.py b/scripts/bar-gaps.py
+--- a/scripts/bar-gaps.py	1969-12-31 19:00:00.000000000 -0500
++++ b/scripts/bar-gaps.py	2026-12-10 14:53:10.611918580 -0500
+@@ -0,0 +1,132 @@
++#!/usr/bin/env python3
++"""The free stretches of a bar, for the pet to walk (services/HostBar.qml).
++
++    grim -g ... -t ppm - | bar-gaps.py WIDTH [SKIP_FROM SKIP_TO]
++
++Reads a picture of the bar (binary PPM) on stdin and prints JSON
++[[from, to], ...]: where nothing is drawn on it, in the bar's logical
++pixels (the picture is scaled to WIDTH). SKIP_FROM..SKIP_TO is left out
++of the look (the pet, standing on the bar). Noctalia lays its bar out as a
++start group from the left, an end group from the right and a center group
++centered: the center one is taken as reaching as far each way as it does
++on either side, since a capsule's plain stretches show nothing to find.
++"""
++
++import json
++import sys
++
++
++def read_ppm(data):
++    fields, i = [], 0
++    while len(fields) < 4:
++        while data[i:i + 1].isspace():
++            i += 1
++        if data[i:i + 1] == b"#":
++            while data[i:i + 1] not in (b"\n", b""):
++                i += 1
++            continue
++        j = i
++        while not data[j:j + 1].isspace():
++            j += 1
++        fields.append(data[i:j])
++        i = j
++    if fields[0] != b"P6":
++        raise ValueError("not a binary PPM")
++    return int(fields[1]), int(fields[2]), data[i + 1:]
++
++
++def main():
++    data = sys.stdin.buffer.read()
++    if not data:
++        print("[]")
++        return
++    w, h, pix = read_ppm(data)
++    logical_w = float(sys.argv[1]) if len(sys.argv) > 1 else w
++    skip = (float(sys.argv[2]), float(sys.argv[3])) if len(sys.argv) > 3 else (-1, -1)
++    k = logical_w / w
++
++    def lum(x, y):
++        o = (y * w + x) * 3
++        return (pix[o] * 3 + pix[o + 1] * 6 + pix[o + 2]) // 10
++
++    # Each column's middle rows (clear of the bar's edges), and the bar's
++    # own background round it: the median of the columns' medians within
++    # 150 px.
++    rows = range(int(h * 0.2), max(int(h * 0.8), int(h * 0.2) + 1))
++    cols = [sorted(lum(x, y) for y in rows) for x in range(w)]
++    med = [c[len(c) // 2] for c in cols]
++    span = max(1, int(150 / k))
++    step = max(1, span // 8)
++    anchors = {}
++    for x0 in range(0, w + step, step):
++        window = sorted(med[max(0, x0 - span):min(w, x0 + span + 1)])
++        anchors[x0] = window[len(window) // 2] if window else 0
++    def ground(x):
++        return anchors[x - x % step]
++
++    # Busy: something bright stands out from the bar (text, icons), from
++    # its column or from the background round it (a solid shape as tall
++    # as the text raises its column's own median).
++    clusters, start, last = [], None, None
++    for x in range(w):
++        lx = x * k
++        if skip[0] - 4 <= lx <= skip[1] + 4:
++            continue
++        top = cols[x][-1]
++        if not (top > 120 and top - min(med[x], ground(x)) > 60):
++            continue
++        # Specks less than 50 px apart are one island.
++        if start is not None and lx - last > 50:
++            clusters.append([start, last])
++            start = None
++        if start is None:
++            start = lx
++        last = lx
++    if start is not None:
++        clusters.append([start, last])
++
++    # The center group: whatever is at the middle (pieces up to 80 px
++    # apart), mirrored round it.
++    mid = logical_w / 2
++    r = 0
++    for _ in range(20):
++        near = [max(abs(a - mid), abs(b - mid)) for a, b in clusters
++                if b >= mid - r - 80 and a <= mid + r + 80]
++        nr = max(near) if near else 0
++        if nr <= r:
++            break
++        r = nr
++    # A capsule round it reaches past what's drawn in it: out to where
++    # the background changes sharply (its rim), within 120 px.
++    lo, hi = mid - r, mid + r
++    if r > 0:
++        def rim(start, step):
++            best, at = 0, None
++            x = start
++            for _ in range(int(120 / k)):
++                x2 = x + 3 * step
++                if not (0 <= x < w and 0 <= x2 < w):
++                    break
++                d = abs(med[x2] - med[x])
++                if d > best:
++                    best, at = d, x2
++                x += step
++            return at * k if best >= 8 else None
++
++        left = rim(int(lo / k), -1)
++        right = rim(int(hi / k), 1)
++        lo = min(lo, left) if left is not None else lo
++        hi = max(hi, right) if right is not None else hi
++        # The same both ways: it's centered.
++        r = max(mid - lo, hi - mid)
++    taken = [c for c in clusters if c[1] < mid - r - 6 or c[0] > mid + r + 6]
++    if r > 0:
++        taken.append([mid - r - 6, mid + r + 6])
++    taken.sort()
++
++    edges = [[0, 0]] + taken + [[logical_w, logical_w]]
++    free = [[edges[n][1] + 10, edges[n + 1][0] - 10] for n in range(len(edges) - 1)]
++    print(json.dumps([[round(a), round(b)] for a, b in free if b - a >= 70]))
++
++
++main()
+diff -ruN a/services/AppRegistry.qml b/services/AppRegistry.qml
+--- a/services/AppRegistry.qml	2026-12-10 14:41:44.507236835 -0500
++++ b/services/AppRegistry.qml	2026-12-10 14:44:43.543334990 -0500
+@@ -34,7 +34,7 @@
+     readonly property var hiddenIds: ["xfce4-about", "avahi-discover", "bssh", "bvnc", "qv4l2", "qvidcap", "lstopo", "uuctl", "codium", "xgps", "xgpsspeed"]
+ 
+     // Runs the apps whose entries ask for a terminal.
+-    readonly property string terminal: Quickshell.env("TERMINAL") || "kitty"
++    readonly property string terminal: Quickshell.env("TERMINAL") || "ghostty"
+ 
+     function iconForDesktopIcon(icon) {
+         if (!icon) return ""
+@@ -267,7 +267,7 @@
+ 
+     FileView {
+         id: usageFile
+-        path: Quickshell.env("HOME") + "/.cache/quickshell/appusage.json"
++        path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/wallpaperpicker/appusage.json"
+         printErrors: false
+         onAdapterUpdated: usageWrite.restart()
+ 
+diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
+--- a/services/BarLayout.qml	2026-12-10 14:41:44.476528972 -0500
++++ b/services/BarLayout.qml	2026-12-10 14:44:43.511170039 -0500
+@@ -12,6 +12,18 @@
+     readonly property int reserveLeft: Math.max(0, DesktopTheme.reserveLeft)
+     readonly property int reserveRight: Math.max(0, DesktopTheme.reserveRight)
+ 
++    // The bar the pet walks along (Noctalia's: services/HostBar), and the
++    // room on each edge the workspace disc keeps clear of.
++    readonly property string edge: HostBar.position
++    readonly property bool vertical: !HostBar.horizontal
++    readonly property bool atBottom: HostBar.position === "bottom"
++    readonly property bool atLeft: HostBar.position === "left"
++    readonly property bool shown: true
++    readonly property int keepTop: Math.max(reserveTop, HostBar.top)
++    readonly property int keepBottom: Math.max(reserveBottom, HostBar.bottom)
++    readonly property int keepLeft: Math.max(reserveLeft, HostBar.left)
++    readonly property int keepRight: Math.max(reserveRight, HostBar.right)
++
+     readonly property int clearTop: reserveTop > 0 ? reserveTop + 2 : 0
+     readonly property int clearBottom: reserveBottom > 0 ? reserveBottom + 2 : 0
+     readonly property int clearLeft: reserveLeft > 0 ? reserveLeft + 2 : 0
+diff -ruN a/services/Compositor.qml b/services/Compositor.qml
+--- a/services/Compositor.qml	2026-12-10 14:41:44.476528972 -0500
++++ b/services/Compositor.qml	2026-12-10 14:44:43.511027999 -0500
+@@ -19,6 +19,49 @@
+     readonly property bool isHyprland: available
+     readonly property bool isNiri: (Quickshell.env("NIRI_SOCKET") ?? "") !== ""
+ 
++    // ── Workspaces, for the workspace disc (as the rice's Compositor gives
++    // them; niri only here, through services/Niri) ──────────────────────────
++    // Hyprland's window pictures and switch animation aren't brought over.
++    readonly property bool canPictureWindows: false
++    readonly property bool canRouteSwitches: false
++    // The focused workspace's number.
++    readonly property int focusedId: root.isNiri ? Niri.focusedIdx : 1
++    // The numbers of those there are, in order. (Named in niri's config, they
++    // are there while empty too: those count once they're used. Kept as text
++    // between, so that the list only changes when it differs.)
++    readonly property string _niriIds: {
++        if (!root.isNiri)
++            return "";
++        const used = Niri.spaces.filter(w => w.focused || Niri.windowsOn(w.idx).length > 0).map(w => w.idx);
++        const next = Math.max(0, ...used) + 1;
++        return Niri.spaces.filter(w => used.includes(w.idx) || !w.name && w.idx <= next).map(w => w.idx).join(" ");
++    }
++    readonly property var workspaceIds: root.isNiri ? root._niriIds.split(" ").filter(s => s !== "").map(Number) : [1]
++    readonly property int lastId: root.workspaceIds.length > 0 ? root.workspaceIds[root.workspaceIds.length - 1] : 1
++
++    // Can be gone to.
++    function exists(id) {
++        return root.isNiri && Niri.spaces.some(w => w.idx === id);
++    }
++
++    function goTo(id) {
++        if (root.isNiri)
++            Niri.focusWorkspace(id);
++    }
++
++    // The windows on a workspace.
++    function windowsOn(id) {
++        return root.isNiri ? Niri.windowsOn(id) : [];
++    }
++
++    function occupied(id) {
++        return root.windowsOn(id).length > 0;
++    }
++
++    // The screen with the keyboard (where the workspaces above are).
++    readonly property string focusedScreenName: root.isNiri ? Niri.focusedOutput : ""
++    readonly property var focusedScreen: Quickshell.screens.find(s => s.name === root.focusedScreenName) ?? Quickshell.screens[0]
++
+     // `hyprctl clients -j`: the open windows.
+     property var windowList: []
+     // Monitor name -> active workspace id, from `hyprctl monitors -j`.
+diff -ruN a/services/HostBar.qml b/services/HostBar.qml
+--- a/services/HostBar.qml	1969-12-31 19:00:00.000000000 -0500
++++ b/services/HostBar.qml	2026-12-10 14:54:35.944710526 -0500
+@@ -0,0 +1,105 @@
++pragma Singleton
++pragma ComponentBehavior: Bound
++import QtQuick
++import Quickshell
++import Quickshell.Io
++
++// The bar the pet walks along and the workspace disc keeps clear of. It
++// belongs to Noctalia, not the picker: its edge and thickness come from
++// `noctalia msg config-get` (read again every minute), and where its
++// widgets are, which Noctalia doesn't say, from a picture of it
++// (scripts/bar-gaps.py). Without Noctalia there's no bar to keep clear of,
++// and the pet gets a 40 px strip along the top.
++Singleton {
++    id: root
++
++    // "top", "bottom", "left" or "right".
++    property string position: "top"
++    // 0 until Noctalia has answered.
++    property int thickness: 0
++    readonly property bool horizontal: root.position === "top" || root.position === "bottom"
++    // The pet's strip.
++    readonly property int size: root.thickness > 0 ? root.thickness : 40
++
++    // The bar's room on each edge.
++    readonly property int top: root.position === "top" ? root.thickness : 0
++    readonly property int bottom: root.position === "bottom" ? root.thickness : 0
++    readonly property int left: root.position === "left" ? root.thickness : 0
++    readonly property int right: root.position === "right" ? root.thickness : 0
++
++    // Only asked while the pet or the disc is out (no noise without Noctalia).
++    readonly property bool wanted: Pet.shown || WorkspaceDiscService.shown
++
++    function refresh() {
++        if (!root.wanted)
++            return;
++        positionAsk.running = true;
++        thicknessAsk.running = true;
++    }
++
++    Component.onCompleted: root.refresh()
++    onWantedChanged: root.refresh()
++
++    Timer {
++        interval: 60000
++        running: root.wanted
++        repeat: true
++        onTriggered: root.refresh()
++    }
++
++    Process {
++        id: positionAsk
++        command: ["noctalia", "msg", "config-get", "bar.default.position"]
++        stdout: StdioCollector {
++            onStreamFinished: {
++                const v = text.trim().replace(/^['"]|['"]$/g, "");
++                if (["top", "bottom", "left", "right"].includes(v))
++                    root.position = v;
++            }
++        }
++    }
++
++    Process {
++        id: thicknessAsk
++        command: ["noctalia", "msg", "config-get", "bar.default.thickness"]
++        stdout: StdioCollector {
++            onStreamFinished: {
++                const v = parseInt(text.trim());
++                if (v > 0)
++                    root.thickness = v;
++            }
++        }
++    }
++
++    // ── Its free stretches ───────────────────────────────────────────────────
++    // [[from, to], ...] along the bar on the screen last looked at, in its
++    // x; empty until a look has come back.
++    property var gaps: []
++
++    // Looks at the bar on a screen. `skip` ([from, to]) is left out of the
++    // look: the pet itself, standing on the bar.
++    function scan(screen, skip) {
++        if (!screen || !root.horizontal || scanner.running)
++            return;
++        const y = root.position === "bottom" ? screen.y + screen.height - root.size : screen.y;
++        scanner.command = ["sh", "-c", 'grim -g "$1,$2 $3x$4" -t ppm - | python3 "$5" "$3" "$6" "$7"', "sh",
++            String(screen.x), String(y), String(screen.width), String(root.size),
++            Quickshell.shellPath("scripts/bar-gaps.py"), String(Math.round(skip?.[0] ?? -1)), String(Math.round(skip?.[1] ?? -1))];
++        scanner.running = true;
++    }
++
++    Process {
++        id: scanner
++        stdout: StdioCollector {
++            onStreamFinished: {
++                try {
++                    const g = JSON.parse(text);
++                    if (Array.isArray(g) && JSON.stringify(g) !== JSON.stringify(root.gaps))
++                        root.gaps = g;
++                } catch (e) {
++                    console.warn("bar-gaps:", text);
++                }
++            }
++        }
++    }
++}
+diff -ruN a/services/Pet.qml b/services/Pet.qml
+--- a/services/Pet.qml	2026-12-10 14:41:44.491236756 -0500
++++ b/services/Pet.qml	2026-12-10 14:44:43.542843440 -0500
+@@ -54,6 +54,15 @@
+     // run, alert, levelup.
+     signal act(string what)
+ 
++    // The screen it lives on (its bar, bubble and hub): the one named in
++    // pet.json, else the largest.
++    readonly property var homeScreen: Quickshell.screens.find(s => s.name === adapter.screen)
++        ?? Quickshell.screens.reduce((a, b) => b.width * b.height > a.width * a.height ? b : a, Quickshell.screens[0])
++
++    function setScreen(name) {
++        adapter.screen = name;
++    }
++
+     readonly property string user: Quickshell.env("USER") || "friend"
+     readonly property date now: clock.date
+ 
+@@ -247,59 +256,24 @@
+         { key: "pet:nap", title: "Let " + adapter.name + " nap", subtitle: "Pet care", icon: "bedtime", type: "pet", value: "nap" }
+     ]
+ 
+-    // The shell's own actions, from ipc-commands.json.
+-    property var shellActions: []
+-
+-    function iconForCommand(text) {
+-        const t = text.toLowerCase();
+-        const table = [["wallpaper", "wallpaper"], ["clipboard", "content_paste"], ["notepad", "sticky_note_2"], ["power", "power_settings_new"],
+-            ["lock", "lock"], ["theme", "palette"], ["network", "wifi"], ["media", "music_note"], ["calendar", "calendar_month"],
+-            ["launcher", "apps"], ["expose", "view_carousel"], ["cava", "graphic_eq"], ["github", "code"], ["update", "system_update"],
+-            ["widget", "widgets"], ["manga", "menu_book"], ["novel", "auto_stories"], ["anime", "movie"], ["chat", "chat"],
+-            ["avatar", "face"], ["control", "tune"], ["clock", "schedule"], ["system", "monitor_heart"], ["bar", "view_agenda"],
+-            ["pet", "pets"]];
+-        for (const [k, icon] of table)
+-            if (t.includes(k))
+-                return icon;
+-        return "bolt";
+-    }
+-
+-    function _loadShellActions(text) {
+-        try {
+-            // (Its own commands are left out: the hub has them already.)
+-            const list = JSON.parse(text).filter(e => !e.text.startsWith("qs ipc call pet ")
+-                && Compositor.takesCalls(e.text.split(" ")[3]));
+-            shellActions = list.map(e => {
+-                const parts = (e.subtext || e.text).split(" · ");
+-                return { key: "ipc:" + e.text, title: parts[0], subtitle: "Shell" + (parts[1] ? " · " + parts[1] : ""), icon: iconForCommand(e.text), type: "cmd", value: e.text };
+-            });
+-        } catch (e) {
+-            shellActions = [];
+-        }
+-    }
+-
+-    FileView {
+-        path: Quickshell.shellPath("ipc-commands.json")
+-        watchChanges: true
+-        printErrors: false
+-        onFileChanged: reload()
+-        onLoaded: root._loadShellActions(text())
+-    }
++    // What the picker and Noctalia can do, by name: the rice's shell actions
++    // (its ipc-commands.json) have no counterpart here.
++    readonly property var shellActions: [
++        { key: "ipc:picker", title: "Wallpaper picker", subtitle: "Shell · choose a wallpaper", icon: "wallpaper", type: "cmd", value: "wallpaperpicker toggle" },
++        { key: "ipc:theme-next", title: "Next desktop theme", subtitle: "Shell · wallpaperpicker theme next", icon: "palette", type: "cmd", value: "wallpaperpicker theme next" },
++        { key: "ipc:theme-off", title: "Desktop theme on/off", subtitle: "Shell · wallpaperpicker theme toggle", icon: "palette", type: "cmd", value: "wallpaperpicker theme toggle" },
++        { key: "ipc:lock", title: "Lock the screen", subtitle: "Shell · wallpaperpicker lock", icon: "lock", type: "cmd", value: "wallpaperpicker lock" },
++        { key: "ipc:power", title: "Power menu", subtitle: "Shell · wallpaperpicker power", icon: "power_settings_new", type: "cmd", value: "wallpaperpicker power" },
++        { key: "ipc:disc", title: "Workspace disc on/off", subtitle: "Shell · wallpaperpicker disc", icon: "donut_large", type: "cmd", value: "wallpaperpicker disc toggle" },
++        { key: "ipc:control", title: "Control center", subtitle: "Noctalia", icon: "tune", type: "cmd", value: "noctalia msg panel-toggle control-center" },
++        { key: "ipc:media", title: "Media", subtitle: "Noctalia · control center", icon: "music_note", type: "cmd", value: "noctalia msg panel-toggle control-center media" },
++        { key: "ipc:launcher", title: "Launcher", subtitle: "Noctalia", icon: "apps", type: "cmd", value: "noctalia msg panel-toggle launcher" },
++        { key: "ipc:settings", title: "Noctalia settings", subtitle: "Noctalia", icon: "settings", type: "cmd", value: "noctalia msg settings-toggle" },
++        { key: "ipc:night", title: "Night light on/off", subtitle: "Noctalia", icon: "bedtime", type: "cmd", value: "noctalia msg nightlight-force-toggle" }
++    ]
+ 
+-    // Your saved commands and snippets, from the notes drawer (its IPC
+-    // category is the list above, so it's left out).
+-    readonly property var noteActions: {
+-        const out = [];
+-        const notes = Notes.notes || [];
+-        for (const n of notes) {
+-            if (n.category === Notes.ipcCategory)
+-                continue;
+-            const runs = !!(Notes.categoryCommands[n.category] && Notes.categoryCommands[n.category].trim() !== "");
+-            const title = (n.subtext && n.subtext.trim() !== "" ? n.subtext : n.text).split("\n")[0];
+-            out.push({ key: "note:" + n.id, title: title, subtitle: (n.category === "notes" ? "Note" : n.category) + (runs ? " · runs" : " · copies"), icon: runs ? "play_circle" : "content_copy", type: "note", value: n.id });
+-        }
+-        return out;
+-    }
++    // (The rice's notes drawer isn't here.)
++    readonly property var noteActions: []
+ 
+     readonly property var appActions: (AppRegistry.apps || []).map(a => ({
+         key: "app:" + (a.desktopId || a.name), title: a.name, subtitle: "App" + (a.comment ? " · " + a.comment : ""), image: AppRegistry.iconForDesktopIcon(a.icon), icon: "apps", type: "app", value: a.exec
+@@ -569,7 +543,7 @@
+         if (!cmd || !cmd.trim())
+             return;
+         if (terminal)
+-            Quickshell.execDetached(["kitty", "--hold", "-e", "sh", "-c", cmd]);
++            Quickshell.execDetached([AppRegistry.terminal, "-e", "sh", "-c", cmd + '; printf "\\n[done: Enter closes this]"; read _']);
+         else
+             Quickshell.execDetached(["sh", "-c", cmd]);
+     }
+@@ -591,12 +565,6 @@
+             if (inTerminal || !AppRegistry.launchExec(a.value))
+                 exec(a.value.replace(/%[uUfFdDnNickvm]/g, "").trim(), inTerminal);
+             break;
+-        case "note": {
+-            const n = (Notes.notes || []).find(x => x.id === a.value);
+-            if (n)
+-                Notes.executeNote(n);
+-            break;
+-        }
+         case "calc":
+             Quickshell.execDetached(["wl-copy", a.value]);
+             say("copied " + a.value + " ✓");
+@@ -636,16 +604,16 @@
+ 
+     // ── Tricks: commands you teach it ────────────────────────────────────────
+     readonly property var defaultTricks: [
+-        { id: "t-terminal", name: "Terminal", icon: "terminal", cmd: "kitty" },
+-        { id: "t-files", name: "Files", icon: "folder", cmd: "thunar" },
+-        { id: "t-browser", name: "Browser", icon: "language", cmd: "firefox" },
+-        { id: "t-shot", name: "Screenshot", icon: "screenshot_region", cmd: "grimblast copy area" },
+-        { id: "t-wall", name: "Wallpapers", icon: "wallpaper", cmd: "qs ipc call wallpaper toggle" },
+-        { id: "t-control", name: "Control", icon: "tune", cmd: "qs ipc call controlCenter changeVisible" },
+-        { id: "t-clip", name: "Clipboard", icon: "content_paste", cmd: "qs ipc call clipboardManager changeVisible" },
+-        { id: "t-notes", name: "Notepad", icon: "sticky_note_2", cmd: "qs ipc call notepad toggle" },
+-        { id: "t-themes", name: "Themes", icon: "palette", cmd: "qs ipc call themes desktop" },
+-        { id: "t-lock", name: "Lock", icon: "lock", cmd: "qs ipc call lockscreen lock" }
++        { id: "t-terminal", name: "Terminal", icon: "terminal", cmd: "ghostty" },
++        { id: "t-files", name: "Files", icon: "folder", cmd: "dolphin" },
++        { id: "t-browser", name: "Browser", icon: "language", cmd: "brave-origin" },
++        { id: "t-shot", name: "Screenshot", icon: "screenshot_region", cmd: "niri msg action screenshot" },
++        { id: "t-wall", name: "Wallpapers", icon: "wallpaper", cmd: "wallpaperpicker toggle" },
++        { id: "t-control", name: "Control", icon: "tune", cmd: "noctalia msg panel-toggle control-center" },
++        { id: "t-media", name: "Media", icon: "music_note", cmd: "noctalia msg panel-toggle control-center media" },
++        { id: "t-themes", name: "Themes", icon: "palette", cmd: "wallpaperpicker theme next" },
++        { id: "t-lock", name: "Lock", icon: "lock", cmd: "wallpaperpicker lock" },
++        { id: "t-power", name: "Power", icon: "power_settings_new", cmd: "wallpaperpicker power" }
+     ]
+ 
+     function teach(name, cmd, icon, terminal) {
+@@ -845,20 +813,6 @@
+         }
+     }
+ 
+-    property int _notifications: -1
+-
+-    Connections {
+-        target: Notification
+-
+-        function onDataChanged() {
+-            const n = Notification.data.length;
+-            // (not while do not disturb is on)
+-            if (root._notifications >= 0 && n > root._notifications && !Notification.dnd)
+-                root.act("notice");
+-            root._notifications = n;
+-        }
+-    }
+-
+     // ── Settings file ────────────────────────────────────────────────────────
+     Timer {
+         id: writeTimer
+@@ -868,7 +822,7 @@
+ 
+     FileView {
+         id: petFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/pet.json"
++        path: Quickshell.env("WALLPAPERPICKER_STATE") + "/pet.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reload()
+@@ -886,7 +840,9 @@
+             property string fur: "natural"
+             property int chatty: 1
+             property string roam: "bar"
+-            property bool shown: true
++            property bool shown: false
++            // The screen it lives on, by output name ("" for the largest).
++            property string screen: ""
+             property bool sleepAtNight: true
+             property int affection: 0
+             property double lastFed: 0
+diff -ruN a/services/WorkspaceDiscService.qml b/services/WorkspaceDiscService.qml
+--- a/services/WorkspaceDiscService.qml	2026-12-10 14:41:44.495236775 -0500
++++ b/services/WorkspaceDiscService.qml	2026-12-10 14:44:43.511232198 -0500
+@@ -26,7 +26,18 @@
+ Singleton {
+     id: root
+ 
+-    readonly property string _configPath: Quickshell.env("HOME") + "/.config/quickshell/config/workspacedisc.json"
++    readonly property string _configPath: Quickshell.env("WALLPAPERPICKER_STATE") + "/workspacedisc.json"
++
++    // Whether it's on the desktop at all (off until switched on:
++    // `wallpaperpicker disc on`).
++    readonly property bool shown: settingsData.shown
++
++    function setShown(v) {
++        if (settingsData.shown === !!v)
++            return
++        settingsData.shown = !!v
++        writeTimer.restart()
++    }
+ 
+     // Geometry / behaviour
+     readonly property int workSpaceAmount:    settingsData.workSpaceAmount     // fixed chamber count when not expressive
+@@ -114,6 +125,7 @@
+         id: settingsFile
+         path: root._configPath
+         watchChanges: true
++        printErrors: false
+         onFileChanged: {
+             if (Date.now() > root._quietUntil)
+                 reload()
+@@ -136,6 +148,7 @@
+             property bool revealOnSwitch: true
+             property bool revealOnHover: true
+             property bool openOnSwitch: false
++            property bool shown: false
+         }
+     }
+ }
+diff -ruN a/shell.qml b/shell.qml
+--- a/shell.qml	2026-12-10 14:41:44.476895645 -0500
++++ b/shell.qml	2026-12-10 14:50:43.615080995 -0500
+@@ -5,6 +5,8 @@
+ import qs.modules.wallpaper
+ import qs.modules.desktopwidgets
+ import qs.modules.power
++import qs.modules.workspacedisc
++import qs.modules.pet
+ import qs.services as Services
+ 
+ // The wallpaper (drawn by Quickshell on every screen) and the swatch-deck
+@@ -140,6 +142,94 @@
+         }
+     }
+ 
++    // The rice's workspace disc and bar pet, each off until switched on
++    // (`wallpaperpicker disc on`, `wallpaperpicker pet on`). The disc
++    // reads niri's workspaces; the pet walks along Noctalia's bar.
++    LazyLoader {
++        active: Services.WorkspaceDiscService.shown && Services.Compositor.isNiri
++
++        WorkspaceDiscWindow {}
++    }
++
++    LazyLoader {
++        active: Services.Pet.shown
++
++        PetBar {}
++    }
++
++    PetBubble {}
++
++    PetHub {}
++
++    IpcHandler {
++        target: "workspaceDisc"
++
++        // (Not show/hide: `qs ipc call … show` lists the target instead.)
++        function enable(): void {
++            Services.WorkspaceDiscService.setShown(true);
++        }
++        function disable(): void {
++            Services.WorkspaceDiscService.setShown(false);
++        }
++        function toggle(): void {
++            Services.WorkspaceDiscService.setShown(!Services.WorkspaceDiscService.shown);
++        }
++        function shown(): bool {
++            return Services.WorkspaceDiscService.shown;
++        }
++        // One of its settings, by its name in workspacedisc.json (skin,
++        // corner, visibility, discRadius …).
++        function set(key: string, value: string): void {
++            Services.WorkspaceDiscService.set(key, value);
++        }
++    }
++
++    IpcHandler {
++        target: "pet"
++
++        function toggle(): void {
++            Services.Pet.toggleHub();
++        }
++        function open(): void {
++            if (!Services.Pet.hubOpen)
++                Services.Pet.toggleHub();
++        }
++        function close(): void {
++            Services.Pet.hubOpen = false;
++        }
++        function say(text: string): void {
++            Services.Pet.say(text);
++        }
++        function pat(): void {
++            Services.Pet.pat();
++        }
++        function feed(): void {
++            Services.Pet.feed();
++        }
++        function play(): void {
++            Services.Pet.play();
++        }
++        function nap(): void {
++            Services.Pet.nap();
++        }
++        function wake(): void {
++            Services.Pet.act("wake");
++        }
++        function enable(): void {
++            Services.Pet.setShown(true);
++        }
++        function disable(): void {
++            Services.Pet.setShown(false);
++        }
++        function shown(): bool {
++            return Services.Pet.shown;
++        }
++        // Which screen it lives on, by output name ("" for the largest).
++        function screen(name: string): void {
++            Services.Pet.setScreen(name);
++        }
++    }
++
+     IpcHandler {
+         target: "powerMenu"
+ 

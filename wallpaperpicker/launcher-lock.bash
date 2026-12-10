@@ -68,3 +68,23 @@
             echo "wallpaperpicker: the themed power menu didn't answer, using Noctalia's" >&2
         fi
         exec noctalia msg panel-toggle session ;;
+    pet | disc)
+        # The rice's bar pet and workspace disc: on, off, toggle (off by
+        # default). `wallpaperpicker pet` with nothing after opens its hub;
+        # `pet screen NAME` moves it to that output ("" for the largest).
+        target=$([[ $1 == pet ]] && echo pet || echo workspaceDisc)
+        ensure
+        case ${2-} in
+            on)     exec qs -p "$link" ipc call "$target" enable ;;
+            off)    exec qs -p "$link" ipc call "$target" disable ;;
+            toggle) if [[ $(qs -p "$link" ipc call "$target" shown) == true ]]; then
+                        exec qs -p "$link" ipc call "$target" disable
+                    else
+                        exec qs -p "$link" ipc call "$target" enable
+                    fi ;;
+            "")     [[ $1 == pet ]] || { usage >&2; exit 1; }
+                    exec qs -p "$link" ipc call pet toggle ;;
+            screen) [[ $1 == pet ]] || { usage >&2; exit 1; }
+                    exec qs -p "$link" ipc call pet screen "${3-}" ;;
+            *)      usage >&2; exit 1 ;;
+        esac ;;

@@ -70,6 +70,13 @@ let
     # The power menu (power-menu.patch, `wallpaperpicker power`): a scene for
     # each desktop theme, drawn with the lock themes' pieces.
     "modules/power"
+    # The workspace disc and the bar pet (pet-and-disc.patch): the disc and
+    # its skins, the pet and its hub, and what they read (niri over its
+    # socket, the installed apps for the hub, their icons).
+    "modules/workspacedisc" "modules/pet"
+    "services/WorkspaceDiscService.qml" "services/Pet.qml" "services/Niri.qml"
+    "services/Anim.qml" "services/UIScale.qml" "services/AppRegistry.qml"
+    "utils/FileUtils.qml" "scripts/app-icons.py"
   ] ++ map (s: "shaders/${s}.frag.qsb") [
     "astrolabe" "brush_stroke" "desktop_abyss" "desktop_deco" "desktop_dust"
     "desktop_glass" "desktop_ink" "desktop_neon" "desktop_press" "desktop_sekiro"
@@ -230,6 +237,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # The power menu, hosted by the picker (and its scenes' clocks on the
     # 12-hour clock).
     ./power-menu.patch
+    # The workspace disc and the bar pet, each off until switched on.
+    ./pet-and-disc.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
@@ -332,8 +341,15 @@ ensure() {
 #   wallpaperpicker lock preview [THEME]
 #                             try a lock theme without locking (Esc leaves)
 #   wallpaperpicker power      the power menu: the desktop theme scene, or
-#                             Noctalia session menu when no theme is on' \
-      --replace-fail "sed -n '2,16p'" "sed -n '2,23p'" \
+#                             Noctalia session menu when no theme is on
+#   wallpaperpicker pet [on|off|toggle]
+#                             the bar pet on Noctalia bar: switch it on or
+#                             off; alone, open its hub
+#   wallpaperpicker pet screen [OUTPUT]
+#                             move it to another screen (none: the largest)
+#   wallpaperpicker disc on|off|toggle
+#                             the workspace disc (niri)' \
+      --replace-fail "sed -n '2,16p'" "sed -n '2,30p'" \
       --replace-fail 'list) exec' 'list) ensure; exec' \
       --replace-fail 'out=$(qs' 'ensure; out=$(qs' \
       --replace-fail 'wallhaven) exec' 'wallhaven) ensure; exec' \
@@ -345,7 +361,7 @@ ensure() {
     runHook preInstall
 
     mkdir -p $out/share/wallpaperpicker $out/bin
-    cp -r colors components extras modules scripts services settings shaders shell.qml Lock.qml LockPreview.qml \
+    cp -r colors components extras modules scripts services settings shaders utils shell.qml Lock.qml LockPreview.qml \
       $out/share/wallpaperpicker/
     install -Dm755 bin/kwepaperpicker $out/bin/wallpaperpicker
     substituteInPlace $out/bin/wallpaperpicker --subst-var out
