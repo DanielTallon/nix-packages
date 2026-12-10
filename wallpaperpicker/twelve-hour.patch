@@ -1,0 +1,532 @@
+diff -ruN a/modules/desktoptheme/Clocks.qml b/modules/desktoptheme/Clocks.qml
+--- a/modules/desktoptheme/Clocks.qml	2026-12-10 13:45:20.173342979 -0500
++++ b/modules/desktoptheme/Clocks.qml	2026-12-10 13:52:13.305287526 -0500
+@@ -8,6 +8,14 @@
+         return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 1)) / 86400000) + 1;
+     }
+ 
++    // Qt.formatDateTime on the 12-hour clock without "AP" in the format
++    // (with it, Qt goes 12-hour by itself): the format's first h or hh is the
++    // hour from 1 to 12, hh with a leading zero. No AM/PM is added.
++    function twelveHour(d, fmt) {
++        const h = d.getHours() % 12 || 12;
++        return Qt.formatDateTime(d, fmt.replace(/hh|HH|h|H/, m => "'" + (m.length === 2 && h < 10 ? "0" : "") + h + "'"));
++    }
++
+     // ISO 8601 week number.
+     function isoWeek(d) {
+         const t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+diff -ruN a/modules/desktopwidgets/AbyssClock.qml b/modules/desktopwidgets/AbyssClock.qml
+--- a/modules/desktopwidgets/AbyssClock.qml	2026-12-10 13:45:20.238461447 -0500
++++ b/modules/desktopwidgets/AbyssClock.qml	2026-12-10 13:52:13.311208492 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import qs.modules.lock.themes.abyss
+ 
+@@ -69,7 +70,7 @@
+                 spacing: 4
+ 
+                 Text {
+-                    text: Qt.formatTime(root.now, "HH:mm")
++                    text: Clocks.twelveHour(root.now, "h:mm")
+                     font.family: Deep.display
+                     font.pixelSize: 62
+                     color: Deep.foam
+diff -ruN a/modules/desktopwidgets/CosmosClock.qml b/modules/desktopwidgets/CosmosClock.qml
+--- a/modules/desktopwidgets/CosmosClock.qml	2026-12-10 13:45:20.221342815 -0500
++++ b/modules/desktopwidgets/CosmosClock.qml	2026-12-10 13:52:13.310706906 -0500
+@@ -120,7 +120,7 @@
+ 
+             Text {
+                 anchors.horizontalCenter: parent.horizontalCenter
+-                text: Qt.formatDateTime(root.now, "hh:mm")
++                text: Clocks.twelveHour(root.now, "h:mm")
+                 font.family: "ESPACION"
+                 font.pixelSize: 34
+                 color: Colors.on_surface
+diff -ruN a/modules/desktopwidgets/HudClock.qml b/modules/desktopwidgets/HudClock.qml
+--- a/modules/desktopwidgets/HudClock.qml	2026-12-10 13:45:20.209342857 -0500
++++ b/modules/desktopwidgets/HudClock.qml	2026-12-10 13:52:13.310159895 -0500
+@@ -44,7 +44,7 @@
+ 
+             Text {
+                 id: hm
+-                text: Qt.formatDateTime(root.now, "hh:mm")
++                text: Clocks.twelveHour(root.now, "hh:mm")
+                 font.family: LockTheme.display
+                 font.pixelSize: 58
+                 font.weight: Font.Bold
+diff -ruN a/modules/desktopwidgets/NeonClock.qml b/modules/desktopwidgets/NeonClock.qml
+--- a/modules/desktopwidgets/NeonClock.qml	2026-12-10 13:45:20.213342843 -0500
++++ b/modules/desktopwidgets/NeonClock.qml	2026-12-10 13:52:13.310265972 -0500
+@@ -10,7 +10,7 @@
+     id: root
+ 
+     property date now: new Date()
+-    readonly property string hm: Qt.formatDateTime(now, "hh:mm")
++    readonly property string hm: Clocks.twelveHour(now, "hh:mm")
+ 
+     implicitWidth: col.implicitWidth
+     implicitHeight: col.implicitHeight
+diff -ruN a/modules/desktopwidgets/PlainClock.qml b/modules/desktopwidgets/PlainClock.qml
+--- a/modules/desktopwidgets/PlainClock.qml	2026-12-10 13:45:20.205342870 -0500
++++ b/modules/desktopwidgets/PlainClock.qml	2026-12-10 13:52:13.310046234 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import qs.colors
+ 
+@@ -33,7 +34,7 @@
+ 
+             Text {
+                 id: hm
+-                text: Qt.formatDateTime(root.now, "hh:mm")
++                text: Clocks.twelveHour(root.now, "h:mm")
+                 font.pixelSize: 96
+                 font.weight: Font.Bold
+                 color: Colors.on_surface
+diff -ruN a/modules/desktopwidgets/TerminalClock.qml b/modules/desktopwidgets/TerminalClock.qml
+--- a/modules/desktopwidgets/TerminalClock.qml	2026-12-10 13:45:20.217342829 -0500
++++ b/modules/desktopwidgets/TerminalClock.qml	2026-12-10 13:52:13.310373497 -0500
+@@ -70,7 +70,7 @@
+ 
+             Text {
+                 id: hm
+-                text: Qt.formatDateTime(root.now, "hh:mm")
++                text: Clocks.twelveHour(root.now, "hh:mm")
+                 font.family: root.mono
+                 font.pixelSize: 104
+                 font.weight: Font.Bold
+diff -ruN a/modules/desktopwidgets/WabiClock.qml b/modules/desktopwidgets/WabiClock.qml
+--- a/modules/desktopwidgets/WabiClock.qml	2026-12-10 13:45:20.231089130 -0500
++++ b/modules/desktopwidgets/WabiClock.qml	2026-12-10 13:52:13.310981671 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import qs.colors
+ import qs.modules.lock.themes.wabisabi
+@@ -71,7 +72,7 @@
+ 
+                     Text {
+                         anchors.horizontalCenter: parent.horizontalCenter
+-                        text: Qt.formatDateTime(root.now, "h:mm")
++                        text: Clocks.twelveHour(root.now, "h:mm")
+                         font.family: Wabi.serif
+                         font.weight: Font.Light
+                         font.pixelSize: 52
+diff -ruN a/modules/desktopwidgets/XianxiaClock.qml b/modules/desktopwidgets/XianxiaClock.qml
+--- a/modules/desktopwidgets/XianxiaClock.qml	2026-12-10 13:45:20.234651758 -0500
++++ b/modules/desktopwidgets/XianxiaClock.qml	2026-12-10 13:52:13.311095664 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import qs.colors
+ import qs.modules.lock
+@@ -93,7 +94,7 @@
+                     spacing: -4
+ 
+                     Repeater {
+-                        model: [Qt.formatDateTime(root.now, "hh"), Qt.formatDateTime(root.now, "mm")]
++                        model: [Clocks.twelveHour(root.now, "hh"), Qt.formatDateTime(root.now, "mm")]
+ 
+                         Text {
+                             required property string modelData
+diff -ruN a/modules/desktopwidgets/ZenClock.qml b/modules/desktopwidgets/ZenClock.qml
+--- a/modules/desktopwidgets/ZenClock.qml	2026-12-10 13:45:20.225342802 -0500
++++ b/modules/desktopwidgets/ZenClock.qml	2026-12-10 13:52:13.310862997 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import qs.colors
+ import qs.modules.lock
+@@ -34,7 +35,7 @@
+ 
+             Text {
+                 id: hm
+-                text: Qt.formatDateTime(root.now, "h:mm")
++                text: Clocks.twelveHour(root.now, "h:mm")
+                 font.family: root.sans
+                 font.pixelSize: 150
+                 font.weight: Font.ExtraLight
+diff -ruN a/modules/lock/FallbackSurface.qml b/modules/lock/FallbackSurface.qml
+--- a/modules/lock/FallbackSurface.qml	2026-12-10 13:45:20.177342965 -0500
++++ b/modules/lock/FallbackSurface.qml	2026-12-10 13:52:13.305433925 -0500
+@@ -26,7 +26,7 @@
+ 
+         Text {
+             anchors.horizontalCenter: parent.horizontalCenter
+-            text: Qt.formatTime(fallback.ctx.now, "hh:mm")
++            text: Qt.formatTime(fallback.ctx.now, "h:mm AP")
+             font.pixelSize: 96
+             font.weight: Font.Light
+             color: "#e8e8ec"
+diff -ruN a/modules/lock/themes/abyss/AbyssSurface.qml b/modules/lock/themes/abyss/AbyssSurface.qml
+--- a/modules/lock/themes/abyss/AbyssSurface.qml	2026-12-10 13:45:20.201342883 -0500
++++ b/modules/lock/themes/abyss/AbyssSurface.qml	2026-12-10 13:52:13.312454070 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import QtQuick.Shapes
+ import Quickshell
+@@ -280,11 +281,24 @@
+             shadowVerticalOffset: 2
+         }
+ 
+-        Text {
+-            text: Qt.formatTime(sphere.ctx.now, "HH:mm")
+-            font.family: Deep.display
+-            font.pixelSize: 124 * sphere.sc
+-            color: Deep.foam
++        Row {
++            spacing: 12 * sphere.sc
++
++            Text {
++                id: abyssClock
++                text: Clocks.twelveHour(sphere.ctx.now, "h:mm")
++                font.family: Deep.display
++                font.pixelSize: 124 * sphere.sc
++                color: Deep.foam
++            }
++
++            Text {
++                anchors.baseline: abyssClock.baseline
++                text: Qt.formatTime(sphere.ctx.now, "AP")
++                font.family: Deep.display
++                font.pixelSize: 32 * sphere.sc
++                color: Deep.glow
++            }
+         }
+ 
+         Label {
+diff -ruN a/modules/lock/themes/arcade/ArcadeClock.qml b/modules/lock/themes/arcade/ArcadeClock.qml
+--- a/modules/lock/themes/arcade/ArcadeClock.qml	2026-12-10 13:45:20.197342897 -0500
++++ b/modules/lock/themes/arcade/ArcadeClock.qml	2026-12-10 13:52:13.313224138 -0500
+@@ -1,4 +1,5 @@
+ import QtQuick
++import qs.modules.desktoptheme
+ import qs.modules.lock
+ 
+ // Big HH:MM clock whose digits roll on change, a colon that blinks with the
+@@ -8,7 +9,7 @@
+ 
+     required property date now
+     property real sc: 1
+-    readonly property string hhmm: Qt.formatTime(now, "hhmm")
++    readonly property string hhmm: Clocks.twelveHour(now, "hhmm")
+ 
+     spacing: 4 * sc
+ 
+@@ -16,6 +17,11 @@
+         anchors.horizontalCenter: parent.horizontalCenter
+         spacing: 2 * clock.sc
+ 
++        Item {
++            width: arcadeAp.width + 12 * clock.sc
++            height: 1
++        }
++
+         RollDigit {
+             value: clock.hhmm.charAt(0)
+             font.family: LockTheme.display
+@@ -49,6 +55,21 @@
+             font.family: LockTheme.display
+             font.pixelSize: 150 * clock.sc
+         }
++
++        Item {
++            width: 12 * clock.sc
++            height: 1
++        }
++
++        Text {
++            id: arcadeAp
++            anchors.bottom: parent.bottom
++            anchors.bottomMargin: parent.height * 0.18
++            text: Qt.formatTime(clock.now, "AP")
++            font.family: LockTheme.display
++            font.pixelSize: 36 * clock.sc
++            color: LockTheme.accent
++        }
+     }
+ 
+     Text {
+diff -ruN a/modules/lock/themes/cosmos/CosmosSurface.qml b/modules/lock/themes/cosmos/CosmosSurface.qml
+--- a/modules/lock/themes/cosmos/CosmosSurface.qml	2026-12-10 13:45:20.193342911 -0500
++++ b/modules/lock/themes/cosmos/CosmosSurface.qml	2026-12-10 13:52:13.312120941 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import QtQuick.Shapes
+ import Quickshell
+@@ -294,13 +295,32 @@
+             y: astral.clockY - clockText.height / 2
+             spacing: 4 * astral.sc
+ 
+-            Text {
+-                id: clockText
++            Row {
+                 anchors.horizontalCenter: parent.horizontalCenter
+-                text: Qt.formatTime(astral.ctx.now, "hh:mm")
+-                font.family: astral.display
+-                font.pixelSize: 150 * astral.sc
+-                color: astral.star
++                spacing: 14 * astral.sc
++
++                Item {
++                    width: astralAp.width
++                    height: 1
++                }
++
++                Text {
++                    id: clockText
++                    text: Clocks.twelveHour(astral.ctx.now, "h:mm")
++                    font.family: astral.display
++                    font.pixelSize: 150 * astral.sc
++                    color: astral.star
++                }
++
++                Text {
++                    id: astralAp
++                    anchors.baseline: clockText.baseline
++                    text: Qt.formatTime(astral.ctx.now, "AP")
++                    font.family: astral.sans
++                    font.pixelSize: 22 * astral.sc
++                    font.letterSpacing: 5 * astral.sc
++                    color: astral.dim
++                }
+             }
+ 
+             Text {
+diff -ruN a/modules/lock/themes/cyberpunk/CyberpunkSurface.qml b/modules/lock/themes/cyberpunk/CyberpunkSurface.qml
+--- a/modules/lock/themes/cyberpunk/CyberpunkSurface.qml	2026-12-10 13:45:20.189342925 -0500
++++ b/modules/lock/themes/cyberpunk/CyberpunkSurface.qml	2026-12-10 13:52:13.312746827 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import Quickshell
+ import qs.components
+@@ -334,18 +335,29 @@
+ 
+                 NeonText {
+                     id: clockText
+-                    text: Qt.formatTime(ice.ctx.now, "hh:mm")
++                    text: Clocks.twelveHour(ice.ctx.now, "hh:mm")
+                     size: 150 * ice.sc
+                     split: (5 + 16 * ice.jitter) * ice.sc
+                 }
+ 
+-                Text {
++                Column {
+                     anchors.bottom: clockText.bottom
+                     anchors.bottomMargin: clockText.height * 0.16
+-                    text: Qt.formatTime(ice.ctx.now, "ss")
+-                    font.family: Neon.display
+-                    font.pixelSize: 38 * ice.sc
+-                    color: Neon.b
++                    spacing: 2 * ice.sc
++
++                    Text {
++                        text: Qt.formatTime(ice.ctx.now, "AP")
++                        font.family: Neon.display
++                        font.pixelSize: 30 * ice.sc
++                        color: Neon.a
++                    }
++
++                    Text {
++                        text: Qt.formatTime(ice.ctx.now, "ss")
++                        font.family: Neon.display
++                        font.pixelSize: 38 * ice.sc
++                        color: Neon.b
++                    }
+                 }
+             }
+ 
+diff -ruN a/modules/lock/themes/terminal/TerminalSurface.qml b/modules/lock/themes/terminal/TerminalSurface.qml
+--- a/modules/lock/themes/terminal/TerminalSurface.qml	2026-12-10 13:45:20.185342938 -0500
++++ b/modules/lock/themes/terminal/TerminalSurface.qml	2026-12-10 13:52:13.313015626 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import Quickshell.Io
+ import qs.modules.lock
+ import qs.services as Services
+@@ -121,7 +122,7 @@
+         say("  OK  ", "Suspended input devices");
+         say("  OK  ", "Sealed the session keyring");
+         say("  OK  ", "Armed intrusion countermeasures (" + lives + ")");
+-        say(" LOCK ", "Session locked at " + Qt.formatTime(new Date(ctx.lockedAt), "hh:mm:ss"), "hi");
++        say(" LOCK ", "Session locked at " + Qt.formatTime(new Date(ctx.lockedAt), "h:mm:ss AP"), "hi");
+         say("", " ");
+         say("", host + " login: " + user);
+     }
+@@ -167,7 +168,7 @@
+         function onGranted() {
+             const r = term.ctx.reward;
+             term.say("", "Authentication successful.", "hi");
+-            term.say("", "Last login: " + Qt.formatDateTime(new Date(term.ctx.lockedAt), "ddd MMM d hh:mm:ss") + " on tty1", "dim");
++            term.say("", "Last login: " + Qt.formatDateTime(new Date(term.ctx.lockedAt), "ddd MMM d h:mm:ss AP") + " on tty1", "dim");
+             if (r) {
+                 const parts = r.lines.map(l => "+" + l.xp + " " + l.label.toLowerCase()).join("  ");
+                 const streak = r.multiplier > 1 ? "  (streak x" + r.multiplier.toFixed(2) + ")" : "";
+@@ -314,7 +315,7 @@
+             font.pixelSize: term.fontPx
+             color: term.phHi
+             readonly property string leftPart: term.host.toUpperCase() + "-OS 6.6 LTS  ·  SECURE CONSOLE  ·  tty1"
+-            readonly property string rightPart: Qt.formatDateTime(term.ctx.now, "ddd yyyy-MM-dd  hh:mm:ss").toUpperCase()
++            readonly property string rightPart: Qt.formatDateTime(term.ctx.now, "ddd yyyy-MM-dd  h:mm:ss AP").toUpperCase()
+             text: leftPart + " ".repeat(Math.max(1, term.cols - leftPart.length - rightPart.length)) + rightPart
+         }
+ 
+@@ -392,7 +393,7 @@
+             spacing: px * 1.1
+ 
+             Repeater {
+-                model: Qt.formatTime(term.ctx.now, "hh:mm").split("")
++                model: Clocks.twelveHour(term.ctx.now, "hh:mm").split("")
+ 
+                 Grid {
+                     id: digit
+@@ -418,6 +419,18 @@
+         }
+ 
+         Text {
++            anchors.left: bigClockText.right
++            anchors.leftMargin: bigClockText.px * 1.1
++            anchors.bottom: bigClockText.bottom
++            textFormat: Text.PlainText
++            font.family: term.mono
++            font.pixelSize: term.fontPx * 2
++            font.bold: true
++            color: term.phHi
++            text: Qt.formatTime(term.ctx.now, "AP")
++        }
++
++        Text {
+             anchors.horizontalCenter: bigClockText.horizontalCenter
+             anchors.top: bigClockText.bottom
+             anchors.topMargin: term.lineH * 0.6
+diff -ruN a/modules/lock/themes/wabisabi/WabisabiSurface.qml b/modules/lock/themes/wabisabi/WabisabiSurface.qml
+--- a/modules/lock/themes/wabisabi/WabisabiSurface.qml	2026-12-10 13:45:20.205342870 -0500
++++ b/modules/lock/themes/wabisabi/WabisabiSurface.qml	2026-12-10 13:52:13.313507608 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import QtQuick.Shapes
+ import Quickshell
+@@ -252,14 +253,14 @@
+ 
+             Ink {
+                 anchors.horizontalCenter: parent.horizontalCenter
+-                text: Qt.formatTime(sabi.ctx.now, "H:mm")
++                text: Clocks.twelveHour(sabi.ctx.now, "h:mm")
+                 font.weight: Font.Light
+                 font.pixelSize: 116 * sabi.sc
+             }
+ 
+             Ink {
+                 anchors.horizontalCenter: parent.horizontalCenter
+-                text: Wabi.weekdays[sabi.ctx.now.getDay()] + "  ·  " + Qt.formatDate(sabi.ctx.now, "dddd").toLowerCase()
++                text: Wabi.weekdays[sabi.ctx.now.getDay()] + "  ·  " + Qt.formatDate(sabi.ctx.now, "dddd").toLowerCase() + "  ·  " + Qt.formatTime(sabi.ctx.now, "ap")
+                 font.pixelSize: 16 * sabi.sc
+                 font.letterSpacing: 1 * sabi.sc
+                 color: Wabi.sumiSoft
+diff -ruN a/modules/lock/themes/xianxia/Formation.qml b/modules/lock/themes/xianxia/Formation.qml
+--- a/modules/lock/themes/xianxia/Formation.qml	2026-12-10 13:45:20.181342951 -0500
++++ b/modules/lock/themes/xianxia/Formation.qml	2026-12-10 13:52:13.313327087 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Shapes
+ import qs.modules.lock
+ 
+@@ -318,7 +319,7 @@
+ 
+         Text {
+             anchors.horizontalCenter: parent.horizontalCenter
+-            text: Qt.formatTime(f.ctx.now, "hh:mm")
++            text: Clocks.twelveHour(f.ctx.now, "h:mm")
+             font.family: Xian.serif
+             font.weight: Font.Light
+             font.pixelSize: 50 * f.sc
+@@ -327,7 +328,7 @@
+ 
+         Text {
+             anchors.horizontalCenter: parent.horizontalCenter
+-            text: Xian.shichen(f.ctx.now).zh
++            text: Xian.shichen(f.ctx.now).zh + " · " + Qt.formatTime(f.ctx.now, "AP")
+             font.family: Xian.cjk
+             font.weight: Font.Medium
+             font.pixelSize: 15 * f.sc
+diff -ruN a/modules/lock/themes/zen/ZenSurface.qml b/modules/lock/themes/zen/ZenSurface.qml
+--- a/modules/lock/themes/zen/ZenSurface.qml	2026-12-10 13:45:20.181342951 -0500
++++ b/modules/lock/themes/zen/ZenSurface.qml	2026-12-10 13:52:13.311869630 -0500
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import qs.modules.desktoptheme
+ import QtQuick.Effects
+ import QtQuick.Shapes
+ import Quickshell
+@@ -131,14 +132,34 @@
+             y: parent.height * 0.22
+             spacing: 2 * zen.sc
+ 
+-            Text {
++            Row {
+                 anchors.horizontalCenter: parent.horizontalCenter
+-                text: Qt.formatTime(zen.ctx.now, "hh:mm")
+-                font.family: zen.sans
+-                font.weight: Font.ExtraLight
+-                font.pixelSize: 176 * zen.sc
+-                font.letterSpacing: -3 * zen.sc
+-                color: zen.ink
++                spacing: 14 * zen.sc
++
++                Item {
++                    width: zenAp.width
++                    height: 1
++                }
++
++                Text {
++                    id: zenClock
++                    text: Clocks.twelveHour(zen.ctx.now, "h:mm")
++                    font.family: zen.sans
++                    font.weight: Font.ExtraLight
++                    font.pixelSize: 176 * zen.sc
++                    font.letterSpacing: -3 * zen.sc
++                    color: zen.ink
++                }
++
++                Text {
++                    id: zenAp
++                    anchors.baseline: zenClock.baseline
++                    text: Qt.formatTime(zen.ctx.now, "ap")
++                    font.family: zen.sans
++                    font.weight: Font.Light
++                    font.pixelSize: 34 * zen.sc
++                    color: Qt.rgba(1, 1, 1, 0.78)
++                }
+             }
+ 
+             Text {

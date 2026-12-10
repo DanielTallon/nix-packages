@@ -67,6 +67,9 @@ let
     "Lock.qml" "LockPreview.qml" "modules/lock"
     "components/CavaShader.qml" "components/CuspMask.qml"
     "services/Cava.qml" "services/LockScreen.qml"
+    # The power menu (power-menu.patch, `wallpaperpicker power`): a scene for
+    # each desktop theme, drawn with the lock themes' pieces.
+    "modules/power"
   ] ++ map (s: "shaders/${s}.frag.qsb") [
     "astrolabe" "brush_stroke" "desktop_abyss" "desktop_deco" "desktop_dust"
     "desktop_glass" "desktop_ink" "desktop_neon" "desktop_press" "desktop_sekiro"
@@ -79,6 +82,7 @@ let
     "lock_glitch" "lock_ink_backdrop" "lock_ink_dissolve" "lock_leaded"
     "lock_neon_city" "lock_nightfall" "lock_sabi" "lock_shutter" "lock_space"
     "lock_transition" "lock_warp" "lock_washi" "manthan" "ratna" "susuki" "torch"
+    "lancet" "planet" "power_grade" "power_ink" "power_warp" "stone_wall" "talisman"
   ];
 
   # The desktop themes' type: the Google Fonts the rice's installer fetches
@@ -221,6 +225,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./self-update.patch
     ./picker-looks.patch
     ./lock-screen.patch
+    # Every lock screen and widget clock on the 12-hour clock, with AM/PM.
+    ./twelve-hour.patch
+    # The power menu, hosted by the picker (and its scenes' clocks on the
+    # 12-hour clock).
+    ./power-menu.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
@@ -321,8 +330,10 @@ ensure() {
 #   wallpaperpicker lock       lock the screen: the desktop theme lock, or
 #                             Noctalia when no theme is on
 #   wallpaperpicker lock preview [THEME]
-#                             try a lock theme without locking (Esc leaves)' \
-      --replace-fail "sed -n '2,16p'" "sed -n '2,21p'" \
+#                             try a lock theme without locking (Esc leaves)
+#   wallpaperpicker power      the power menu: the desktop theme scene, or
+#                             Noctalia session menu when no theme is on' \
+      --replace-fail "sed -n '2,16p'" "sed -n '2,23p'" \
       --replace-fail 'list) exec' 'list) ensure; exec' \
       --replace-fail 'out=$(qs' 'ensure; out=$(qs' \
       --replace-fail 'wallhaven) exec' 'wallhaven) ensure; exec' \

@@ -7,7 +7,14 @@
             QS_LOCK_THEME=${3-} exec qs -p "$cfg/LockPreview.qml" --no-duplicate
         fi
         [[ -z ${2-} ]] || { usage >&2; exit 1; }
-        noctalia_lock() { exec noctalia msg session lock; }
+        # With QS_LOCK_THEN=suspend (the power menu's Sleep), the themed lock
+        # suspends once it's up, and Noctalia's standing in does the same.
+        noctalia_lock() {
+            if [[ ${1-} != locked && ${QS_LOCK_THEN-} == suspend ]]; then
+                exec noctalia msg session lock-and-suspend
+            fi
+            exec noctalia msg session lock
+        }
         # One lock at a time.
         exec 9>"${XDG_RUNTIME_DIR:-/tmp}/wallpaperpicker-lock.flock"
         flock -n 9 || exit 0
@@ -44,5 +51,20 @@
         case $rc in
             0 | 3) exit 0 ;;
             *) echo "wallpaperpicker: the themed lock ended unexpectedly ($rc), using Noctalia's" >&2
-               noctalia_lock ;;
+               noctalia_lock locked ;;
         esac ;;
+    power)
+        # The power menu: the desktop theme's scene, on the output in focus;
+        # with no theme on (or no picker running, or it not answering),
+        # Noctalia's session menu.
+        [[ -z ${2-} ]] || { usage >&2; exit 1; }
+        theme=""
+        if [[ -e $link ]]; then
+            theme=$(qs -p "$link" ipc call desktopTheme get 2>/dev/null) || theme=""
+        fi
+        if [[ -n $theme ]]; then
+            out=$(niri msg focused-output 2>/dev/null | sed -n "1s/.*(\\(.*\\))\$/\\1/p") || out=""
+            qs -p "$link" ipc call powerMenu toggle "$out" >/dev/null 2>&1 && exit 0
+            echo "wallpaperpicker: the themed power menu didn't answer, using Noctalia's" >&2
+        fi
+        exec noctalia msg panel-toggle session ;;

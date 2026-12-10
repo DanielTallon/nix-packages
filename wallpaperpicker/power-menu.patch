@@ -1,0 +1,198 @@
+diff -ruN a/modules/power/HudPower.qml b/modules/power/HudPower.qml
+--- a/modules/power/HudPower.qml	2026-12-10 13:57:48.067833395 -0500
++++ b/modules/power/HudPower.qml	2026-12-10 14:07:55.161648804 -0500
+@@ -113,7 +113,7 @@
+         opacity: shown * flicker * (1 - scene.aside)
+ 
+         Text {
+-            text: "■  GAME PAUSED  ·  " + Qt.formatTime(scene.menu.now, "hh:mm")
++            text: "■  GAME PAUSED  ·  " + Qt.formatTime(scene.menu.now, "h:mm AP")
+             font.family: scene.mono
+             font.pixelSize: 14 * scene.sc
+             font.weight: Font.Bold
+diff -ruN a/modules/power/PowerMenu.qml b/modules/power/PowerMenu.qml
+--- a/modules/power/PowerMenu.qml	2026-12-10 13:56:56.627895336 -0500
++++ b/modules/power/PowerMenu.qml	2026-12-10 14:07:55.160132914 -0500
+@@ -5,6 +5,11 @@
+ import qs.services as Services
+ import qs.modules.lock
+ 
++// From the rice (dhrruvsharma/shell), for wallpaperpicker: opened by
++// `wallpaperpicker power` while a desktop theme is on (Noctalia's session
++// menu otherwise), in its own surface from shell.qml. Lock and sleep go
++// through `wallpaperpicker lock`; log out quits niri.
++//
+ // The power menu (SUPER+P, `qs ipc call powerMenu toggle`): lock, sleep,
+ // log out, restart and shut down, as a scene in the desktop theme's own
+ // idiom: talismans in the cave abode, an elevator's call panel, a ship's
+@@ -63,6 +68,12 @@
+ 
+     readonly property string themeId: Services.DesktopTheme.enabled ? Services.DesktopTheme.theme : ""
+     readonly property string userName: Quickshell.env("USER") || "you"
++    // The output it's on (its surface's screen can't be read until it's
++    // mapped, and the grab is taken before), as `wallpaperpicker power`
++    // finds it.
++    property string screenName: ""
++    // Showing (or about to): what maps its surface.
++    readonly property bool up: phase !== "closed" && phase !== "capturing"
+     property string hostName: ""
+     // Seconds the machine has been up (read as the menu opens).
+     readonly property real uptime: _bootUptime + time
+@@ -257,7 +268,13 @@
+         unriteAnim.restart();
+     }
+ 
+-    readonly property string lockCommand: "exec quickshell -p \"$HOME/.config/quickshell/Lock.qml\""
++    // This build's launcher: the desktop theme's lock, or Noctalia's when it
++    // can't (with Sleep, Noctalia's lock and suspend).
++    readonly property string lockCommand: {
++        const self = Quickshell.env("WALLPAPERPICKER_SELF") ?? "";
++        const bin = self !== "" ? self.replace(/\/share\/wallpaperpicker\/?$/, "/bin/wallpaperpicker") : "wallpaperpicker";
++        return "exec '" + bin.replace(/'/g, "'\\''") + "' lock";
++    }
+ 
+     function _ritesDone() {
+         if (phase !== "rite")
+@@ -270,7 +287,9 @@
+             return;
+         }
+         phase = "gone";
+-        runner.command = a.id === "logout" ? ["loginctl", "terminate-user", userName]
++        runner.command = a.id === "logout"
++            ? ((Quickshell.env("NIRI_SOCKET") ?? "") !== "" ? ["niri", "msg", "action", "quit", "--skip-confirmation"]
++                : ["loginctl", "terminate-user", userName])
+             : a.id === "reboot" ? ["systemctl", "reboot"] : ["systemctl", "poweroff"];
+         runner.running = true;
+         watchdog.restart();
+@@ -397,7 +416,8 @@
+         if (!cap)
+             return "";
+         const scr = root.Window.window ? root.Window.window.screen : null;
+-        const byName = scr ? cap.shots[scr.name] : undefined;
++        const name = root.screenName !== "" ? root.screenName : scr ? scr.name : "";
++        const byName = name !== "" ? cap.shots[name] : undefined;
+         const any = Object.values(cap.shots)[0];
+         return (byName ?? any)?.url ?? "";
+     }
+diff -ruN a/modules/power/TerminalPower.qml b/modules/power/TerminalPower.qml
+--- a/modules/power/TerminalPower.qml	2026-12-10 13:57:48.067833395 -0500
++++ b/modules/power/TerminalPower.qml	2026-12-10 14:07:55.162290719 -0500
+@@ -39,7 +39,7 @@
+ 
+     readonly property var names: ["lock", "suspend", "logout", "reboot", "poweroff"]
+     readonly property var keyLetters: ["L", "S", "O", "R", "P"]
+-    readonly property var commands: ["loginctl lock-session", "systemctl suspend", "loginctl terminate-user " + user, "systemctl reboot", "systemctl poweroff"]
++    readonly property var commands: ["wallpaperpicker lock", "systemctl suspend", "niri msg action quit", "systemctl reboot", "systemctl poweroff"]
+     readonly property string typed: chosen >= 0 ? (chosenId === "logout" ? "logout" : commands[chosen]) : ""
+ 
+     // What systemd says on the way down.
+@@ -422,7 +422,7 @@
+                 font.family: scene.mono
+                 font.pixelSize: scene.fontPx
+                 color: scene.glass
+-                text: "\"" + scene.host + "\" " + Qt.formatDateTime(scene.menu.now, "hh:mm dd-MMM-yy")
++                text: "\"" + scene.host + "\" " + Qt.formatDateTime(scene.menu.now, "h:mm AP dd-MMM-yy")
+             }
+         }
+     }
+diff -ruN a/modules/power/ZenPower.qml b/modules/power/ZenPower.qml
+--- a/modules/power/ZenPower.qml	2026-12-10 13:57:48.067833395 -0500
++++ b/modules/power/ZenPower.qml	2026-12-10 14:07:55.162105864 -0500
+@@ -140,7 +140,7 @@
+ 
+             Text {
+                 anchors.horizontalCenter: parent.horizontalCenter
+-                text: Qt.formatTime(scene.menu.now, "h:mm")
++                text: Qt.formatTime(scene.menu.now, "h:mm ap")
+                 font.family: scene.face
+                 font.pixelSize: 76 * scene.sc
+                 font.weight: Font.ExtraLight
+diff -ruN a/shell.qml b/shell.qml
+--- a/shell.qml	2026-12-10 13:56:56.623895341 -0500
++++ b/shell.qml	2026-12-10 14:07:55.160671428 -0500
+@@ -4,6 +4,7 @@
+ import Quickshell.Wayland
+ import qs.modules.wallpaper
+ import qs.modules.desktopwidgets
++import qs.modules.power
+ import qs.services as Services
+ 
+ // The wallpaper (drawn by Quickshell on every screen) and the swatch-deck
+@@ -60,6 +61,36 @@
+         }
+     }
+ 
++    // The power menu (`wallpaperpicker power`, with a desktop theme on):
++    // lock, sleep, log out, restart and shut down as a scene in the theme's
++    // own manner, over the screen it was asked for. Mapped only while it's
++    // up; the desktop is grabbed before.
++    PanelWindow {
++        id: powerWindow
++
++        screen: Quickshell.screens.find(s => s.name === powerMenu.screenName) ?? null
++        // From its phase: its own `visible` reads false while this is
++        // unmapped, so it can't map this again.
++        visible: powerMenu.up
++
++        WlrLayershell.namespace: "wallpaperpicker-power"
++        WlrLayershell.layer: WlrLayer.Overlay
++        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
++        exclusionMode: ExclusionMode.Ignore
++        color: "transparent"
++
++        anchors {
++            top: true
++            bottom: true
++            left: true
++            right: true
++        }
++
++        PowerMenu {
++            id: powerMenu
++        }
++    }
++
+     Connections {
+         target: pickerLoader.item
+         // Closed (once its close animation is over): unmap, and unload soon
+@@ -89,7 +120,7 @@
+         interval: 15000
+         running: Quickshell.env("WALLPAPERPICKER_SELF") !== ""
+         repeat: true
+-        onTriggered: if (!root.pickerOpen && !installedProc.running) installedProc.running = true
++        onTriggered: if (!root.pickerOpen && !powerMenu.up && !installedProc.running) installedProc.running = true
+     }
+ 
+     Process {
+@@ -101,7 +132,7 @@
+         stdout: StdioCollector {
+             onStreamFinished: {
+                 const newer = text.trim();
+-                if (newer !== "" && !root.pickerOpen) {
++                if (newer !== "" && !root.pickerOpen && !powerMenu.up) {
+                     console.info("wallpaperpicker: newer build installed, restarting on", newer);
+                     Quickshell.execDetached([newer, "refresh"]);
+                 }
+@@ -109,6 +140,22 @@
+         }
+     }
+ 
++    IpcHandler {
++        target: "powerMenu"
++
++        // On the output named (`niri msg focused-output`), or wherever the
++        // compositor puts it.
++        function toggle(output: string): void {
++            if (!powerMenu.up || powerMenu.phase === "closing")
++                powerMenu.screenName = output;
++            powerMenu.toggle();
++        }
++
++        function close(): void {
++            powerMenu.close();
++        }
++    }
++
+     IpcHandler {
+         target: "wallpaper"
+ 
