@@ -21,6 +21,141 @@ diff -ruN a/modules/desktopwidgets/DesktopWidgetsLayer.qml b/modules/desktopwidg
 -        widget: Component { LyricsWidget {} }
 -    }
  }
+diff -ruN a/modules/desktopwidgets/WidgetWindow.qml b/modules/desktopwidgets/WidgetWindow.qml
+--- a/modules/desktopwidgets/WidgetWindow.qml	2026-12-09 23:37:29.186873244 -0500
++++ b/modules/desktopwidgets/WidgetWindow.qml	2026-12-09 23:38:26.595825729 -0500
+@@ -9,18 +9,26 @@
+ // surface makes Hyprland recomposite what is above it, so a clock ticking or
+ // a progress bar moving only costs its own rectangle.
+ //
+-// Drag it anywhere on the widget that isn't a button. While held, the surface
+-// grows to the whole screen, so the widget moves inside it with plain Qt
+-// dragging instead of waiting on the compositor for every step; on release
+-// it shrinks back to the widget at its new place.
++// Drag it anywhere on the widget that isn't a button. While the pointer is
++// on it, the surface grows to the whole screen, so the widget moves inside
++// it with plain Qt dragging instead of waiting on the compositor for every
++// step; once the pointer has left, it shrinks back to the widget at its
++// place.
++//
++// It grows on hover, not on press: niri keeps giving a held button's motion
++// relative to where the surface stood when the button went down, so a
++// surface that moved its corner from the widget to the screen's after the
++// press read every step off by the widget's distance from that corner (the
++// widget jumped to the top left, away from the pointer). Grown before the
++// press, the surface doesn't move during it.
+ //
+ // The new anchors and margins reach the compositor with the next frame, and
+ // that frame's buffer still has the old size, so `body` has to be placed for
+-// the new surface already: on release it goes back to 0,0 in that same frame
+-// (going by `full` there drew it at twice its offset for a frame or two,
+-// as if flying in from elsewhere). On press the small buffer briefly sits
+-// at the screen's corner, so the widget is hidden until the surface covers
+-// the screen.
++// the new surface already: on shrinking it goes back to 0,0 in that same
++// frame (going by `full` there drew it at twice its offset for a frame or
++// two, as if flying in from elsewhere). On growing the small buffer briefly
++// sits at the screen's corner, so the widget is hidden until the surface
++// covers the screen.
+ //
+ // A widget with nothing to show for now (the lyrics, between songs) says so
+ // with `idle`: its surface then takes no input, or thin air could be grabbed.
+@@ -32,6 +40,9 @@
+     property Component widget
+ 
+     property bool held: false
++    // Grown to the screen: the pointer is on the widget, or it's held.
++    property bool hovering: false
++    readonly property bool open: held || hovering
+     property bool moved: false
+     property real dragX: 0
+     property real dragY: 0
+@@ -65,23 +76,23 @@
+ 
+     anchors.left: true
+     anchors.top: true
+-    anchors.right: held
+-    anchors.bottom: held
+-    margins.left: held ? 0 : restX
+-    margins.top: held ? 0 : restY
++    anchors.right: open
++    anchors.bottom: open
++    margins.left: open ? 0 : restX
++    margins.top: open ? 0 : restY
+     implicitWidth: bw
+     implicitHeight: bh
+ 
+-    mask: Region { item: win.idle && !win.held ? null : body }
++    mask: Region { item: win.idle && !win.open ? null : body }
+ 
+     Item {
+         id: body
+ 
+-        x: win.held && win.full ? win.dragX : 0
+-        y: win.held && win.full ? win.dragY : 0
++        x: !win.open ? 0 : win.held ? win.dragX : win.restX
++        y: !win.open ? 0 : win.held ? win.dragY : win.restY
+         width: win.bw
+         height: win.bh
+-        opacity: win.held && !win.full ? 0 : 1
++        opacity: win.open && !win.full ? 0 : 1
+ 
+         MouseArea {
+             id: grab
+@@ -90,9 +101,23 @@
+             property real pressY: 0
+ 
+             anchors.fill: parent
++            hoverEnabled: true
+             cursorShape: win.held && win.moved ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+ 
++            onContainsMouseChanged: {
++                if (containsMouse) {
++                    win.hovering = true;
++                    shrink.stop();
++                } else {
++                    shrink.restart();
++                }
++            }
+             onPressed: mouse => {
++                // Still growing (the press came with the pointer): not yet.
++                if (!win.full) {
++                    mouse.accepted = false;
++                    return;
++                }
+                 win.dragX = win.restX;
+                 win.dragY = win.restY;
+                 win.moved = false;
+@@ -101,7 +126,7 @@
+                 win.held = true;
+             }
+             onPositionChanged: mouse => {
+-                if (!win.full)
++                if (!win.held || !win.full)
+                     return;
+                 if (!win.moved && Math.hypot(mouse.x - pressX, mouse.y - pressY) < 4)
+                     return;
+@@ -124,10 +149,20 @@
+         }
+     }
+ 
++    // Shrinks once the pointer has been off the widget for a moment; also
++    // checked once grown, should the pointer have left while it grew.
++    Timer {
++        id: shrink
++        interval: 300
++        onTriggered: if (!grab.containsMouse && !win.held) win.hovering = false
++    }
++    onFullChanged: if (full) shrink.restart()
++
+     function drop() {
+         if (moved)
+             Services.DesktopWidgets.setPos(widgetId, dragX / Math.max(1, sw - bw), dragY / Math.max(1, sh - bh));
+         held = false;
+         moved = false;
++        shrink.restart();
+     }
+ }
 diff -ruN a/modules/wallpaper/PickerSettings.qml b/modules/wallpaper/PickerSettings.qml
 --- a/modules/wallpaper/PickerSettings.qml	2026-12-09 23:24:35.845677130 -0500
 +++ b/modules/wallpaper/PickerSettings.qml	2026-12-09 23:24:56.841561905 -0500
