@@ -203,6 +203,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./desktop-themes.patch
     ./theme-chooser.patch
     ./desktop-widgets.patch
+    ./self-update.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
@@ -267,10 +268,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # isn't running (no autostart, `stop`ped, or killed), so a key binding
     # always works and never needs a terminal left open. If the one running
     # is an older build (the link points elsewhere, e.g. after a rebuild),
-    # they stop it and start this one instead.
+    # they stop it and start this one instead. `refresh` does only that; the
+    # running picker calls it (self-update.patch) when it finds a newer build
+    # installed, knowing its own by WALLPAPERPICKER_SELF.
     substituteInPlace bin/kwepaperpicker \
       --replace-fail 'cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/wallpaperpicker"' \
                      'cfg="@out@/share/wallpaperpicker"
+export WALLPAPERPICKER_SELF="$cfg"
 export WALLPAPERPICKER_STATE="''${XDG_CONFIG_HOME:-$HOME/.config}/wallpaperpicker"
 old="''${XDG_CONFIG_HOME:-$HOME/.config}/kwepaperpicker"
 [[ -d $old && ! -e $WALLPAPERPICKER_STATE ]] && mv "$old" "$WALLPAPERPICKER_STATE"
@@ -291,6 +295,12 @@ ensure() {
                      'start)     mkdir -p "''${link%/*}"; ln -sfn "$cfg" "$link"
                exec qs -p "$link" --no-duplicate ;;' \
       --replace-fail 'toggle)    exec' 'toggle)    ensure; exec' \
+      --replace-fail '    stop)      exec' '    refresh)   ensure ;;
+    stop)      exec' \
+      --replace-fail '#   wallpaperpicker log        its log' \
+                     '#   wallpaperpicker log        its log
+#   wallpaperpicker refresh    restart it if it is an older build than this' \
+      --replace-fail "sed -n '2,16p'" "sed -n '2,17p'" \
       --replace-fail 'list) exec' 'list) ensure; exec' \
       --replace-fail 'out=$(qs' 'ensure; out=$(qs' \
       --replace-fail 'wallhaven) exec' 'wallhaven) ensure; exec' \

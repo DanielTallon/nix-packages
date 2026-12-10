@@ -1,0 +1,40 @@
+diff -ruN a/shell.qml b/shell.qml
+--- a/shell.qml	2026-12-09 23:49:40.711320998 -0500
++++ b/shell.qml	2026-12-09 23:49:48.667191769 -0500
+@@ -79,6 +79,36 @@
+         onTriggered: if (!root.pickerOpen) pickerLoader.active = false
+     }
+ 
++    // After a rebuild the installed wallpaperpicker is a newer build than
++    // this one (WALLPAPERPICKER_SELF, set by the launcher), and the widgets
++    // and wallpaper on the desktop would keep the old code until the picker
++    // is next opened. So every so often, with the picker closed, this looks,
++    // and if there is a newer one `wallpaperpicker refresh` (from it) stops
++    // this instance and starts that one. Detached, as it outlives this.
++    Timer {
++        interval: 15000
++        running: Quickshell.env("WALLPAPERPICKER_SELF") !== ""
++        repeat: true
++        onTriggered: if (!root.pickerOpen && !installedProc.running) installedProc.running = true
++    }
++
++    Process {
++        id: installedProc
++        command: ["sh", "-c",
++            "p=$(command -v wallpaperpicker) || exit 0; p=$(readlink -f \"$p\"); " +
++            "d=${p%/bin/*}/share/wallpaperpicker; " +
++            "[ \"$d\" != \"$WALLPAPERPICKER_SELF\" ] && [ -f \"$d/shell.qml\" ] && echo \"$p\"; exit 0"]
++        stdout: StdioCollector {
++            onStreamFinished: {
++                const newer = text.trim();
++                if (newer !== "" && !root.pickerOpen) {
++                    console.info("wallpaperpicker: newer build installed, restarting on", newer);
++                    Quickshell.execDetached([newer, "refresh"]);
++                }
++            }
++        }
++    }
++
+     IpcHandler {
+         target: "wallpaper"
+ 

@@ -131,7 +131,7 @@ nix run github:DanielTallon/nix-packages#wallpaperpicker -- toggle
 - **Font:** the Material Symbols icon font comes with the package. Nothing to install.
 - **Wallpaper:** on KDE Plasma it hands the chosen wallpaper to Plasma (`plasma-apply-wallpaperimage {}`). Elsewhere it draws the wallpaper itself, videos included. Plasma's command only takes images, so to use video wallpapers on Plasma, clear the command in the picker's settings (the gear at the top right).
 - **Files:** settings and the matugen colour scheme are kept in `~/.config/wallpaperpicker` (an old `~/.config/kwepaperpicker` is moved there on first run). Wallpapers are read from `~/Pictures/wallpapers` by default.
-- **Updates:** after an update, the next `toggle` notices the picker still running is the old build, stops it and starts the new one. No logging out needed.
+- **Updates:** after an update, the running picker notices within about 15 seconds that a newer build is installed, and restarts itself on it (`wallpaperpicker refresh` does the same by hand). It waits while the picker is open. No logging out needed.
 
 Added by this package's patches:
 
