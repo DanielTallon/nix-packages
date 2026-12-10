@@ -1,0 +1,230 @@
+diff -ruN a/modules/desktopwidgets/DesktopWidgetsLayer.qml b/modules/desktopwidgets/DesktopWidgetsLayer.qml
+--- a/modules/desktopwidgets/DesktopWidgetsLayer.qml	2026-12-09 23:24:35.837677249 -0500
++++ b/modules/desktopwidgets/DesktopWidgetsLayer.qml	2026-12-09 23:24:56.841354615 -0500
+@@ -3,8 +3,7 @@
+ import Quickshell
+ 
+ // The desktop widgets, each in its own draggable surface (WidgetWindow).
+-// Which are on and where they sit: services/DesktopWidgets. The visualizer
+-// lives in modules/cava/CavaWidget.qml.
++// Which are on and where they sit: services/DesktopWidgets.
+ Scope {
+     WidgetWindow {
+         widgetId: "clock"
+@@ -25,9 +24,4 @@
+         widgetId: "quote"
+         widget: Component { QuoteWidget {} }
+     }
+-
+-    WidgetWindow {
+-        widgetId: "lyrics"
+-        widget: Component { LyricsWidget {} }
+-    }
+ }
+diff -ruN a/modules/wallpaper/PickerSettings.qml b/modules/wallpaper/PickerSettings.qml
+--- a/modules/wallpaper/PickerSettings.qml	2026-12-09 23:24:35.845677130 -0500
++++ b/modules/wallpaper/PickerSettings.qml	2026-12-09 23:24:56.841561905 -0500
+@@ -507,6 +507,41 @@
+         }
+ 
+         Label {
++            text: "DESKTOP WIDGETS"
++        }
++
++        // Each one on (filled) or off; they take the desktop theme's look.
++        Flow {
++            width: parent.width
++            spacing: 6 * card.u
++
++            Repeater {
++                model: DesktopWidgets.widgets
++
++                ThemeChip {
++                    required property var modelData
++                    label: modelData.name
++                    selected: DesktopWidgets.enabled(modelData.id)
++                    onClicked: DesktopWidgets.toggle(modelData.id)
++                }
++            }
++        }
++
++        Note {
++            text: "In the desktop theme's look, over the wallpaper and under your windows. Drag one on the desktop to move it."
++        }
++
++        Chip {
++            label: "Put them back where they started"
++            onClicked: DesktopWidgets.resetPositions()
++        }
++
++        Item {
++            width: 1
++            height: 8 * card.u
++        }
++
++        Label {
+             text: "WALLPAPER FOLDER"
+         }
+ 
+diff -ruN a/services/DesktopWidgets.qml b/services/DesktopWidgets.qml
+--- a/services/DesktopWidgets.qml	2026-12-09 23:24:35.833677309 -0500
++++ b/services/DesktopWidgets.qml	2026-12-09 23:24:56.841273824 -0500
+@@ -7,10 +7,14 @@
+ // Desktop widgets (modules/desktopwidgets): which are on and where they sit.
+ // A position is stored as a fraction of the free space on the screen
+ // (0 = left/top edge, 1 = right/bottom edge), so widgets stay on screen and
+-// keep their place across resolutions. The visualizer keeps its own settings
+-// (services/CavaWidget.qml); here it is only listed and switched.
++// keep their place across resolutions.
+ //
+-// Settings: ~/.config/quickshell/desktopwidgets.json.
++// In wallpaperpicker: the clock, music player, system monitor and dad joke,
++// all off to begin with; switched in the picker's settings or with
++// `qs ipc call widgets toggle <id>`. The lyrics (Spotify's, through a Go
++// helper and a login cookie) and the visualizer stay in the rice.
++//
++// Settings: desktopwidgets.json in the picker's state folder.
+ Singleton {
+     id: root
+ 
+@@ -19,29 +23,22 @@
+         { id: "music", name: "Music player", icon: "music_note", description: "Now playing, with controls", x: 0.97, y: 0.08 },
+         { id: "sysmon", name: "System monitor", icon: "monitoring", description: "CPU, memory, temperature and disk", x: 0.97, y: 0.52 },
+         { id: "quote", name: "Dad joke", icon: "sentiment_very_satisfied", description: "A fresh joke every ten minutes", x: 0.03, y: 0.98 },
+-        { id: "lyrics", name: "Lyrics", icon: "lyrics", description: "The line being sung, in step with Spotify", x: 0.5, y: 0.94 },
+-        { id: "cava", name: "Visualizer", icon: "graphic_eq", description: "Cava spectrum of what's playing" }
+     ]
+ 
+-    readonly property var defaults: ({ clock: true, music: true, sysmon: true, quote: true, lyrics: true })
++    readonly property var defaults: ({})
+ 
+     function info(id) {
+         return widgets.find(w => w.id === id);
+     }
+ 
+     function enabled(id) {
+-        if (id === "cava")
+-            return CavaWidget.enabled;
+         const v = adapter.on[id];
+         return v === undefined ? (defaults[id] ?? false) : v;
+     }
+ 
+     function setEnabled(id, on) {
+-        if (id === "cava") {
+-            CavaWidget.enabled = on;
+-            CavaWidget.save();
++        if (!info(id))
+             return;
+-        }
+         const next = Object.assign({}, adapter.on);
+         next[id] = on;
+         adapter.on = next;
+@@ -66,9 +63,31 @@
+ 
+     function resetPositions() {
+         adapter.positions = ({});
+-        CavaWidget.posX = 40;
+-        CavaWidget.posY = 880;
+-        CavaWidget.save();
++    }
++
++    IpcHandler {
++        target: "widgets"
++
++        function toggle(id: string): void {
++            root.toggle(id);
++        }
++
++        function enable(id: string): void {
++            root.setEnabled(id, true);
++        }
++
++        function disable(id: string): void {
++            root.setEnabled(id, false);
++        }
++
++        // Each back where it started.
++        function resetPositions(): void {
++            root.resetPositions();
++        }
++
++        function list(): string {
++            return root.widgets.map(w => w.id + "\t" + (root.enabled(w.id) ? "on" : "off") + "\t" + w.name).join("\n");
++        }
+     }
+ 
+     // ── Dad jokes (the quote widget), fetched only while it's on ────────────
+@@ -107,7 +126,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/desktopwidgets.json"
++        path: Quickshell.env("WALLPAPERPICKER_STATE") + "/desktopwidgets.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reload()
+diff -ruN a/services/System.qml b/services/System.qml
+--- a/services/System.qml	2026-12-09 23:24:35.833677309 -0500
++++ b/services/System.qml	2026-12-09 23:25:57.926026934 -0500
+@@ -52,13 +52,15 @@
+     }
+ 
+     // First backlight device (what `brightnessctl` picks by default) and the
+-    // coretemp "Package id 0" sensor (what `sensors` reported before).
++    // coretemp "Package id 0" sensor (what `sensors` reported before), or
++    // on AMD k10temp's "Tctl". One line each, empty when there's none (with
++    // no backlight, a desktop's, the sensor used to be read as the backlight).
+     Process {
+         id: pathProbe
+         running: true
+         command: ["sh", "-c",
+-            "ls -d /sys/class/backlight/* 2>/dev/null | head -n1; " +
+-            "l=$(grep -l '^Package id 0$' /sys/class/hwmon/hwmon*/temp*_label 2>/dev/null | head -n1); " +
++            "echo \"$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1)\"; " +
++            "l=$(grep -l -e '^Package id 0$' -e '^Tctl$' /sys/class/hwmon/hwmon*/temp*_label 2>/dev/null | head -n1); " +
+             "echo \"${l%_label}_input\""]
+         stdout: StdioCollector {
+             onStreamFinished: {
+@@ -157,10 +159,7 @@
+             if (stats.maxBrightness <= 0)
+                 return
+             stats.brightness = Math.round((parseInt(text()) || 0) * 100 / stats.maxBrightness)
+-            if (stats._stepped) {
+-                stats._stepped = false
+-                Osd.show("brightness", stats.brightness)
+-            }
++            stats._stepped = false
+         }
+     }
+ 
+@@ -170,7 +169,6 @@
+ 
+     function setBrightness(v) {
+         stats.brightness = v
+-        Osd.show("brightness", v)  // Show OSD when user changes brightness
+         if (setBrightnessProc.running) {
+             stats._pendingBrightness = v
+             return
+diff -ruN a/shell.qml b/shell.qml
+--- a/shell.qml	2026-12-09 23:24:35.841677190 -0500
++++ b/shell.qml	2026-12-09 23:24:56.841404678 -0500
+@@ -3,6 +3,7 @@
+ import Quickshell.Io
+ import Quickshell.Wayland
+ import qs.modules.wallpaper
++import qs.modules.desktopwidgets
+ import qs.services as Services
+ 
+ // The wallpaper (drawn by Quickshell on every screen) and the swatch-deck
+@@ -27,6 +28,11 @@
+ 
+     WallpaperLayer {}
+ 
++    // The desktop widgets (clock, music, system monitor, dad joke), each on
++    // the Bottom layer: over the wallpaper, under windows. Switched in the
++    // picker's settings; dragged into place on the desktop.
++    DesktopWidgetsLayer {}
++
+     PanelWindow {
+         id: window
+ 

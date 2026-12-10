@@ -228,6 +228,10 @@ in
           at the top of the picker's settings (a menu of them all) or T in
           the picker; that choice stands until this option changes, or until
           `wallpaperpicker theme reset` (or the settings' "Back to …").
+
+          The desktop widgets (a clock with each theme's face, a music
+          player, a system monitor, a dad joke) take the theme's look too;
+          they're switched in the picker's settings, not here.
         '';
       };
 

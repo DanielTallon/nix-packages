@@ -47,11 +47,23 @@ let
     "modules/lock/themes/xianxia/Xian.qml"
     "services/DesktopTheme.qml" "services/Heraldry.qml" "services/LockStats.qml"
     "services/Battery.qml"
+    # The desktop widgets (desktop-widgets.patch), and what they're drawn
+    # with beyond the themes' own. Their lyrics and the miniature of them
+    # all are left out (removed in prePatch).
+    "modules/desktopwidgets"
+    "components/BrushKanji.qml" "components/DecoMask.qml" "components/HudFrame.qml"
+    "components/HudMask.qml" "components/HudTick.qml" "components/NeonFrame.qml"
+    "components/NeonMask.qml"
+    "modules/lock/themes/abyss/DiveDial.qml" "modules/lock/themes/cyberpunk/NeonText.qml"
+    "modules/lock/themes/devaloka/KonarkWheel.qml" "modules/lock/themes/gothic/RoseWindow.qml"
+    "modules/lock/themes/siege/Buckler.qml" "modules/lock/themes/wabisabi/Enso.qml"
+    "services/DesktopWidgets.qml" "services/Media.qml" "services/System.qml"
   ] ++ map (s: "shaders/${s}.frag.qsb") [
     "astrolabe" "brush_stroke" "desktop_abyss" "desktop_deco" "desktop_dust"
     "desktop_glass" "desktop_ink" "desktop_neon" "desktop_press" "desktop_sekiro"
     "desktop_siege" "desktop_stars" "desktop_washi" "desktop_yantra" "heraldry"
     "lock_backdrop" "newsprint" "orb" "scrap_plate" "star_chart"
+    "brush_kanji" "buckler" "dive_dial" "enso" "konark" "rose"
   ];
 
   # The desktop themes' type: the Google Fonts the rice's installer fetches
@@ -163,11 +175,21 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # step through them, the name opens a menu of them all, and a chip goes
   # back to the Nix one (theme-chooser.patch). In the picker, T is the next
   # theme and Shift+T the previous.
+  #
+  # The rice's desktop widgets too (desktop-widgets.patch): a clock with a
+  # face for each desktop theme, a music player, a system monitor and a dad
+  # joke, each in its own small surface over the wallpaper, in the theme's
+  # look. All off to begin with; DESKTOP WIDGETS in the picker's settings
+  # switches them, and each is dragged into place on the desktop. Which are
+  # on and where they stand is kept in desktopwidgets.json in the state
+  # folder. The lyrics widget (Spotify's, through a Go helper and a login
+  # cookie) and the visualizer (Noctalia has one) stay out.
   prePatch = ''
     for f in ${lib.escapeShellArgs riceFiles}; do
       mkdir -p "$(dirname "$f")"
       cp -rT --no-preserve=mode "${rice}/quickshell/$f" "$f"
     done
+    rm modules/desktopwidgets/LyricsWidget.qml modules/desktopwidgets/WidgetPreview.qml
   '';
 
   patches = [
@@ -180,6 +202,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./pixabay-videos.patch
     ./desktop-themes.patch
     ./theme-chooser.patch
+    ./desktop-widgets.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
