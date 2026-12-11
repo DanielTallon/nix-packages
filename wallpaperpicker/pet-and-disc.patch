@@ -813,7 +813,7 @@ diff -ruN a/services/Pet.qml b/services/Pet.qml
              property double lastFed: 0
 diff -ruN a/services/WorkspaceDiscService.qml b/services/WorkspaceDiscService.qml
 --- a/services/WorkspaceDiscService.qml	2026-12-10 19:17:59.375818590 -0500
-+++ b/services/WorkspaceDiscService.qml	2026-12-10 19:17:59.428907951 -0500
++++ b/services/WorkspaceDiscService.qml	2026-12-10 19:49:24.238026235 -0500
 @@ -26,7 +26,18 @@
  Singleton {
      id: root
@@ -834,7 +834,37 @@ diff -ruN a/services/WorkspaceDiscService.qml b/services/WorkspaceDiscService.qm
  
      // Geometry / behaviour
      readonly property int workSpaceAmount:    settingsData.workSpaceAmount     // fixed chamber count when not expressive
-@@ -114,6 +125,7 @@
+@@ -38,7 +49,19 @@
+     readonly property int chamberSize:        settingsData.chamberSize
+     readonly property int peekOffset:         settingsData.peekOffset          // px the disc peeks out when collapsed
+     readonly property bool expressive:        settingsData.expressive          // size the ring to live workspaces
+-    readonly property string skin:            settingsData.skin                // "default" | "waterwheel" | "gris"
++    // "default" (Cog) | "waterwheel" | "gris": the desktop theme's (themeSkins)
++    // while one is on and skinFollowsTheme, else the one chosen.
++    readonly property string skin:            (settingsData.skinFollowsTheme && DesktopTheme.enabled && root.themeSkins[DesktopTheme.theme]) || settingsData.skin
++    readonly property bool skinFollowsTheme:  settingsData.skinFollowsTheme
++    // Each desktop theme's skin: angular Gris for the screens and neon,
++    // the Waterwheel for the old, the made-by-hand and the still, the Cog
++    // for the machines of brass and glass.
++    readonly property var themeSkins: ({
++        hud: "gris", terminal: "gris", cyberpunk: "gris", artdeco: "gris", wasteland: "gris",
++        zen: "waterwheel", wabisabi: "waterwheel", xianxia: "waterwheel", sekiro: "waterwheel",
++        devaloka: "waterwheel", siege: "waterwheel",
++        cosmos: "default", observatory: "default", newspaper: "default", abyss: "default", gothic: "default"
++    })
+     readonly property string corner:          root.corners.includes(settingsData.corner) ? settingsData.corner : "bottomLeft"
+     readonly property string visibility:      settingsData.visibility === "auto" ? "auto" : "always"
+     readonly property int hideAfter:          Math.max(1, Math.min(120, settingsData.hideAfter))
+@@ -78,7 +101,7 @@
+             return
+         else if (key === "corner")
+             return root.setCorner(value)
+-        else if (["expressive", "revealOnSwitch", "revealOnHover", "openOnSwitch"].includes(key))
++        else if (["expressive", "revealOnSwitch", "revealOnHover", "openOnSwitch", "skinFollowsTheme"].includes(key))
+             v = !!value
+         else if (key !== "skin" && key !== "visibility")
+             return
+@@ -114,6 +137,7 @@
          id: settingsFile
          path: root._configPath
          watchChanges: true
@@ -842,11 +872,12 @@ diff -ruN a/services/WorkspaceDiscService.qml b/services/WorkspaceDiscService.qm
          onFileChanged: {
              if (Date.now() > root._quietUntil)
                  reload()
-@@ -136,6 +148,7 @@
+@@ -136,6 +160,8 @@
              property bool revealOnSwitch: true
              property bool revealOnHover: true
              property bool openOnSwitch: false
 +            property bool shown: false
++            property bool skinFollowsTheme: true
          }
      }
  }
