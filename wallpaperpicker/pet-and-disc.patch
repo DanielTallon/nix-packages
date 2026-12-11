@@ -1,6 +1,6 @@
 diff -ruN a/modules/pet/PetBar.qml b/modules/pet/PetBar.qml
 --- a/modules/pet/PetBar.qml	1969-12-31 19:00:00.000000000 -0500
-+++ b/modules/pet/PetBar.qml	2026-12-10 14:44:08.208352091 -0500
++++ b/modules/pet/PetBar.qml	2026-12-10 19:17:59.425867568 -0500
 @@ -0,0 +1,90 @@
 +pragma ComponentBehavior: Bound
 +import QtQuick
@@ -93,8 +93,8 @@ diff -ruN a/modules/pet/PetBar.qml b/modules/pet/PetBar.qml
 +    }
 +}
 diff -ruN a/modules/pet/PetBubble.qml b/modules/pet/PetBubble.qml
---- a/modules/pet/PetBubble.qml	2026-12-10 14:41:44.488183554 -0500
-+++ b/modules/pet/PetBubble.qml	2026-12-10 14:44:43.543750823 -0500
+--- a/modules/pet/PetBubble.qml	2026-12-10 19:17:59.360869561 -0500
++++ b/modules/pet/PetBubble.qml	2026-12-10 19:17:59.426100060 -0500
 @@ -62,6 +62,8 @@
          PanelWindow {
              id: win
@@ -105,8 +105,8 @@ diff -ruN a/modules/pet/PetBubble.qml b/modules/pet/PetBubble.qml
              readonly property string edge: Services.BarLayout.edge
              readonly property bool vertical: Services.BarLayout.vertical
 diff -ruN a/modules/pet/PetHub.qml b/modules/pet/PetHub.qml
---- a/modules/pet/PetHub.qml	2026-12-10 14:41:44.488183554 -0500
-+++ b/modules/pet/PetHub.qml	2026-12-10 14:44:43.543616367 -0500
+--- a/modules/pet/PetHub.qml	2026-12-10 19:17:59.360869561 -0500
++++ b/modules/pet/PetHub.qml	2026-12-10 19:17:59.426295576 -0500
 @@ -51,6 +51,8 @@
          PanelWindow {
              id: win
@@ -117,8 +117,8 @@ diff -ruN a/modules/pet/PetHub.qml b/modules/pet/PetHub.qml
                  top: true
                  bottom: true
 diff -ruN a/modules/workspacedisc/WorkspaceDisc.qml b/modules/workspacedisc/WorkspaceDisc.qml
---- a/modules/workspacedisc/WorkspaceDisc.qml	2026-12-10 14:41:44.484162613 -0500
-+++ b/modules/workspacedisc/WorkspaceDisc.qml	2026-12-10 14:44:43.542212646 -0500
+--- a/modules/workspacedisc/WorkspaceDisc.qml	2026-12-10 19:17:59.344621001 -0500
++++ b/modules/workspacedisc/WorkspaceDisc.qml	2026-12-10 19:17:59.426704716 -0500
 @@ -305,8 +305,7 @@
                      property var wsMonitor: {
                          if (!Compositor.canPictureWindows)
@@ -160,8 +160,8 @@ diff -ruN a/modules/workspacedisc/WorkspaceDisc.qml b/modules/workspacedisc/Work
              }
          }
 diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedisc/WorkspaceDiscWindow.qml
---- a/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 14:41:44.484162613 -0500
-+++ b/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 15:01:27.754866041 -0500
+--- a/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 19:17:59.344621001 -0500
++++ b/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-10 19:18:09.537609925 -0500
 @@ -30,6 +30,10 @@
  
      readonly property string corner: WorkspaceDiscService.corner
@@ -173,17 +173,7 @@ diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedis
      readonly property real sw: screen ? screen.width : 1920
      readonly property real sh: screen ? screen.height : 1200
      readonly property real boxW: disc.implicitWidth
-@@ -43,14 +47,22 @@
-     }
-     // Where the disc's box sits in a corner, clear of the bar.
-     function boxX(c) {
--        return win.onRight(c) ? win.sw - BarLayout.reserveRight - win.boxW : BarLayout.reserveLeft;
-+        return win.onRight(c) ? win.sw - BarLayout.keepRight - win.boxW : BarLayout.keepLeft;
-     }
-     function boxY(c) {
--        return win.onBottom(c) ? win.sh - BarLayout.reserveBottom - win.boxH : BarLayout.reserveTop;
-+        return win.onBottom(c) ? win.sh - BarLayout.keepBottom - win.boxH : BarLayout.keepTop;
-     }
+@@ -51,6 +55,14 @@
  
      // Pressed: the surface covers the screen.
      property bool held: false
@@ -216,10 +206,10 @@ diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedis
 +        left: win.open || !win.onRight(win.corner)
 +        right: win.open || win.onRight(win.corner)
 +    }
-+    margins.top: win.open ? 0 : BarLayout.keepTop
-+    margins.bottom: win.open ? 0 : BarLayout.keepBottom
-+    margins.left: win.open ? 0 : BarLayout.keepLeft
-+    margins.right: win.open ? 0 : BarLayout.keepRight
++    margins.top: win.open ? 0 : BarLayout.reserveTop
++    margins.bottom: win.open ? 0 : BarLayout.reserveBottom
++    margins.left: win.open ? 0 : BarLayout.reserveLeft
++    margins.right: win.open ? 0 : BarLayout.reserveRight
  
      implicitWidth: disc.implicitWidth
      implicitHeight: disc.implicitHeight
@@ -306,7 +296,7 @@ diff -ruN a/modules/workspacedisc/WorkspaceDiscWindow.qml b/modules/workspacedis
              onLetGo: win.letGo()
 diff -ruN a/scripts/bar-gaps.py b/scripts/bar-gaps.py
 --- a/scripts/bar-gaps.py	1969-12-31 19:00:00.000000000 -0500
-+++ b/scripts/bar-gaps.py	2026-12-10 14:53:10.611918580 -0500
++++ b/scripts/bar-gaps.py	2026-12-10 19:17:59.427304970 -0500
 @@ -0,0 +1,132 @@
 +#!/usr/bin/env python3
 +"""The free stretches of a bar, for the pet to walk (services/HostBar.qml).
@@ -441,8 +431,8 @@ diff -ruN a/scripts/bar-gaps.py b/scripts/bar-gaps.py
 +
 +main()
 diff -ruN a/services/AppRegistry.qml b/services/AppRegistry.qml
---- a/services/AppRegistry.qml	2026-12-10 14:41:44.507236835 -0500
-+++ b/services/AppRegistry.qml	2026-12-10 14:44:43.543334990 -0500
+--- a/services/AppRegistry.qml	2026-12-10 19:17:59.407818449 -0500
++++ b/services/AppRegistry.qml	2026-12-10 19:17:59.427552086 -0500
 @@ -34,7 +34,7 @@
      readonly property var hiddenIds: ["xfce4-about", "avahi-discover", "bssh", "bvnc", "qv4l2", "qvidcap", "lstopo", "uuctl", "codium", "xgps", "xgpsspeed"]
  
@@ -462,30 +452,26 @@ diff -ruN a/services/AppRegistry.qml b/services/AppRegistry.qml
          onAdapterUpdated: usageWrite.restart()
  
 diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
---- a/services/BarLayout.qml	2026-12-10 14:41:44.476528972 -0500
-+++ b/services/BarLayout.qml	2026-12-10 14:44:43.511170039 -0500
-@@ -12,6 +12,18 @@
+--- a/services/BarLayout.qml	2026-12-10 19:17:59.309904907 -0500
++++ b/services/BarLayout.qml	2026-12-10 19:18:09.579619293 -0500
+@@ -12,6 +12,14 @@
      readonly property int reserveLeft: Math.max(0, DesktopTheme.reserveLeft)
      readonly property int reserveRight: Math.max(0, DesktopTheme.reserveRight)
  
-+    // The bar the pet walks along (Noctalia's: services/HostBar), and the
-+    // room on each edge the workspace disc keeps clear of.
++    // The bar the pet walks along (Noctalia's: services/HostBar). The
++    // workspace disc tucks into the very corner beside it, as in the rice.
 +    readonly property string edge: HostBar.position
 +    readonly property bool vertical: !HostBar.horizontal
 +    readonly property bool atBottom: HostBar.position === "bottom"
 +    readonly property bool atLeft: HostBar.position === "left"
 +    readonly property bool shown: true
-+    readonly property int keepTop: Math.max(reserveTop, HostBar.top)
-+    readonly property int keepBottom: Math.max(reserveBottom, HostBar.bottom)
-+    readonly property int keepLeft: Math.max(reserveLeft, HostBar.left)
-+    readonly property int keepRight: Math.max(reserveRight, HostBar.right)
 +
      readonly property int clearTop: reserveTop > 0 ? reserveTop + 2 : 0
      readonly property int clearBottom: reserveBottom > 0 ? reserveBottom + 2 : 0
      readonly property int clearLeft: reserveLeft > 0 ? reserveLeft + 2 : 0
 diff -ruN a/services/Compositor.qml b/services/Compositor.qml
---- a/services/Compositor.qml	2026-12-10 14:41:44.476528972 -0500
-+++ b/services/Compositor.qml	2026-12-10 14:44:43.511027999 -0500
+--- a/services/Compositor.qml	2026-12-10 19:17:59.309904907 -0500
++++ b/services/Compositor.qml	2026-12-10 19:17:59.427884289 -0500
 @@ -19,6 +19,49 @@
      readonly property bool isHyprland: available
      readonly property bool isNiri: (Quickshell.env("NIRI_SOCKET") ?? "") !== ""
@@ -538,20 +524,20 @@ diff -ruN a/services/Compositor.qml b/services/Compositor.qml
      // Monitor name -> active workspace id, from `hyprctl monitors -j`.
 diff -ruN a/services/HostBar.qml b/services/HostBar.qml
 --- a/services/HostBar.qml	1969-12-31 19:00:00.000000000 -0500
-+++ b/services/HostBar.qml	2026-12-10 14:54:35.944710526 -0500
-@@ -0,0 +1,105 @@
++++ b/services/HostBar.qml	2026-12-10 19:18:09.579696103 -0500
+@@ -0,0 +1,99 @@
 +pragma Singleton
 +pragma ComponentBehavior: Bound
 +import QtQuick
 +import Quickshell
 +import Quickshell.Io
 +
-+// The bar the pet walks along and the workspace disc keeps clear of. It
++// The bar the pet walks along. It
 +// belongs to Noctalia, not the picker: its edge and thickness come from
 +// `noctalia msg config-get` (read again every minute), and where its
 +// widgets are, which Noctalia doesn't say, from a picture of it
-+// (scripts/bar-gaps.py). Without Noctalia there's no bar to keep clear of,
-+// and the pet gets a 40 px strip along the top.
++// (scripts/bar-gaps.py). Without Noctalia the pet gets a 40 px strip
++// along the top.
 +Singleton {
 +    id: root
 +
@@ -563,14 +549,8 @@ diff -ruN a/services/HostBar.qml b/services/HostBar.qml
 +    // The pet's strip.
 +    readonly property int size: root.thickness > 0 ? root.thickness : 40
 +
-+    // The bar's room on each edge.
-+    readonly property int top: root.position === "top" ? root.thickness : 0
-+    readonly property int bottom: root.position === "bottom" ? root.thickness : 0
-+    readonly property int left: root.position === "left" ? root.thickness : 0
-+    readonly property int right: root.position === "right" ? root.thickness : 0
-+
-+    // Only asked while the pet or the disc is out (no noise without Noctalia).
-+    readonly property bool wanted: Pet.shown || WorkspaceDiscService.shown
++    // Only asked while the pet is out (no noise without Noctalia).
++    readonly property bool wanted: Pet.shown
 +
 +    function refresh() {
 +        if (!root.wanted)
@@ -646,8 +626,8 @@ diff -ruN a/services/HostBar.qml b/services/HostBar.qml
 +    }
 +}
 diff -ruN a/services/Pet.qml b/services/Pet.qml
---- a/services/Pet.qml	2026-12-10 14:41:44.491236756 -0500
-+++ b/services/Pet.qml	2026-12-10 14:44:43.542843440 -0500
+--- a/services/Pet.qml	2026-12-10 19:17:59.387818536 -0500
++++ b/services/Pet.qml	2026-12-10 19:17:59.428454834 -0500
 @@ -54,6 +54,15 @@
      // run, alert, levelup.
      signal act(string what)
@@ -832,8 +812,8 @@ diff -ruN a/services/Pet.qml b/services/Pet.qml
              property int affection: 0
              property double lastFed: 0
 diff -ruN a/services/WorkspaceDiscService.qml b/services/WorkspaceDiscService.qml
---- a/services/WorkspaceDiscService.qml	2026-12-10 14:41:44.495236775 -0500
-+++ b/services/WorkspaceDiscService.qml	2026-12-10 14:44:43.511232198 -0500
+--- a/services/WorkspaceDiscService.qml	2026-12-10 19:17:59.375818590 -0500
++++ b/services/WorkspaceDiscService.qml	2026-12-10 19:17:59.428907951 -0500
 @@ -26,7 +26,18 @@
  Singleton {
      id: root
@@ -871,8 +851,8 @@ diff -ruN a/services/WorkspaceDiscService.qml b/services/WorkspaceDiscService.qm
      }
  }
 diff -ruN a/shell.qml b/shell.qml
---- a/shell.qml	2026-12-10 14:41:44.476895645 -0500
-+++ b/shell.qml	2026-12-10 14:50:43.615080995 -0500
+--- a/shell.qml	2026-12-10 19:17:59.315818852 -0500
++++ b/shell.qml	2026-12-10 19:17:59.429271662 -0500
 @@ -5,6 +5,8 @@
  import qs.modules.wallpaper
  import qs.modules.desktopwidgets
