@@ -314,6 +314,13 @@ export WALLPAPERPICKER_STATE="''${XDG_CONFIG_HOME:-$HOME/.config}/wallpaperpicke
 old="''${XDG_CONFIG_HOME:-$HOME/.config}/kwepaperpicker"
 [[ -d $old && ! -e $WALLPAPERPICKER_STATE ]] && mv "$old" "$WALLPAPERPICKER_STATE"
 mkdir -p "$WALLPAPERPICKER_STATE/colors"
+# On NVIDIA, Qt decodes video wallpapers through nvidia-vaapi-driver, which
+# can wait forever in vaSyncSurface when a render thread maps a frame: that
+# thread never finishes and the whole picker freezes, usually at login. NVDEC
+# (CUDA) decodes them without it. Other GPUs keep VA-API.
+if [[ -e /proc/driver/nvidia/version ]]; then
+    export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="''${QT_FFMPEG_DECODING_HW_DEVICE_TYPES-cuda}"
+fi
 link="''${XDG_STATE_HOME:-$HOME/.local/state}/wallpaperpicker/shell"
 ready() { qs -p "$link" ipc show 2>/dev/null | grep -q "^target wallpaper"; }
 ensure() {
