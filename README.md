@@ -18,6 +18,7 @@ use and shared here in case they're useful to anyone else:
 - **[`nti`](./nti)** — Nix Temporary Install: try out programs from nixpkgs without a full system rebuild. They're kept in a plain list file you can see and edit by hand, and they are installed to your Nix user profile. When you take them off the list, they are gone from your profile. This works on NixOS and on other distros with Nix. See [nti](#nti) below. This is my own project, covered by the MIT license.
 - **[`nixos-update-notifier`](#nixos-update-notifier)** — a notification when a new NixOS stable release is out, with an **Upgrade** button that moves your flake's inputs from the old release branch to the new one (`nixos-26.05` → `nixos-26.11`, `release-26.05` → `release-26.11`) and runs your test rebuild. Puts everything back if the build fails. Home Manager module: `homeModules.nixos-update-notifier`. Own project, MIT licensed.
 - **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Either can be recolored to any base16 color scheme (Nord, Dracula, Catppuccin…). Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
+- **[`nixos-glitch-wallpaper`](#nixos-glitch-wallpaper)** — cyberpunk glitch wallpapers of the NixOS snowflake in neon on dark blue: stills at any size, a looping video with the boot splash's chasing light and glitch bursts, and a small logo for fastfetch. See [nixos-glitch-wallpaper](#nixos-glitch-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
 
 Each package is exposed on its own — installing or building one never pulls in the others.
@@ -55,6 +56,7 @@ nix run github:DanielTallon/nix-packages#flow-desktop
 nix run github:DanielTallon/nix-packages#photo2scan -- -o form.pdf photo1.jpg photo2.jpg
 nix run github:DanielTallon/nix-packages#nti
 nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- nord
+nix run github:DanielTallon/nix-packages#nixos-glitch-wallpaper -- --size 2560x1440 --video
 ```
 **Run without installing, and without flakes enabled:**
 ```sh
@@ -101,7 +103,8 @@ inputs.nix-packages.url = "github:DanielTallon/nix-packages";
 nixpkgs.overlays = [ inputs.nix-packages.overlays.default ];
 # now available anywhere in your config as pkgs.lgl-papercutter / pkgs.kenku-fm /
 # pkgs.boot-gardener / pkgs.nixed-error /
-# pkgs.wallpaperpicker / pkgs.flow-desktop / pkgs.photo2scan / pkgs.nti
+# pkgs.wallpaperpicker / pkgs.flow-desktop / pkgs.photo2scan / pkgs.nti /
+# pkgs.nixos-glitch-wallpaper
 ```
 
 **As a Home Manager module** (just `wallpaperpicker` for now; see [its section](#home-manager)):
@@ -306,7 +309,8 @@ nix-packages/
 ├── limine-pins.json
 ├── .github/
 │   ├── assets/
-│   │   └── nixos-chase-glitch.gif  # the animation at the top of this README
+│   │   ├── nixos-chase-glitch.gif  # the animation at the top of this README
+│   │   └── nixos-glitch-wallpaper.webp # preview in its section
 │   └── workflows/
 │       ├── cachix.yml              # builds everything, fills the binary cache
 │       ├── nixed-cache.yml         # caches nixed's patched niri for the laptop
@@ -348,6 +352,10 @@ nix-packages/
 │   ├── wallpapers.nix              # .wallpapers, a ready-made set
 │   ├── nixos-chase.script          # Plymouth script: frame loop and prompts
 │   └── LICENSE-MIT                 # for the script's Muddyblack origin
+├── nixos-glitch-wallpaper/
+│   ├── package.nix                 # the command, with its own font
+│   ├── nixos-glitch-wallpaper.py   # draws the stills, video frames and logo
+│   └── wallpapers.nix              # .wallpapers, a ready-made set
 ├── flow-desktop/
 │   ├── flow-desktop.nix
 │   └── update.sh                   # bumps rev, version and hashes to upstream main
@@ -758,6 +766,102 @@ The wallpapers recolour the logo from a colour scheme. Its shape is not altered,
 
 The frame-loop and password-prompt script is adapted from [Muddyblack/NixOS](https://github.com/Muddyblack/NixOS)
 (MIT, Copyright (c) 2026 Muddyblack; see [`plymouth-nixos-chase/LICENSE-MIT`](plymouth-nixos-chase/LICENSE-MIT)).
+
+## nixos-glitch-wallpaper
+
+<p align="center">
+  <img src=".github/assets/nixos-glitch-wallpaper.webp" width="720" alt="The nixos-glitch-wallpaper video: a neon cyan and purple NixOS snowflake on dark blue, a light chasing around its arms, then a burst of torn slices, a red and cyan split and neon blocks, over a scrolling retro grid"/>
+</p>
+
+The NixOS snowflake as a cyberpunk wallpaper: neon cyan and purple on dark blue, with a glow, a red/cyan
+split, glitch tears, scanlines and a retro grid floor. It comes as a still, as a looping video, and as a small
+logo on a transparent background for fastfetch. The two sets of arms differ in brightness as well as hue
+(bright cyan; dark purple with a bright pink edge), so they stay easy to tell apart with red-green color
+blindness.
+
+The video moves like the [`plymouth-nixos-chase-glitch`](#plymouth-nixos-chase) boot splash, so the two
+match: a light runs clockwise around the six arms (one lap every 2 s, with a fading trail), most frames are
+clean, and a glitch burst and a single flicker hit once per loop. The grid floor scrolls toward you. One loop is
+4 s at 30 fps, and it repeats without a visible jump.
+
+Everything is drawn at the size you ask for, so it is sharp at any resolution, ultrawide included:
+
+```sh
+nix run github:DanielTallon/nix-packages#nixos-glitch-wallpaper -- --size 2560x1440           # nixos-glitch-2560x1440.png
+nix run github:DanielTallon/nix-packages#nixos-glitch-wallpaper -- --size 3440x1440 --video   # nixos-glitch-3440x1440.mp4
+nix run github:DanielTallon/nix-packages#nixos-glitch-wallpaper -- --logo                     # nixos-glitch-logo-512.png
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--size WxH` | `1920x1080` | Wallpaper size in pixels (even numbers for `--video`) |
+| `--video` | off | An H.264 MP4 of the animation instead of a still |
+| `--loops` | `3` | How many 4 s loops the video holds |
+| `--crf` | `18` | Video quality; lower is better and bigger |
+| `--logo` | off | The snowflake alone on a transparent background, square |
+| `--logo-size` | `512` | The logo's size in pixels |
+| `--no-text` | off | No "NIXOS" title, tagline or corner text; the snowflake moves to the middle |
+| `--seed` | `2077` | Which glitch you get; the same seed always gives the same picture |
+| `--svg` | off | Write the SVG instead of a PNG (stills and `--logo`) |
+
+The output file name is optional; it goes first, before the options. The video's 120 frames are drawn in
+parallel: a 3440x1440 one took about 15 seconds on a 28-thread desktop, and is about 5 MB.
+
+A ready-made set, at 1080p, 1440p, 3440x1440 and 4K, each as a still, a still without text and a video, plus
+the fastfetch logo:
+
+```sh
+nix build github:DanielTallon/nix-packages#nixos-glitch-wallpaper.wallpapers
+```
+
+`result/share/backgrounds/nixos-glitch/` then holds `nixos-glitch-<width>x<height>.png`, `…-notext.png`,
+`….mp4` and `nixos-glitch-logo-512.png`. Pick your own sizes, or leave the videos out, with
+`.override { settings = { sizes = [ "2560x1080" ]; videos = false; }; }`.
+
+### Video wallpapers
+
+Most wallpaper tools take only pictures. [`wallpaperpicker`](#wallpaperpicker) plays the video on niri,
+Hyprland and other compositors (on Plasma, clear its wallpaper command first; see its section), and
+`mpvpaper` (in nixpkgs) does on wlroots compositors.
+
+### fastfetch
+
+The logo works as a fastfetch logo in terminals that show pictures (kitty, Ghostty, WezTerm, Konsole):
+
+```jsonc
+"logo": {
+    "type": "kitty",
+    "source": "~/.config/fastfetch/nixos-glitch-logo-512.png",
+    "width": 30,
+    "height": 15
+}
+```
+
+For other terminals, fastfetch's own NixOS logo in the same neon colors comes close:
+
+```jsonc
+"logo": {
+    "type": "builtin",
+    "source": "nixos",
+    "color": {
+        "1": "38;2;41;240;255", "2": "38;2;255;106;240",
+        "3": "38;2;41;240;255", "4": "38;2;255;106;240",
+        "5": "38;2;41;240;255", "6": "38;2;255;106;240"
+    }
+}
+```
+
+### Credits
+
+"NixOS Logo" by [Simon Frankau](https://github.com/simon-frankau),
+[Tim Cuthbertson](https://github.com/timbertson),
+and [Daniel Baker](https://github.com/djacu)
+(maintained by the [NixOS Marketing Team](https://nixos.org/community/teams/marketing/)),
+the snowflake's shape taken from [NixOS/nixos-artwork](https://github.com/NixOS/nixos-artwork/tree/master/logo)
+(`logo/nix-snowflake-colours.svg`), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Changes: the snowflake is recolored, given a glow and color split, and torn by glitches; in the video,
+the arms' brightness is animated. Its shape is otherwise not altered. The text is set in
+[JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL-1.1), which the package brings along.
 
 ## License
 
