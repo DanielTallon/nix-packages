@@ -1,21 +1,27 @@
 name: update-flow-desktop
 
-# Weekly bump of flow-desktop to Flow-Desktop's main, as a pull request for
-# review. Flow is pinned by rev in flow-desktop/flow-desktop.nix, not a flake
-# input, so system updates never move it on their own.
+# Weekly bump of flow-desktop to Flow-Desktop's main. Flow is pinned by rev in
+# flow-desktop/flow-desktop.nix, not a flake input, so system updates never
+# move it on their own.
 #
 # Weekly, not daily: upstream lands about 15 commits a day, and each bump
-# rebuilds Flow from source. One PR on the update/flow-desktop branch; an
-# unmerged one is updated in place the next week.
+# rebuilds Flow from source.
 #
-# The PR is opened even when the bump doesn't build, with "[build fails]" in
-# the title and the end of the log in the description: a bump can need
-# packaging fixes (2026-12-07 needed aws-lc and AppIndicator), and a silent
-# failure would leave Flow stuck again.
+# A bump that builds is committed straight to main, as update-jopdf.yml does.
+# Only the build is checked: runtime regressions (the H.264 decoder ranks, the
+# sidecar paths in flow-desktop.nix) show up when testing the next system
+# update, and a bad bump is reverted on main.
 #
-# A passing build is pushed to Cachix, as cachix.yml would after the merge.
-# So after merging, machines download Flow at once instead of waiting for the
-# cachix workflow or compiling it: the merge leaves the package unchanged.
+# A bump that doesn't build is opened as a pull request instead, with
+# "[build fails]" in the title, the end of the log in the description, and the
+# repo owner assigned so it sends a notification: a bump can need packaging
+# fixes (2026-12-07 needed aws-lc and AppIndicator), and a silent failure would
+# leave Flow stuck again. One PR on the update/flow-desktop branch; an unmerged
+# one is updated in place the next week, and closed once a later bump builds.
+#
+# A passing build is pushed to Cachix before the commit, so machines download
+# Flow at once instead of compiling it. (A push made with the workflow's token
+# doesn't start cachix.yml.)
 #
 # One-time setup: Settings → Actions → General → Workflow permissions →
 # "Allow GitHub Actions to create and approve pull requests".
@@ -39,6 +45,10 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history, so the commit can be rebased onto a main that moved
+          # during the build.
+          fetch-depth: 0
 
       - uses: cachix/install-nix-action@v31
         with:
@@ -70,45 +80,65 @@ jobs:
         if: steps.build.outcome == 'success'
         run: nix path-info -r .#flow-desktop | cachix push danieltallon
 
-      - name: Write PR description
-        if: steps.bump.outputs.updated == 'true'
+      - name: Commit and push to main
+        if: steps.build.outcome == 'success'
         env:
           OLD: ${{ steps.bump.outputs.old }}
           NEW: ${{ steps.bump.outputs.new }}
           VERSION: ${{ steps.bump.outputs.version }}
           COMMITS: ${{ steps.bump.outputs.commits }}
-          BUILD: ${{ steps.build.outcome }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flow-desktop/flow-desktop.nix
+          git commit -m "flow-desktop: update to $VERSION" \
+            -m "$COMMITS upstream commits: https://github.com/Flow-Tube/Flow-Desktop/compare/$OLD...$NEW"
+          # The build can take hours; main may have moved meanwhile.
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      # A [build fails] PR from an earlier week is now out of date.
+      - name: Close the earlier build-failure PR
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh pr list --head update/flow-desktop --state open --json number --jq '.[0].number // empty')
+          if [[ -n $pr ]]; then
+            gh pr close "$pr" --delete-branch \
+              --comment "Superseded: a later bump built and was committed to main as $(git rev-parse --short HEAD)."
+          fi
+
+      - name: Write PR description
+        if: steps.build.outcome == 'failure'
+        env:
+          OLD: ${{ steps.bump.outputs.old }}
+          NEW: ${{ steps.bump.outputs.new }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          COMMITS: ${{ steps.bump.outputs.commits }}
         run: |
           {
             echo "Bumps flow-desktop to Flow-Desktop main at \`${NEW:0:8}\` ($VERSION)."
             echo
             echo "$COMMITS upstream commits: https://github.com/Flow-Tube/Flow-Desktop/compare/$OLD...$NEW"
             echo
-            if [[ $BUILD == success ]]; then
-              echo "**Build: passes** on x86_64-linux."
-            else
-              echo "**Build: fails.** The package needs fixing before this can merge. End of the log:"
-              echo
-              echo '```'
-              grep -v 'rerun-if-env-changed' build.log | tail -n 60
-              echo '```'
-            fi
+            echo "**Build: fails.** The package needs fixing before this can merge. End of the log:"
+            echo
+            echo '```'
+            grep -v 'rerun-if-env-changed' build.log | tail -n 60
+            echo '```'
             echo
             echo "Check the local workarounds in flow-desktop.nix still apply (H.264 decoder ranks, sidecar paths)."
           } >pr-body.md
-          if [[ $BUILD == success ]]; then
-            echo "title=flow-desktop: update to $VERSION" >>"$GITHUB_ENV"
-          else
-            echo "title=[build fails] flow-desktop: update to $VERSION" >>"$GITHUB_ENV"
-          fi
 
       - name: Open or update the pull request
-        if: steps.bump.outputs.updated == 'true'
+        if: steps.build.outcome == 'failure'
         uses: peter-evans/create-pull-request@v7
         with:
           branch: update/flow-desktop
           delete-branch: true
           add-paths: flow-desktop/flow-desktop.nix
           commit-message: "flow-desktop: update to ${{ steps.bump.outputs.version }}"
-          title: ${{ env.title }}
+          title: "[build fails] flow-desktop: update to ${{ steps.bump.outputs.version }}"
           body-path: pr-body.md
+          assignees: DanielTallon
