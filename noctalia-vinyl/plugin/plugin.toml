@@ -1,0 +1,27 @@
+id          = "danieltallon/vinyl"
+name        = "Vinyl"
+version     = "0.1.0"
+plugin_api  = 52
+author      = "DanielTallon"
+license     = "MIT"
+icon        = "disc"
+description = "A media player panel: the cover turns like a record, with a ten band equalizer for everything that plays."
+tags        = ["media", "music", "equalizer"]
+dependencies = ["pipewire", "cava"]
+
+# The player. Bind it to the bar's media widget:
+#   [widget.media.actions]
+#   left = "panel-toggle danieltallon/vinyl:player"
+[[panel]]
+id              = "player"
+entry           = "panel.luau"
+width           = 560
+height          = "content"
+max_height      = 620
+placement       = "attached"
+open_near_click = true
+
+# Runs the equalizer filter in the background, so it keeps working with the panel closed.
+[[service]]
+id    = "eq"
+entry = "eq.luau"

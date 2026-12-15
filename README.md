@@ -19,6 +19,7 @@ use and shared here in case they're useful to anyone else:
 - **[`nixos-update-notifier`](#nixos-update-notifier)** — a notification when a new NixOS stable release is out, with an **Upgrade** button that moves your flake's inputs from the old release branch to the new one (`nixos-26.05` → `nixos-26.11`, `release-26.05` → `release-26.11`) and runs your test rebuild. Puts everything back if the build fails. Home Manager module: `homeModules.nixos-update-notifier`. Own project, MIT licensed.
 - **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Either can be recolored to any base16 color scheme (Nord, Dracula, Catppuccin…). Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`nixos-glitch-wallpaper`](#nixos-glitch-wallpaper)** — cyberpunk glitch wallpapers of the NixOS snowflake in neon on dark blue: stills at any size, a looping video with the boot splash's chasing light and glitch bursts, and a small logo for fastfetch. See [nixos-glitch-wallpaper](#nixos-glitch-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
+- **[`noctalia-vinyl`](#noctalia-vinyl)** — a [Noctalia](https://github.com/noctalia-dev/noctalia-shell) plugin: a media player panel where the cover turns like a record, with seek, track controls and a ten band equalizer for everything that plays. The music ripples behind the equalizer's faders. See [noctalia-vinyl](#noctalia-vinyl) below. Own project, MIT licensed.
 - **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
 
 Each package is exposed on its own — installing or building one never pulls in the others.
@@ -356,6 +357,9 @@ nix-packages/
 │   ├── package.nix                 # the command, with its own font
 │   ├── nixos-glitch-wallpaper.py   # draws the stills, video frames and logo
 │   └── wallpapers.nix              # .wallpapers, a ready-made set
+├── noctalia-vinyl/
+│   ├── package.nix                 # fills in pipewire, cava, wpctl, busctl paths
+│   └── plugin/                     # the plugin: plugin.toml, panel.luau, eq.luau, lib/
 ├── flow-desktop/
 │   ├── flow-desktop.nix
 │   └── update.sh                   # bumps rev, version and hashes to upstream main
@@ -862,6 +866,51 @@ the snowflake's shape taken from [NixOS/nixos-artwork](https://github.com/NixOS/
 Changes: the snowflake is recolored, given a glow and color split, and torn by glitches; in the video,
 the arms' brightness is animated. Its shape is otherwise not altered. The text is set in
 [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL-1.1), which the package brings along.
+
+## noctalia-vinyl
+
+A plugin for [Noctalia](https://github.com/noctalia-dev/noctalia-shell) 5.x (plugin API 52+).
+It adds a media player panel for whatever Noctalia's media widget is showing:
+
+- the cover, round, turning like a record while the music plays
+- title, artist, the output device and the player
+- a seek bar (drag to jump), previous, play/pause and next
+- a ten band equalizer (31 Hz to 16 kHz, ±12 dB) with Flat, Bass, Treble, Vocal, Pop,
+  Rock, Jazz and Classic presets; the music ripples along the zero line behind the faders
+
+The equalizer is a PipeWire filter-chain run as a WirePlumber smart filter: it sits in front
+of whatever your default output is, so the default output and the volume keys stay as they
+are. It only runs while a band is off zero, so Flat leaves the sound untouched. It keeps
+working with the panel closed, and remembers its setting across restarts.
+
+Add the package as a `path` plugin source, enable it, and bind the panel to the media
+widget's left click. In Home Manager, add these lines to your Noctalia `layout.toml`:
+
+```nix
+xdg.configFile."noctalia/layout.toml".text = ''  # ...plus your other settings
+  [plugins]
+  enabled = [ "danieltallon/vinyl" ]
+
+  [[plugins.source]]
+  name     = "nix-packages"
+  kind     = "path"
+  location = "${pkgs.noctalia-vinyl}/share/noctalia/plugins"
+  enabled  = true
+
+  [widget.media.actions]
+  left = "panel-toggle danieltallon/vinyl:player"
+'';
+```
+
+Presets from the command line or a keybind:
+
+```sh
+noctalia msg plugin danieltallon/vinyl:eq all preset Bass
+```
+
+The look follows [darciarch's Quickshell dotfiles](https://github.com/darciarch/darciarch-quickshell-dotfiles)
+media panel, and the equalizer presets and filter design come from it too. This is a separate
+implementation in Noctalia's own plugin API (Luau), with no code taken from it.
 
 ## License
 
