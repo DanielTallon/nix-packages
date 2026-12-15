@@ -15,6 +15,10 @@ local angle = 0
 local gains = EQ.flat()
 local seq = 0
 local seekDrag = nil -- 0..1 while the seek slider is held
+-- After a seek, the spot it went to, until the player reports being there.
+-- Without it the bar jumps back to the old position for a moment.
+local seekHold = nil -- { level = 0..1, ms = time left to wait }
+local shownLevel = nil -- the position last handed to the seek slider
 local device = ""
 local art = { url = nil, path = nil }
 local spectrum = table.create(BARS, 0) -- smoothed, 0..1
@@ -197,7 +201,10 @@ local function header(player, playing)
   local length = player and player.lengthMs or 0
   local timed = length > 0
   local level = 0
-  if timed then level = seekDrag or math.min(1, player.positionMs / length) end
+  if timed then level = seekDrag or (seekHold and seekHold.level) or math.min(1, player.positionMs / length) end
+  -- On the slider's own step, so its echo of this value matches exactly
+  level = math.floor(level * 1000 + 0.5) / 1000
+  if not seekDrag then shownLevel = level end
 
   local chips = {}
   if device ~= "" then
@@ -218,9 +225,19 @@ local function header(player, playing)
     ui.row({ gap = 10, align = "center", paddingV = 6 }, chips),
     ui.slider({ key = "seek", min = 0, max = 1, step = 0.001, value = level, controlSize = "sm",
       enabled = timed,
-      onChange = function(v) seekDrag = tonumber(v) end,
+      onChange = function(v)
+        -- The slider also reports the positions this panel gives it as playback
+        -- moves on. Those are not the user seeking: ignore them.
+        local value = tonumber(v)
+        if not value then return end
+        if not seekDrag and shownLevel and math.abs(value - shownLevel) < 0.0015 then return end
+        seekDrag = value
+      end,
       onDragEnd = function()
-        if seekDrag then seekTo(noctalia.mediaPlayer(), seekDrag) end
+        if seekDrag then
+          seekTo(noctalia.mediaPlayer(), seekDrag)
+          seekHold = { level = seekDrag, ms = 2500 }
+        end
         seekDrag = nil
       end }),
     ui.row({ align = "center" }, {
@@ -321,6 +338,8 @@ end
 
 function onOpen()
   isOpen = true
+  seekDrag = nil
+  seekHold = nil
   refreshDevice()
   startCava()
   panel.setNeedsFrameTick(true)
@@ -335,6 +354,12 @@ end
 
 function onFrameTick(deltaMs)
   local player = noctalia.mediaPlayer()
+  if seekHold then
+    seekHold.ms -= deltaMs
+    local there = player and player.lengthMs > 0
+      and math.abs(player.positionMs / player.lengthMs - seekHold.level) < 0.03
+    if there or seekHold.ms <= 0 then seekHold = nil end
+  end
   if player and player.status == "Playing" then
     angle = (angle + deltaMs * 360 / SPIN_MS) % 360
   end

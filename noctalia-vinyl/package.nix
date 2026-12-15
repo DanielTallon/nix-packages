@@ -11,7 +11,7 @@
 # plugin directory, ready to be a Noctalia `path` plugin source.
 stdenvNoCC.mkDerivation {
   pname = "noctalia-vinyl";
-  version = "0.1.0";
+  version = "0.1.1";
 
   src = ./plugin;
 
