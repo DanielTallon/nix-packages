@@ -163,6 +163,20 @@ in
       '';
     };
 
+    wallpaperDir = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "~/Pictures/Wallpaper";
+      description = ''
+        The folder the picker lists wallpapers from, as a starting value.
+        It's written to the picker's settings.json only while no folder has
+        been chosen there: the key is missing or empty, or still the
+        picker's built-in default (`~/Pictures/wallpapers`). A folder picked
+        in the picker's settings is never overwritten. `null` leaves
+        settings.json alone.
+      '';
+    };
+
     matugen = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -316,6 +330,43 @@ in
           reserveRight = cfg.desktopTheme.reserve.right;
         };
       };
+
+      # Starting wallpaper folder. settings.json is the picker's own, edited
+      # from its settings screen, so only an unchosen folder is filled in.
+      # The picker watches the file and picks up the change while running.
+      home.activation.wallpaperpickerFolder = lib.mkIf (cfg.wallpaperDir != null)
+        (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          wpState="${config.xdg.configHome}/wallpaperpicker"
+          wpSettings="$wpState/settings.json"
+          wpDir=${lib.escapeShellArg cfg.wallpaperDir}
+          wpJq=${pkgs.jq}/bin/jq
+          # $1: the settings to start from ("{}" for none).
+          wpWrite() {
+            if [ -n "''${DRY_RUN:-}" ]; then
+              echo "Would set wallpaperDir to $wpDir in $wpSettings"
+              return
+            fi
+            mkdir -p "$wpState"
+            printf '%s' "$1" | "$wpJq" --arg d "$wpDir" '.wallpaperDir = $d' > "$wpSettings.tmp" \
+              && mv "$wpSettings.tmp" "$wpSettings"
+          }
+          if [ ! -e "$wpSettings" ]; then
+            # An old kwepaperpicker folder is moved here by the picker on its
+            # first start, settings and all; leave the folder choice to it.
+            if [ ! -e "${config.xdg.configHome}/kwepaperpicker/settings.json" ]; then
+              wpWrite '{}'
+            fi
+          elif wpCurrent=$("$wpJq" -r '.wallpaperDir // ""' "$wpSettings"); then
+            case "$wpCurrent" in
+              ""|"~/Pictures/wallpapers"|"~/Pictures/wallpapers/")
+                verboseEcho "Setting the wallpaper picker's folder to $wpDir"
+                wpWrite "$(cat "$wpSettings")"
+                ;;
+            esac
+          else
+            warnEcho "$wpSettings isn't valid JSON; not setting the wallpaper folder."
+          fi
+        '');
 
       # Colors matugen wrote while matugen.enable was on would otherwise stay.
       home.activation.wallpaperpickerColors = lib.mkIf (!cfg.matugen.enable)
