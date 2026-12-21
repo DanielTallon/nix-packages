@@ -21,7 +21,7 @@
 # services.displayManager.sddm.extraPackages (for the QML tree), with
 # QML_XHR_ALLOW_FILE_READ=1 and the picker's fonts in the greeter's
 # environment (see passthru.greeterEnvironment).
-{ lib, stdenvNoCC, wallpaperpicker, loginDir ? "/var/lib/wallpaperpicker-login" }:
+{ lib, stdenvNoCC, wallpaperpicker, loginDir ? "/var/lib/wallpaperpicker-login", defaultUser ? "" }:
 
 stdenvNoCC.mkDerivation {
   pname = "wallpaperpicker-sddm";
@@ -77,6 +77,9 @@ stdenvNoCC.mkDerivation {
     theme=$out/share/sddm/themes/wallpaperpicker
     mkdir -p $theme
     cp Main.qml metadata.desktop $theme/
+    # Who signs in when SDDM has no last user yet (a fresh install).
+    substituteInPlace $theme/Main.qml \
+      --replace-fail '@defaultUser@' ${lib.escapeShellArg defaultUser}
 
     runHook postInstall
   '';

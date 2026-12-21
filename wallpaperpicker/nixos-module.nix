@@ -8,6 +8,7 @@ let
   cfg = config.programs.wallpaperpicker.loginScreen;
   theme = self.packages.${pkgs.stdenv.hostPlatform.system}.wallpaperpicker-sddm.override {
     loginDir = cfg.dir;
+    defaultUser = cfg.user;
   };
 in
 {

@@ -20,7 +20,18 @@ Rectangle {
     width: 1920
     height: 1080
 
-    readonly property string user: userModel.lastUser || ""
+    // Who signs in: the last user SDDM signed in. A fresh install has none,
+    // and logging in a nameless user fails whatever the password, so then
+    // the user the NixOS module names, else the first one SDDM lists.
+    readonly property string defaultUser: "@defaultUser@"
+    readonly property string user: userModel.lastUser || defaultUser || firstUser()
+
+    function firstUser() {
+        if (userModel.count < 1)
+            return "";
+        // UserModel's NameRole is Qt.UserRole + 1.
+        return userModel.data(userModel.index(0, 0), Qt.UserRole + 1) ?? "";
+    }
     property int session: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     readonly property bool settingsReady: Services.LockScreen.ready && Services.DesktopTheme.ready
     property bool started: false
