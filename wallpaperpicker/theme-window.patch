@@ -1,7 +1,7 @@
 diff -ruN a/modules/themewindow/ThemeWindow.qml b/modules/themewindow/ThemeWindow.qml
 --- a/modules/themewindow/ThemeWindow.qml	1969-12-31 19:00:00.000000000 -0500
-+++ b/modules/themewindow/ThemeWindow.qml	2026-12-20 21:04:12.263319330 -0500
-@@ -0,0 +1,501 @@
++++ b/modules/themewindow/ThemeWindow.qml	2026-12-20 21:32:00.357078823 -0500
+@@ -0,0 +1,508 @@
 +pragma ComponentBehavior: Bound
 +import QtQuick
 +import Quickshell
@@ -393,14 +393,21 @@ diff -ruN a/modules/themewindow/ThemeWindow.qml b/modules/themewindow/ThemeWindo
 +                    transformOrigin: Item.TopLeft
 +                    visible: root.current.id !== ""
 +
-+                    // Made only while the window is up, so no theme keeps
-+                    // drawing behind a closed one.
-+                    Loader {
-+                        anchors.fill: parent
-+                        active: root.up && root.current.id !== ""
-+                        sourceComponent: ThemeHost {
++                    // A new host for each theme, made with its id: a host whose
++                    // themeId changes reloads before its `theme` follows, so it
++                    // would show the theme highlighted before. Made only while
++                    // the window is up, so no theme keeps drawing behind a
++                    // closed one.
++                    Repeater {
++                        model: root.up && root.current.id !== "" ? [root.current.lockTheme ?? Services.LockScreen.defaultTheme] : []
++
++                        ThemeHost {
++                            required property string modelData
++
++                            width: 1920
++                            height: 1080
 +                            ctx: previewCtx
-+                            themeId: root.current.lockTheme ?? Services.LockScreen.defaultTheme
++                            themeId: modelData
 +                            shot: "file://" + Quickshell.env("HOME") + "/.cache/current_wallpaper"
 +                            still: true
 +                        }
