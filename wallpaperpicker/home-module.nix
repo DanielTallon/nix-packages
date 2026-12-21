@@ -163,6 +163,26 @@ in
       '';
     };
 
+    loginScreen = {
+      enable = lib.mkEnableOption ''
+        the login screen copy for the SDDM theme (wallpaperpicker-sddm,
+        set up on the NixOS side by nixosModules.wallpaperpicker-login).
+        The greeter can't read your home, so the current wallpaper (a still
+        frame for a video), the matugen colors, the desktop and lock theme
+        choices, your avatar and the lock stats are copied to `dir` whenever
+        they change. Nothing secret is copied; the folder is world-readable
+      '';
+
+      dir = lib.mkOption {
+        type = lib.types.str;
+        default = "/var/lib/wallpaperpicker-login";
+        description = ''
+          Where the copy goes. Must match the NixOS module's (its default is
+          the same), which creates it writable by you.
+        '';
+      };
+    };
+
     wallpaperDir = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -329,6 +349,63 @@ in
           reserveLeft = cfg.desktopTheme.reserve.left;
           reserveRight = cfg.desktopTheme.reserve.right;
         };
+      };
+
+      # Login screen copy (loginScreen): run at login, and again whenever a
+      # watched file changes. The path unit watches the names, so files
+      # replaced by a rename (the wallpaper link, Home Manager's links)
+      # count too.
+      systemd.user.services.wallpaperpicker-login-sync = lib.mkIf cfg.loginScreen.enable {
+        Unit.Description = "Copy the wallpaper picker's look for the login screen";
+        Service = {
+          Type = "oneshot";
+          ExecStart = toString (pkgs.writeShellScript "wallpaperpicker-login-sync" ''
+            set -u
+            umask 022
+            dir=${lib.escapeShellArg cfg.loginScreen.dir}
+            if [ ! -w "$dir" ]; then
+              echo "$dir is missing or not writable; is the NixOS module on?" >&2
+              exit 0
+            fi
+            dst="$dir/home"
+            # $1: source, $2: path under the copy's home. A source that's
+            # gone is removed from the copy too.
+            copy() {
+              if [ -e "$1" ]; then
+                mkdir -p "$(dirname "$dst/$2")"
+                cp -L --no-preserve=mode,ownership "$1" "$dst/$2.tmp" \
+                  && mv -f "$dst/$2.tmp" "$dst/$2"
+              else
+                rm -f "$dst/$2"
+              fi
+            }
+            copy "$HOME/.cache/current_wallpaper" .cache/current_wallpaper
+            copy "$HOME/.cache/current_avatar" .cache/current_avatar
+            copy "$HOME/.cache/quickshell/lockstats.json" .cache/quickshell/lockstats.json
+            state="${config.xdg.configHome}/wallpaperpicker"
+            for f in colors/Colors.json desktoptheme.json desktoptheme-nix.json lockscreen.json; do
+              copy "$state/$f" ".config/wallpaperpicker/$f"
+            done
+          '');
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
+
+      systemd.user.paths.wallpaperpicker-login-sync = lib.mkIf cfg.loginScreen.enable {
+        Unit.Description = "Watch the wallpaper picker's look for the login screen";
+        Path.PathChanged =
+          map (f: "${config.home.homeDirectory}/.cache/${f}") [
+            "current_wallpaper"
+            "current_avatar"
+            "quickshell/lockstats.json"
+          ]
+          ++ map (f: "${config.xdg.configHome}/wallpaperpicker/${f}") [
+            "colors/Colors.json"
+            "desktoptheme.json"
+            "desktoptheme-nix.json"
+            "lockscreen.json"
+          ];
+        Install.WantedBy = [ "default.target" ];
       };
 
       # Starting wallpaper folder. settings.json is the picker's own, edited

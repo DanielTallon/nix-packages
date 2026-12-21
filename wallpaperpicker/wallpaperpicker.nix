@@ -389,7 +389,8 @@ ensure() {
   '';
 
   # Read by home-module.nix, so its login re-apply uses the same scheme.
-  passthru = { inherit matugenScheme; };
+  # fontsConf: the same fonts for the SDDM theme (wallpaperpicker-sddm.nix).
+  passthru = { inherit matugenScheme fontsConf; };
 
   meta = {
     description = "Swatch-deck wallpaper picker for Quickshell";

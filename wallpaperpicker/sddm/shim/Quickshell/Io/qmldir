@@ -1,0 +1,9 @@
+module Quickshell.Io
+FileView 1.0 FileView.qml
+FileViewError 1.0 FileViewError.qml
+JsonAdapter 1.0 JsonAdapter.qml
+JsonObject 1.0 JsonObject.qml
+Process 1.0 Process.qml
+StdioCollector 1.0 StdioCollector.qml
+SplitParser 1.0 SplitParser.qml
+IpcHandler 1.0 IpcHandler.qml

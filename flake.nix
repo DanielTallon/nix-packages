@@ -57,6 +57,8 @@
             boot-gardener = pkgs.callPackage ./boot-gardener/boot-gardener.nix { };
             nixed-error = pkgs.callPackage ./nixed-error/nixed-error.nix { };
             inherit wallpaperpicker;
+            # Its themed lock screens as an SDDM login theme.
+            wallpaperpicker-sddm = pkgs.callPackage ./wallpaperpicker/wallpaperpicker-sddm.nix { inherit wallpaperpicker; };
             # The same picker, run through nixGL, for Nix on other distros.
             wallpaperpicker-nixgl = pkgs.writeShellScriptBin "wallpaperpicker" ''
               exec ${nixGLIntel}/bin/nixGLIntel ${nixpkgs.lib.getExe wallpaperpicker} "$@"
@@ -92,6 +94,9 @@
       # Home Manager module: programs.wallpaperpicker (package, autostart,
       # Plasma shortcut, matugen colors). See wallpaperpicker/home-module.nix.
       homeModules.wallpaperpicker = import ./wallpaperpicker/home-module.nix { inherit self; };
+      # NixOS module: programs.wallpaperpicker.loginScreen, the picker's lock
+      # screens as SDDM's login screen. See wallpaperpicker/nixos-module.nix.
+      nixosModules.wallpaperpicker-login = import ./wallpaperpicker/nixos-module.nix { inherit self; };
 
       # Home Manager module: services.nixos-update-notifier, a user timer that
       # notifies when a new NixOS release is out. See nixos-update-notifier/.
@@ -110,6 +115,7 @@
         boot-gardener = final.callPackage ./boot-gardener/boot-gardener.nix { };
         nixed-error = final.callPackage ./nixed-error/nixed-error.nix { };
         wallpaperpicker = final.callPackage ./wallpaperpicker/wallpaperpicker.nix { };
+        wallpaperpicker-sddm = final.callPackage ./wallpaperpicker/wallpaperpicker-sddm.nix { };
         flow-desktop = final.callPackage ./flow-desktop/flow-desktop.nix { };
         photo2scan = final.callPackage ./photo2scan/photo2scan.nix { };
         nti = final.callPackage ./nti/nti.nix { };
