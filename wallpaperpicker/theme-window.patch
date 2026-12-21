@@ -1,0 +1,573 @@
+diff -ruN a/modules/themewindow/ThemeWindow.qml b/modules/themewindow/ThemeWindow.qml
+--- a/modules/themewindow/ThemeWindow.qml	1969-12-31 19:00:00.000000000 -0500
++++ b/modules/themewindow/ThemeWindow.qml	2026-12-20 21:04:12.263319330 -0500
+@@ -0,0 +1,501 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import Quickshell
++import qs.colors
++import qs.components
++import qs.modules.lock
++import qs.services as Services
++
++// The desktop theme chooser (`wallpaperpicker themes`), in its own surface
++// from shell.qml, without going through the picker: the themes down the
++// left, and on the right the highlighted one's lock screen in miniature
++// over the wallpaper, what it is and what it changes.
++//
++// Keys: Up/Down (or J/K) move, Home/End jump, Enter or Space puts the
++// highlighted one on, Esc closes. A click on a row puts that one on.
++// "None" turns the theme off. The choice is the same one the picker's
++// settings and `wallpaperpicker theme` make (DesktopTheme.setTheme): it
++// stands over the Nix one until that changes.
++FocusScope {
++    id: root
++
++    anchors.fill: parent
++
++    // closed, open, closing (fading out; then unmapped by shell.qml).
++    property string phase: "closed"
++    readonly property bool up: phase !== "closed"
++    // The output it opens on (`niri msg focused-output`), "" for any.
++    property string screenName: ""
++
++    // None, then each theme.
++    readonly property var options: [{
++            id: "",
++            name: "None",
++            tagline: "The wallpaper as it is",
++            icon: "block",
++            description: "No theme: the wallpaper with nothing drawn over it, the bar and windows as they are, and Noctalia's own lock screen and power menu.",
++            changes: []
++        }].concat(Services.DesktopTheme.themes)
++    property int highlighted: 0
++    readonly property var current: options[highlighted] ?? options[0]
++
++    function indexOf(id) {
++        const i = options.findIndex(o => o.id === id);
++        return i < 0 ? 0 : i;
++    }
++
++    function open() {
++        highlighted = indexOf(Services.DesktopTheme.theme);
++        phase = "open";
++        root.forceActiveFocus();
++    }
++
++    function close() {
++        if (phase === "open")
++            phase = "closing";
++    }
++
++    function toggle() {
++        if (phase === "open")
++            close();
++        else
++            open();
++    }
++
++    function move(d) {
++        highlighted = Math.max(0, Math.min(options.length - 1, highlighted + d));
++    }
++
++    function choose(i) {
++        highlighted = i;
++        Services.DesktopTheme.setTheme(options[i].id);
++    }
++
++    // Layout scale: 1 on a 1920 × 1200 screen, never below 0.6.
++    readonly property real sc: Math.max(0.6, Math.min(width / 1920, height / 1200))
++    readonly property color ink: Colors.on_surface
++    readonly property color muted: Colors.on_surface_variant
++    readonly property color line: Colors.withAlpha(Colors.on_surface, 0.12)
++
++    Keys.onPressed: event => {
++        switch (event.key) {
++        case Qt.Key_Escape:
++            root.close();
++            break;
++        case Qt.Key_Up:
++        case Qt.Key_K:
++            root.move(-1);
++            break;
++        case Qt.Key_Down:
++        case Qt.Key_J:
++            root.move(1);
++            break;
++        case Qt.Key_Home:
++            root.highlighted = 0;
++            break;
++        case Qt.Key_End:
++            root.highlighted = root.options.length - 1;
++            break;
++        case Qt.Key_Return:
++        case Qt.Key_Enter:
++        case Qt.Key_Space:
++            root.choose(root.highlighted);
++            break;
++        default:
++            return;
++        }
++        event.accepted = true;
++    }
++
++    // ── Backdrop: dims the desktop; a click outside the card closes ─────
++    Rectangle {
++        anchors.fill: parent
++        color: Colors.withAlpha(Colors.scrim, 0.55)
++        opacity: root.phase === "open" ? 1 : 0
++
++        Behavior on opacity {
++            NumberAnimation {
++                duration: 160
++                easing.type: Easing.OutCubic
++            }
++        }
++
++        MouseArea {
++            anchors.fill: parent
++            onClicked: root.close()
++        }
++    }
++
++    // ── The card ───────────────────────────────────────────────────────
++    Rectangle {
++        id: card
++
++        anchors.centerIn: parent
++        width: Math.min(parent.width - 48, 1240 * root.sc)
++        height: Math.min(parent.height - 48, 720 * root.sc)
++        radius: Services.DesktopTheme.panelRadius(18) * root.sc
++        color: Colors.withAlpha(Colors.surface_container, 0.96)
++        border.width: 1
++        border.color: root.line
++        clip: true
++
++        opacity: root.phase === "open" ? 1 : 0
++        scale: root.phase === "open" ? 1 : 0.96
++
++        Behavior on opacity {
++            NumberAnimation {
++                duration: 160
++                easing.type: Easing.OutCubic
++            }
++        }
++        Behavior on scale {
++            NumberAnimation {
++                duration: 160
++                easing.type: Easing.OutCubic
++            }
++        }
++        onOpacityChanged: if (opacity === 0 && root.phase === "closing") root.phase = "closed"
++
++        // Clicks on the card stay on it.
++        MouseArea {
++            anchors.fill: parent
++        }
++
++        // ── Header ─────────────────────────────────────────────────────
++        Item {
++            id: header
++
++            anchors.left: parent.left
++            anchors.right: parent.right
++            anchors.top: parent.top
++            height: 64 * root.sc
++
++            StyledText {
++                anchors.left: parent.left
++                anchors.leftMargin: 28 * root.sc
++                anchors.verticalCenter: parent.verticalCenter
++                text: "DESKTOP THEME"
++                color: root.ink
++                font.pixelSize: 15 * root.sc
++                font.weight: Font.DemiBold
++                font.letterSpacing: 3 * root.sc
++            }
++
++            StyledText {
++                anchors.right: parent.right
++                anchors.rightMargin: 28 * root.sc
++                anchors.verticalCenter: parent.verticalCenter
++                text: "↑ ↓ move   ·   Enter put on   ·   Esc close"
++                color: root.muted
++                font.pixelSize: 12 * root.sc
++            }
++
++            Rectangle {
++                anchors.bottom: parent.bottom
++                width: parent.width
++                height: 1
++                color: root.line
++            }
++        }
++
++        // ── The list ───────────────────────────────────────────────────
++        ListView {
++            id: list
++
++            anchors.left: parent.left
++            anchors.top: header.bottom
++            anchors.bottom: backChip.visible ? backChip.top : parent.bottom
++            anchors.margins: 12 * root.sc
++            width: 360 * root.sc
++            clip: true
++            spacing: 2 * root.sc
++            model: root.options
++            currentIndex: root.highlighted
++            highlightMoveDuration: 120
++            boundsBehavior: Flickable.StopAtBounds
++
++            delegate: Rectangle {
++                id: row
++
++                required property var modelData
++                required property int index
++                readonly property bool on: modelData.id === Services.DesktopTheme.theme
++                readonly property bool lit: index === root.highlighted
++
++                width: ListView.view.width
++                height: 54 * root.sc
++                radius: Services.DesktopTheme.rad(10) * root.sc
++                color: lit ? Colors.withAlpha(root.ink, 0.12) : rowArea.containsMouse ? Colors.withAlpha(root.ink, 0.06) : "transparent"
++
++                // The one that's on: a bar at the left edge (and the check),
++                // so it reads without color.
++                Rectangle {
++                    visible: row.on
++                    anchors.left: parent.left
++                    anchors.verticalCenter: parent.verticalCenter
++                    width: 3 * root.sc
++                    height: parent.height * 0.6
++                    radius: width / 2
++                    color: row.modelData.id ? Services.DesktopTheme.accentOf(row.modelData.id) : root.ink
++                }
++
++                Glyph {
++                    id: rowIcon
++                    anchors.left: parent.left
++                    anchors.leftMargin: 16 * root.sc
++                    anchors.verticalCenter: parent.verticalCenter
++                    text: row.modelData.icon ?? "palette"
++                    filled: row.on
++                    font.pixelSize: 22 * root.sc
++                    color: row.lit || row.on ? root.ink : root.muted
++                }
++
++                Column {
++                    anchors.left: rowIcon.right
++                    anchors.leftMargin: 14 * root.sc
++                    anchors.right: check.left
++                    anchors.rightMargin: 8 * root.sc
++                    anchors.verticalCenter: parent.verticalCenter
++                    spacing: 1 * root.sc
++
++                    StyledText {
++                        width: parent.width
++                        text: row.modelData.name
++                        elide: Text.ElideRight
++                        color: root.ink
++                        font.pixelSize: 15 * root.sc
++                        font.weight: row.on ? Font.Bold : Font.Medium
++                    }
++
++                    StyledText {
++                        width: parent.width
++                        text: row.modelData.tagline ?? ""
++                        elide: Text.ElideRight
++                        color: root.muted
++                        font.pixelSize: 12 * root.sc
++                    }
++                }
++
++                Glyph {
++                    id: check
++                    anchors.right: parent.right
++                    anchors.rightMargin: 14 * root.sc
++                    anchors.verticalCenter: parent.verticalCenter
++                    text: "check_circle"
++                    filled: true
++                    visible: row.on
++                    font.pixelSize: 20 * root.sc
++                    color: root.ink
++                }
++
++                MouseArea {
++                    id: rowArea
++                    anchors.fill: parent
++                    hoverEnabled: true
++                    cursorShape: Qt.PointingHandCursor
++                    onEntered: root.highlighted = row.index
++                    onClicked: root.choose(row.index)
++                }
++            }
++        }
++
++        // Back to the theme set in Nix, when one chosen here stands over it.
++        Rectangle {
++            id: backChip
++
++            anchors.left: list.left
++            anchors.right: list.right
++            anchors.bottom: parent.bottom
++            anchors.bottomMargin: 14 * root.sc
++            visible: Services.DesktopTheme.chosenHere
++            height: 36 * root.sc
++            radius: Services.DesktopTheme.roundControls ? height / 2 : Services.DesktopTheme.rad(10) * root.sc
++            color: backArea.containsMouse ? Colors.withAlpha(root.ink, 0.14) : Colors.withAlpha(root.ink, 0.07)
++            border.width: 1
++            border.color: root.line
++
++            StyledText {
++                anchors.centerIn: parent
++                width: parent.width - 20 * root.sc
++                horizontalAlignment: Text.AlignHCenter
++                elide: Text.ElideRight
++                text: "Back to " + (Services.DesktopTheme.nixTheme ? Services.DesktopTheme.themeFor(Services.DesktopTheme.nixTheme).name : "no theme") + ", as set in Nix"
++                color: root.ink
++                font.pixelSize: 12 * root.sc
++            }
++
++            MouseArea {
++                id: backArea
++                anchors.fill: parent
++                hoverEnabled: true
++                cursorShape: Qt.PointingHandCursor
++                onClicked: {
++                    Services.DesktopTheme.resetToNix();
++                    root.highlighted = root.indexOf(Services.DesktopTheme.theme);
++                }
++            }
++        }
++
++        Rectangle {
++            id: divider
++            anchors.left: list.right
++            anchors.leftMargin: 12 * root.sc
++            anchors.top: header.bottom
++            anchors.bottom: parent.bottom
++            width: 1
++            color: root.line
++        }
++
++        // ── The highlighted theme ──────────────────────────────────────
++        Item {
++            id: detail
++
++            anchors.left: divider.right
++            anchors.right: parent.right
++            anchors.top: header.bottom
++            anchors.bottom: parent.bottom
++            anchors.margins: 24 * root.sc
++
++            // Its lock screen, drawn at full size and shrunk, over the
++            // wallpaper; just the wallpaper for None.
++            Rectangle {
++                id: preview
++
++                anchors.horizontalCenter: parent.horizontalCenter
++                anchors.top: parent.top
++                // 16:9, as wide as fits while leaving room for the text below.
++                width: Math.min(detail.width, detail.height * 0.55 * 16 / 9)
++                height: width * 9 / 16
++                radius: Services.DesktopTheme.rad(12) * root.sc
++                color: "black"
++                clip: true
++                border.width: 1
++                border.color: root.line
++
++                Image {
++                    anchors.fill: parent
++                    visible: root.current.id === ""
++                    source: "file://" + Quickshell.env("HOME") + "/.cache/current_wallpaper"
++                    fillMode: Image.PreserveAspectCrop
++                    sourceSize: Qt.size(preview.width, preview.height)
++                    asynchronous: true
++                    cache: false
++                }
++
++                Item {
++                    width: 1920
++                    height: 1080
++                    scale: preview.width / 1920
++                    transformOrigin: Item.TopLeft
++                    visible: root.current.id !== ""
++
++                    // Made only while the window is up, so no theme keeps
++                    // drawing behind a closed one.
++                    Loader {
++                        anchors.fill: parent
++                        active: root.up && root.current.id !== ""
++                        sourceComponent: ThemeHost {
++                            ctx: previewCtx
++                            themeId: root.current.lockTheme ?? Services.LockScreen.defaultTheme
++                            shot: "file://" + Quickshell.env("HOME") + "/.cache/current_wallpaper"
++                            still: true
++                        }
++                    }
++                }
++
++                // The preview is a picture: clicks put the theme on.
++                MouseArea {
++                    anchors.fill: parent
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: root.choose(root.highlighted)
++                }
++            }
++
++            Row {
++                id: titleRow
++
++                anchors.left: parent.left
++                anchors.top: preview.bottom
++                anchors.topMargin: 18 * root.sc
++                spacing: 12 * root.sc
++
++                Glyph {
++                    anchors.verticalCenter: parent.verticalCenter
++                    text: root.current.icon ?? "palette"
++                    filled: true
++                    font.pixelSize: 26 * root.sc
++                    color: root.ink
++                }
++
++                StyledText {
++                    anchors.verticalCenter: parent.verticalCenter
++                    text: root.current.name
++                    color: root.ink
++                    font.pixelSize: 24 * root.sc
++                    font.weight: Font.DemiBold
++                }
++
++                StyledText {
++                    anchors.verticalCenter: parent.verticalCenter
++                    text: root.current.id === Services.DesktopTheme.theme ? "ON NOW" : ""
++                    color: root.muted
++                    font.pixelSize: 12 * root.sc
++                    font.weight: Font.DemiBold
++                    font.letterSpacing: 2 * root.sc
++                }
++            }
++
++            StyledText {
++                id: description
++
++                anchors.left: parent.left
++                anchors.right: parent.right
++                anchors.top: titleRow.bottom
++                anchors.topMargin: 8 * root.sc
++                text: root.current.description ?? ""
++                wrapMode: Text.WordWrap
++                color: root.muted
++                font.pixelSize: 14 * root.sc
++                lineHeight: 1.15
++            }
++
++            Column {
++                anchors.left: parent.left
++                anchors.right: parent.right
++                anchors.top: description.bottom
++                anchors.topMargin: 12 * root.sc
++                spacing: 6 * root.sc
++
++                Repeater {
++                    model: root.current.id ? Services.DesktopTheme.changesOf(root.current) : []
++
++                    Row {
++                        required property var modelData
++                        spacing: 10 * root.sc
++
++                        Glyph {
++                            anchors.verticalCenter: parent.verticalCenter
++                            text: parent.modelData.icon
++                            font.pixelSize: 16 * root.sc
++                            color: root.muted
++                        }
++
++                        StyledText {
++                            anchors.verticalCenter: parent.verticalCenter
++                            text: parent.modelData.text
++                            color: root.ink
++                            font.pixelSize: 13 * root.sc
++                        }
++                    }
++                }
++            }
++
++        }
++    }
++
++    // The lock themes' shared state, in demo mode: never authenticates.
++    LockContext {
++        id: previewCtx
++        preview: true
++    }
++}
+diff -ruN a/shell.qml b/shell.qml
+--- a/shell.qml	2026-12-20 20:55:48.647322076 -0500
++++ b/shell.qml	2026-12-20 20:57:16.097334215 -0500
+@@ -5,6 +5,7 @@
+ import qs.modules.wallpaper
+ import qs.modules.desktopwidgets
+ import qs.modules.power
++import qs.modules.themewindow
+ import qs.modules.workspacedisc
+ import qs.modules.pet
+ import qs.services as Services
+@@ -93,6 +94,33 @@
+         }
+     }
+ 
++    // The desktop theme chooser (`wallpaperpicker themes`): the themes and a
++    // preview of each, over the screen it was asked for, without the picker.
++    // Mapped only while it's up.
++    PanelWindow {
++        id: themeWindow
++
++        screen: Quickshell.screens.find(s => s.name === themeChooser.screenName) ?? null
++        visible: themeChooser.up
++
++        WlrLayershell.namespace: "wallpaperpicker-themes"
++        WlrLayershell.layer: WlrLayer.Overlay
++        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
++        exclusionMode: ExclusionMode.Ignore
++        color: "transparent"
++
++        anchors {
++            top: true
++            bottom: true
++            left: true
++            right: true
++        }
++
++        ThemeWindow {
++            id: themeChooser
++        }
++    }
++
+     Connections {
+         target: pickerLoader.item
+         // Closed (once its close animation is over): unmap, and unload soon
+@@ -230,6 +258,22 @@
+         }
+     }
+ 
++    IpcHandler {
++        target: "themeWindow"
++
++        // On the output named (`niri msg focused-output`), or wherever the
++        // compositor puts it.
++        function toggle(output: string): void {
++            if (!themeChooser.up)
++                themeChooser.screenName = output;
++            themeChooser.toggle();
++        }
++
++        function close(): void {
++            themeChooser.close();
++        }
++    }
++
+     IpcHandler {
+         target: "powerMenu"
+ 

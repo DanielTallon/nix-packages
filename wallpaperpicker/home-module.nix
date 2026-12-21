@@ -19,7 +19,7 @@ let
   matugenScheme = picker.matugenScheme;
 
   hasPlasmaManager = options ? programs.plasma.hotkeys;
-  usesPlasma = cfg.hotkey != null || cfg.plasmaColors != null;
+  usesPlasma = cfg.hotkey != null || cfg.themesHotkey != null || cfg.plasmaColors != null;
 
   # What's installed and run: the package, through nixGL if asked.
   installed = if cfg.nixGL then config.lib.nixGL.wrap cfg.package else cfg.package;
@@ -163,6 +163,18 @@ in
       '';
     };
 
+    themesHotkey = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "Meta+Alt+T";
+      description = ''
+        A Plasma shortcut that opens and closes the desktop theme chooser
+        (`wallpaperpicker themes`), without the picker. Needs plasma-manager.
+        On other desktops, bind `wallpaperpicker themes` in the desktop's
+        own config.
+      '';
+    };
+
     loginScreen = {
       enable = lib.mkEnableOption ''
         the login screen copy for the SDDM theme (wallpaperpicker-sddm,
@@ -303,7 +315,7 @@ in
       assertions = [
         {
           assertion = usesPlasma -> hasPlasmaManager;
-          message = "programs.wallpaperpicker.hotkey and .plasmaColors need plasma-manager's Home Manager module imported.";
+          message = "programs.wallpaperpicker.hotkey, .themesHotkey and .plasmaColors need plasma-manager's Home Manager module imported.";
         }
         {
           assertion = cfg.plasmaColors == "matugen" -> cfg.matugen.enable;
@@ -462,6 +474,14 @@ in
           name = "Wallpaper picker";
           key = cfg.hotkey;
           command = "${exe} toggle";
+        };
+      })
+
+      (lib.mkIf (cfg.themesHotkey != null) {
+        programs.plasma.hotkeys.commands."wallpaperpicker-themes" = {
+          name = "Desktop theme chooser";
+          key = cfg.themesHotkey;
+          command = "${exe} themes";
         };
       })
 

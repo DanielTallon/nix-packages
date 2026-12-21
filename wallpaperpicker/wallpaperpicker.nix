@@ -239,6 +239,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./power-menu.patch
     # The workspace disc and the bar pet, each off until switched on.
     ./pet-and-disc.patch
+    # The desktop theme chooser in a window of its own (`wallpaperpicker
+    # themes`): the themes down the left, the highlighted one's lock in
+    # miniature over the wallpaper, what it is and what it changes.
+    ./theme-window.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
@@ -355,8 +359,10 @@ ensure() {
 #   wallpaperpicker pet screen [OUTPUT]
 #                             move it to another screen (none: the largest)
 #   wallpaperpicker disc on|off|toggle
-#                             the workspace disc (niri)' \
-      --replace-fail "sed -n '2,16p'" "sed -n '2,30p'" \
+#                             the workspace disc (niri)
+#   wallpaperpicker themes     the desktop theme chooser, without the
+#                             picker (Esc closes)' \
+      --replace-fail "sed -n '2,16p'" "sed -n '2,32p'" \
       --replace-fail 'list) exec' 'list) ensure; exec' \
       --replace-fail 'out=$(qs' 'ensure; out=$(qs' \
       --replace-fail 'wallhaven) exec' 'wallhaven) ensure; exec' \

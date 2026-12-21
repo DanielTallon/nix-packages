@@ -43,7 +43,16 @@ in
     # Readable by the greeter (the sddm user), writable by `user` only.
     systemd.tmpfiles.rules = [ "d ${cfg.dir} 0755 ${cfg.user} - -" ];
 
-    environment.systemPackages = [ theme ]; # SDDM looks for themes in the system profile
+    # SDDM looks for themes in the system profile. Only the theme folder
+    # goes there: the QML tree holds stand-in Quickshell and qs modules,
+    # which on every program's QML path could shadow a real Quickshell
+    # config's. SDDM gets that tree through extraPackages alone.
+    environment.systemPackages = [
+      (pkgs.runCommand "wallpaperpicker-sddm-theme" { } ''
+        mkdir -p $out/share/sddm/themes
+        ln -s ${theme}/share/sddm/themes/wallpaperpicker $out/share/sddm/themes/wallpaperpicker
+      '')
+    ];
     services.displayManager.sddm = {
       theme = "wallpaperpicker";
       extraPackages = [ theme ]; # its QML import tree

@@ -68,6 +68,13 @@
             echo "wallpaperpicker: the themed power menu didn't answer, using Noctalia's" >&2
         fi
         exec noctalia msg panel-toggle session ;;
+    themes)
+        # The desktop theme chooser, on the output in focus (niri; elsewhere
+        # the compositor picks).
+        [[ -z ${2-} ]] || { usage >&2; exit 1; }
+        ensure
+        out=$(niri msg focused-output 2>/dev/null | sed -n "1s/.*(\\(.*\\))\$/\\1/p") || out=""
+        exec qs -p "$link" ipc call themeWindow toggle "$out" ;;
     pet | disc)
         # The rice's bar pet and workspace disc: on, off, toggle (off by
         # default). `wallpaperpicker pet` with nothing after opens its hub;
