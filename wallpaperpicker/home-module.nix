@@ -228,6 +228,7 @@ in
         type = lib.types.nullOr (lib.types.enum [
           "hud" "terminal" "cosmos" "zen" "xianxia" "cyberpunk" "wabisabi" "artdeco"
           "gothic" "newspaper" "wasteland" "observatory" "abyss" "devaloka" "siege" "sekiro"
+          "pixelroom"
         ]);
         default = null;
         example = "cyberpunk";
@@ -263,6 +264,12 @@ in
           - `"siege"` (Siege): a burning town's smoke, fires and embers.
           - `"sekiro"` (Sekiro): the season's sakura, fireflies, leaves or
             snow, and mist.
+          - `"pixelroom"` (Pixel Room): a little pink room in pixel art,
+            after chiezu's chiezus-rice (its sprites, shaders and sounds
+            are chiezu's): the screen's edges dithered into plum with a few
+            sparkles, and a nameplate for your room with a bunny peeking
+            over it. The one theme not colored by the wallpaper: it keeps
+            its own plum and candy pink.
           - `null`: no theme, the picker as it was.
 
           The levels and ranks some themes show come from the rice's lock

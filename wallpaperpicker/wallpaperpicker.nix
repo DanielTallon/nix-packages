@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, libnotify, grim, cava, util-linux, material-symbols, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
+{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, libnotify, grim, cava, util-linux, material-symbols, maple-mono, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
 
 # Upstream is qs-kwepaperpicker, a Quickshell config folder meant to live
 # (writable) in ~/.config/kwepaperpicker. Here it is renamed wallpaperpicker,
@@ -110,13 +110,15 @@ let
   };
 
   # The system's fonts plus Material Symbols (the picker's icons) and the
-  # desktop themes' type, so none of them need be installed system-wide.
+  # desktop themes' type (Maple Mono for Pixel Room), so none of them need
+  # be installed system-wide.
   fontsConf = writeText "wallpaperpicker-fonts.conf" ''
     <?xml version="1.0"?>
     <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
     <fontconfig>
       <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
       <dir>${material-symbols}/share/fonts</dir>
+      <dir>${maple-mono.NF}/share/fonts</dir>
       <dir>${themeFonts}/share/fonts</dir>
       <dir>${nerd-fonts.jetbrains-mono}/share/fonts</dir>
       <dir>${nerd-fonts.iosevka}/share/fonts</dir>
@@ -216,6 +218,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       cp -rT --no-preserve=mode "${rice}/quickshell/$f" "$f"
     done
     rm modules/desktopwidgets/LyricsWidget.qml modules/desktopwidgets/WidgetPreview.qml
+
+    # Pixel Room's own files (pixel-room/), and chiezu's sounds.
+    cp -rT --no-preserve=mode ${./pixel-room/modules} modules
+    mkdir -p sounds/pixelroom
+    cp --no-preserve=mode ${./pixel-room/sounds}/*.wav sounds/pixelroom/
   '';
 
   patches = [
@@ -243,11 +250,24 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # themes`): the themes down the left, the highlighted one's lock in
     # miniature over the wallpaper, what it is and what it changes.
     ./theme-window.patch
+    # A seventeenth desktop theme, Pixel Room, after chiezu's pink pixel
+    # rice (github.com/chiezuru/chiezus-rice): its registry entry, layer,
+    # widget frame, meters and art, clock, Mochi the pixel capybara, and a
+    # calendar widget for every theme. The new files are in pixel-room/.
+    ./pixel-room.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
 
-  dontBuild = true;
+  # Pixel Room's shaders, from their sources in pixel-room/shaders (the
+  # rice's own ship prebuilt).
+  buildPhase = ''
+    runHook preBuild
+    for f in ${./pixel-room/shaders}/*.frag; do
+      ${lib.getExe' qt6.qtshadertools "qsb"} --qt6 -o "shaders/$(basename "$f").qsb" "$f"
+    done
+    runHook postBuild
+  '';
 
   postPatch = ''
     substituteInPlace settings/SettingsConfig.qml \
@@ -374,7 +394,7 @@ ensure() {
     runHook preInstall
 
     mkdir -p $out/share/wallpaperpicker $out/bin
-    cp -r colors components extras modules scripts services settings shaders utils shell.qml Lock.qml LockPreview.qml \
+    cp -r colors components extras modules scripts services settings shaders sounds utils shell.qml Lock.qml LockPreview.qml \
       $out/share/wallpaperpicker/
     install -Dm755 bin/kwepaperpicker $out/bin/wallpaperpicker
     substituteInPlace $out/bin/wallpaperpicker --subst-var out
