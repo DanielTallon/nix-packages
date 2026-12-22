@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, libnotify, grim, cava, util-linux, material-symbols, maple-mono, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
+{ lib, stdenvNoCC, fetchFromGitLab, fetchFromGitHub, makeWrapper, writeText, quickshell, qt6, matugen, ffmpeg, curl, python3, coreutils, glib, libnotify, grim, cava, util-linux, pipewire, material-symbols, maple-mono, google-fonts, nerd-fonts, noto-fonts, noto-fonts-cjk-serif, adwaita-fonts, ...}:
 
 # Upstream is qs-kwepaperpicker, a Quickshell config folder meant to live
 # (writable) in ~/.config/kwepaperpicker. Here it is renamed wallpaperpicker,
@@ -413,7 +413,7 @@ ensure() {
   postFixup = ''
     wrapProgram $out/bin/wallpaperpicker \
       --set FONTCONFIG_FILE ${fontsConf} \
-      --prefix PATH : ${lib.makeBinPath [ quickshell matugen ffmpeg curl python3 coreutils glib libnotify grim cava util-linux ]} \
+      --prefix PATH : ${lib.makeBinPath [ quickshell matugen ffmpeg curl python3 coreutils glib libnotify grim cava util-linux pipewire ]} \
       --prefix QML_IMPORT_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtQmlPrefix} \
       --prefix QT_PLUGIN_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtPluginPrefix} \
       --prefix QT_PLUGIN_PATH : ${qt6.qtimageformats}/${qt6.qtbase.qtPluginPrefix}
