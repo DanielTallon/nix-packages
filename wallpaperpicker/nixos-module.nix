@@ -9,6 +9,7 @@ let
   theme = self.packages.${pkgs.stdenv.hostPlatform.system}.wallpaperpicker-sddm.override {
     loginDir = cfg.dir;
     defaultUser = cfg.user;
+    output = if cfg.output == null then "" else cfg.output;
   };
 in
 {
@@ -25,6 +26,19 @@ in
       description = ''
         Whose desktop the login screen follows: the one user who may write
         the login folder, from Home Manager's loginScreen sync.
+      '';
+    };
+
+    output = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "DP-1";
+      description = ''
+        The monitor (connector name, as `niri msg outputs` or
+        `kscreen-doctor -o` give it) whose login screen takes the keyboard.
+        Each monitor shows the login screen, but only that one gets what
+        you type. Null: the biggest one, in pixels. A click on another
+        monitor still moves the keyboard there.
       '';
     };
 

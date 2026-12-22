@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import qs.modules.lock
 import qs.colors
@@ -32,6 +33,45 @@ Rectangle {
         // UserModel's NameRole is Qt.UserRole + 1.
         return userModel.data(userModel.index(0, 0), Qt.UserRole + 1) ?? "";
     }
+    // SDDM runs this file once per monitor, each with its own passcode, and
+    // gives the keyboard to the window on Qt's primary screen: under KWin
+    // that's just the first output, often not the monitor you look at. So
+    // one monitor claims the keyboard once the theme is up: the output the
+    // NixOS module names, else the biggest (in pixels). A click on another
+    // monitor still moves it there.
+    readonly property string wantedOutput: "@output@"
+    readonly property string mainOutput: {
+        const screens = Qt.application.screens;
+        if (wantedOutput !== "" && screens.some(s => s.name === wantedOutput))
+            return wantedOutput;
+        let best = "", area = -1;
+        for (const s of screens) {
+            const a = s.width * s.height * s.devicePixelRatio * s.devicePixelRatio;
+            if (a > area) {
+                area = a;
+                best = s.name;
+            }
+        }
+        return best;
+    }
+    readonly property bool mainScreen: mainOutput === "" || Screen.name === mainOutput
+
+    // Twice: SDDM activates its own pick as the windows come up, so a
+    // second claim makes sure ours is the one that stays.
+    Timer {
+        id: claim
+        property int left: 2
+        interval: 500
+        repeat: true
+        running: root.started && root.mainScreen
+        onTriggered: {
+            if (root.Window.window)
+                root.Window.window.requestActivate();
+            if (--left <= 0)
+                stop();
+        }
+    }
+
     property int session: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     readonly property bool settingsReady: Services.LockScreen.ready && Services.DesktopTheme.ready
     property bool started: false
