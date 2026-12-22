@@ -51,7 +51,7 @@ Item {
         anchors.rightMargin: 44 + Services.BarLayout.reserveRight
         anchors.bottomMargin: 40 + Services.BarLayout.reserveBottom
         width: plate.width + flower.width + 10
-        height: plate.height + bunny.height * 0.62
+        height: plate.height + bunny.height * 0.7
         opacity: LockTheme.seg(root.boot, 0.45, 0.8)
         transform: Translate {
             y: (1 - LockTheme.seg(root.boot, 0.45, 1)) * 18
@@ -97,9 +97,8 @@ Item {
         }
 
         // The bunny peeking over the plate's top edge.
-        PixSprite {
+        PixBunny {
             id: bunny
-            name: "bunny"
             cell: root.cell
             x: plate.x + plate.width - width - 24
             y: 0

@@ -481,6 +481,18 @@ index 819704d..1589662 100644
      })
  
      function word(key, themeId) {
+diff --git a/modules/lock/ThemeHost.qml b/modules/lock/ThemeHost.qml
+index eea1b61..1c19417 100644
+--- a/modules/lock/ThemeHost.qml
++++ b/modules/lock/ThemeHost.qml
+@@ -17,6 +17,7 @@ import qs.modules.lock.themes.devaloka as DevalokaTheme
+ import qs.modules.lock.themes.gothic as GothicTheme
+ import qs.modules.lock.themes.newspaper as NewspaperTheme
+ import qs.modules.lock.themes.observatory as ObservatoryTheme
++import qs.modules.lock.themes.pixelroom as PixelRoomTheme
+ import qs.modules.lock.themes.sekiro as SekiroTheme
+ import qs.modules.lock.themes.siege as SiegeTheme
+ import qs.modules.lock.themes.terminal as TerminalTheme
 diff --git a/modules/pet/PetFigure.qml b/modules/pet/PetFigure.qml
 index 5d9ae8e..f156c76 100644
 --- a/modules/pet/PetFigure.qml
@@ -573,11 +585,79 @@ index 5d9ae8e..f156c76 100644
          ctx.save();
          ctx.translate((width - 64 * s) / 2, height - 56 * s);
          ctx.scale(s, s);
+diff --git a/modules/power/PowerMenu.qml b/modules/power/PowerMenu.qml
+index fc78a5b..90cdd73 100644
+--- a/modules/power/PowerMenu.qml
++++ b/modules/power/PowerMenu.qml
+@@ -13,7 +13,8 @@ import qs.modules.lock
+ // The power menu (SUPER+P, `qs ipc call powerMenu toggle`): lock, sleep,
+ // log out, restart and shut down, as a scene in the desktop theme's own
+ // idiom: talismans in the cave abode, an elevator's call panel, a ship's
+-// engine telegraph, candles in the nave… (one <Name>Power.qml per theme,
++// engine telegraph, candles in the nave, an RPG's dialog box in the pixel
++// room… (one <Name>Power.qml per theme,
+ // PlainPower without one; each is a PowerScene).
+ //
+ // Opening grabs the screen first (ScreenCapture), so the scene's first
+@@ -465,10 +466,18 @@ Item {
+             devaloka: devalokaScene,
+             siege: siegeScene,
+             sekiro: sekiroScene,
+-            xianxia: xianxiaScene
++            xianxia: xianxiaScene,
++            pixelroom: pixelRoomScene
+         })[root.themeId] ?? plainScene
+     }
+ 
++    Component {
++        id: pixelRoomScene
++        PixelRoomPower {
++            menu: root
++        }
++    }
++
+     Component {
+         id: sekiroScene
+         SekiroPower {
+diff --git a/modules/wallpaper/PickerSettings.qml b/modules/wallpaper/PickerSettings.qml
+index f1c042e..0ba83d8 100644
+--- a/modules/wallpaper/PickerSettings.qml
++++ b/modules/wallpaper/PickerSettings.qml
+@@ -59,6 +59,7 @@ Rectangle {
+         { key: "tide", label: "Tide", note: "The new picture rises under a rippling waterline, bubbles and all." },
+         { key: "lotus", label: "Lotus", note: "A lotus opens from the middle, its petals edged in gold." },
+         { key: "fire", label: "Fire", note: "The old picture burns away from the bottom up, embers and sparks." },
++        { key: "pixels", label: "Pixels", note: "The old picture breaks into pixel blocks from the bottom left, each flashing pink as it goes." },
+         { key: "random", label: "Random", note: "A different one every time." }
+     ]
+     readonly property int transitionIndex: Math.max(0, transitionOptions.findIndex(t => t.key === SettingsConfig.wallpaperTransition))
+diff --git a/modules/wallpaper/WallpaperLayer.qml b/modules/wallpaper/WallpaperLayer.qml
+index a4a2793..1e1db42 100644
+--- a/modules/wallpaper/WallpaperLayer.qml
++++ b/modules/wallpaper/WallpaperLayer.qml
+@@ -32,7 +32,7 @@ Scope {
+ 
+             // Transition per desktop theme (see the shader), or with none
+             // the one chosen in the picker's settings.
+-            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, devaloka: 14, siege: 15 })
++            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, devaloka: 14, siege: 15, pixelroom: 16 })
+             readonly property int mode: Services.DesktopTheme.enabled ? (modes[Services.DesktopTheme.theme] ?? 0) : Services.WallpaperEngine.transitionMode
+ 
+             property Wall front: imgA
+@@ -101,7 +101,7 @@ Scope {
+                     lifted = true;
+                     Services.WallpaperEngine.covered();
+                 }
+-                anim.duration = ({ 1: 1300, 4: 1500, 6: 950, 7: 1400, 8: 1400, 9: 1500, 10: 1600, 11: 1500, 12: 1500, 13: 1600, 14: 1500, 15: 1600 })[mode] ?? 1100;
++                anim.duration = ({ 1: 1300, 4: 1500, 6: 950, 7: 1400, 8: 1400, 9: 1500, 10: 1600, 11: 1500, 12: 1500, 13: 1600, 14: 1500, 15: 1600, 16: 1300 })[mode] ?? 1100;
+                 anim.start();
+             }
+ 
 diff --git a/services/DesktopTheme.qml b/services/DesktopTheme.qml
-index d2f7e9f..f67874c 100644
+index d2f7e9f..c5a36c7 100644
 --- a/services/DesktopTheme.qml
 +++ b/services/DesktopTheme.qml
-@@ -383,6 +383,25 @@ Singleton {
+@@ -383,6 +383,26 @@ Singleton {
                  { icon: "local_florist", text: "The shinobi's HUD and the falling season over the wallpaper" },
                  { icon: "schedule", text: "Posture clock: the gauge fills as the hour runs out" }
              ]
@@ -591,19 +671,20 @@ index d2f7e9f..f67874c 100644
 +            icon: "cruelty_free",
 +            lockTheme: "pixelroom",
 +            tone: "candy",
-+            description: "A cozy little room in pink pixel art, after chiezu's pixel-room rice: plum and candy pink whatever the wallpaper, the screen's edges dithered into the room's dusk with a few sparkles, a nameplate for your room with a bunny peeking over it, pixel-cornered tags in Maple Mono on the bar, widgets in pixel frames with chunky meters, a desk clock with the bunny on top, and Mochi the capybara in the bar.",
++            description: "A cozy little room in pink pixel art, after chiezu's pixel-room rice: plum and candy pink whatever the wallpaper, the screen's edges dithered into the room's dusk with a few sparkles, a nameplate for your room with a bunny peeking over it, widgets in pixel frames with chunky meters, a desk clock with the bunny on top, Mochi the capybara in the bar, a title-screen lock the desktop melts away into, and an RPG dialog for the power menu.",
 +            hypr: { rounding: 4, range: 16, power: 2, sharp: true, offset: [4, 4], shadow: "36202acc", inactive: "36202a88", border: { active: ["accent", "accent2"], angle: 90, inactive: "surface_container_high", inactiveAlpha: "cc" } },
 +            bar: { shape: "pixel", font: "Maple Mono NF", weight: Font.Bold, sizeDelta: -1, letterSpacing: 0.2, border: 1, borderRole: "accent", borderAlpha: 0.75 },
 +            changes: [
 +                { icon: "crop_square", text: "Near-square windows with a hard plum drop shadow, edged in candy pink" },
-+                { icon: "grid_on", text: "Pixel-cornered tags in Maple Mono on the bar" },
 +                { icon: "cruelty_free", text: "Dithered plum edges, sparkles and a nameplate with a bunny over the wallpaper" },
-+                { icon: "schedule", text: "Desk clock with the bunny on top; Mochi the capybara in the bar" }
++                { icon: "grid_on", text: "Widgets in pixel frames in Maple Mono, a desk clock with the bunny on top" },
++                { icon: "pets", text: "Mochi the capybara in pixel art walks the bar; hearts on the workspace disc" },
++                { icon: "lock", text: "A title-screen lock and an RPG power menu; the desktop melts away in pixel columns" }
 +            ]
          }
      ]
  
-@@ -433,8 +452,9 @@ Singleton {
+@@ -433,8 +453,9 @@ Singleton {
  
      // Shapes drawn square (their corners, if any, are cut by masks and
      // frames: HudMask, NeonMask, DecoMask, CuspMask, CrenelMask,
@@ -615,7 +696,7 @@ index d2f7e9f..f67874c 100644
  
      // Corner radius for a bar shape, given the plain design's radius.
      function radius(lk, normal, h) {
-@@ -447,6 +467,7 @@ Singleton {
+@@ -447,6 +468,7 @@ Singleton {
          case "print":
          case "crenel":
          case "posture":
@@ -623,7 +704,7 @@ index d2f7e9f..f67874c 100644
              return 0;
          case "plate":
              return Math.min(normal, 2);
-@@ -542,6 +563,8 @@ Singleton {
+@@ -542,6 +564,8 @@ Singleton {
      //          azure, purpure or murrey; gules when there is none; see
      //          Heraldry), and argent beside it as burnished steel: a colour
      //          and a metal, as the rule of tincture wants.
@@ -632,7 +713,7 @@ index d2f7e9f..f67874c 100644
      //   shinobi: the crimson of a deathblow (a breath of the wallpaper in
      //          it), with the wallpaper's colour beside it as the season on
      //          the land: maple, sakura, pine, moonlit indigo; never red, and
-@@ -579,6 +602,8 @@ Singleton {
+@@ -579,6 +603,8 @@ Singleton {
              const t = Heraldry.tincture;
              return Qt.hsla(t.h, t.sat, _dark ? 0.6 : 0.4, 1);
          }
@@ -641,7 +722,7 @@ index d2f7e9f..f67874c 100644
          case "shinobi":
              return Qt.tint(Qt.hsla(0.994, 0.74, _dark ? 0.54 : 0.4, 1), Colors.withAlpha(Colors.primary, 0.06));
          default:
-@@ -632,6 +657,8 @@ Singleton {
+@@ -632,6 +658,8 @@ Singleton {
          }
          case "heraldic":
              return Qt.tint(Qt.hsla(0.6, 0.09, _dark ? 0.8 : 0.34, 1), Colors.withAlpha(Colors.primary, 0.06));
@@ -672,6 +753,26 @@ index d1755f0..b78a881 100644
      ]
  
      readonly property var defaults: ({})
+diff --git a/services/LockScreen.qml b/services/LockScreen.qml
+index 3331601..800ec46 100644
+--- a/services/LockScreen.qml
++++ b/services/LockScreen.qml
+@@ -161,6 +161,15 @@ Singleton {
+             source: Qt.resolvedUrl("../modules/lock/themes/sekiro/SekiroSurface.qml"),
+             introMs: 1500, outroMs: 1250, rewardBaseMs: 1600, rewardLevelUpMs: 850, rewardAchievementMs: 400,
+             ambient: true
++        },
++        {
++            id: "pixelroom",
++            name: "Title Screen",
++            tagline: "Pixel Room · press any key",
++            description: "The desktop melts away in pixel columns and your room comes up like a game's title screen, the bunny hopping in the middle. Each keystroke drops a heart in the dialog box; the hearts in the corner are the tries you have left, and the right password falls the desktop back into place.",
++            source: Qt.resolvedUrl("../modules/lock/themes/pixelroom/PixelRoomSurface.qml"),
++            introMs: 1250, outroMs: 1000, rewardBaseMs: 1200, rewardLevelUpMs: 700, rewardAchievementMs: 400,
++            ambient: false
+         }
+     ]
+ 
 diff --git a/services/Pet.qml b/services/Pet.qml
 index d5c48b1..07307fe 100644
 --- a/services/Pet.qml
@@ -685,3 +786,84 @@ index d5c48b1..07307fe 100644
      })
  
      function fill(text, vars) {
+diff --git a/services/WallpaperEngine.qml b/services/WallpaperEngine.qml
+index 0ba9cbb..3c1cdda 100644
+--- a/services/WallpaperEngine.qml
++++ b/services/WallpaperEngine.qml
+@@ -66,7 +66,7 @@ Singleton {
+     // The transitions WallpaperLayer can play (shaders/wallpaper_transition.frag,
+     // in its order), the one set in the picker's settings, and with "random"
+     // the one picked for this change: every screen plays the same one.
+-    readonly property var transitions: ["grow", "tiles", "scan", "warp", "fade", "ink", "glitch", "fusuma", "fan", "glass", "press", "dust", "rule", "tide", "lotus", "fire"]
++    readonly property var transitions: ["grow", "tiles", "scan", "warp", "fade", "ink", "glitch", "fusuma", "fan", "glass", "press", "dust", "rule", "tide", "lotus", "fire", "pixels"]
+     property int pickedTransition: 0
+     readonly property int transitionMode: SettingsConfig.wallpaperTransition === "random" ? pickedTransition
+         : Math.max(0, transitions.indexOf(SettingsConfig.wallpaperTransition))
+diff --git a/services/WorkspaceDiscService.qml b/services/WorkspaceDiscService.qml
+index 3017571..8e98c93 100644
+--- a/services/WorkspaceDiscService.qml
++++ b/services/WorkspaceDiscService.qml
+@@ -49,18 +49,19 @@ Singleton {
+     readonly property int chamberSize:        settingsData.chamberSize
+     readonly property int peekOffset:         settingsData.peekOffset          // px the disc peeks out when collapsed
+     readonly property bool expressive:        settingsData.expressive          // size the ring to live workspaces
+-    // "default" (Cog) | "waterwheel" | "gris": the desktop theme's (themeSkins)
++    // "default" (Cog) | "waterwheel" | "gris" | "pixel": the desktop theme's (themeSkins)
+     // while one is on and skinFollowsTheme, else the one chosen.
+     readonly property string skin:            (settingsData.skinFollowsTheme && DesktopTheme.enabled && root.themeSkins[DesktopTheme.theme]) || settingsData.skin
+     readonly property bool skinFollowsTheme:  settingsData.skinFollowsTheme
+     // Each desktop theme's skin: angular Gris for the screens and neon,
+     // the Waterwheel for the old, the made-by-hand and the still, the Cog
+-    // for the machines of brass and glass.
++    // for the machines of brass and glass, and Pixel Room's own pixel one.
+     readonly property var themeSkins: ({
+         hud: "gris", terminal: "gris", cyberpunk: "gris", artdeco: "gris", wasteland: "gris",
+         zen: "waterwheel", wabisabi: "waterwheel", xianxia: "waterwheel", sekiro: "waterwheel",
+         devaloka: "waterwheel", siege: "waterwheel",
+-        cosmos: "default", observatory: "default", newspaper: "default", abyss: "default", gothic: "default"
++        cosmos: "default", observatory: "default", newspaper: "default", abyss: "default", gothic: "default",
++        pixelroom: "pixel"
+     })
+     readonly property string corner:          root.corners.includes(settingsData.corner) ? settingsData.corner : "bottomLeft"
+     readonly property string visibility:      settingsData.visibility === "auto" ? "auto" : "always"
+@@ -71,7 +72,8 @@ Singleton {
+     readonly property var skins: [
+         { id: "default", name: "Cog" },
+         { id: "waterwheel", name: "Waterwheel" },
+-        { id: "gris", name: "Gris" }
++        { id: "gris", name: "Gris" },
++        { id: "pixel", name: "Pixel" }
+     ]
+ 
+     readonly property var corners: ["topLeft", "topRight", "bottomLeft", "bottomRight"]
+diff --git a/shaders/wallpaper_transition.frag b/shaders/wallpaper_transition.frag
+index 97d67fd..e8da5fb 100644
+--- a/shaders/wallpaper_transition.frag
++++ b/shaders/wallpaper_transition.frag
+@@ -32,6 +32,10 @@
+ //  15 fire   - the old picture burns away from the bottom up: a ragged
+ //              front of glowing embers eats into it, scorching it brown
+ //              ahead of the flames, sparks going up (Siege)
++//  16 pixels - the old picture breaks into pixel blocks from the bottom
++//              left to the top right, each flashing the accent as it goes
++//              (Pixel Room; after chiezu's dissolve in chiezus-rice,
++//              github.com/chiezuru/chiezus-rice, quickshell/wall/dissolve.frag)
+ // Only drawn while a transition runs; the wallpaper is a plain Image otherwise.
+ 
+ layout(location = 0) in vec2 qt_TexCoord0;
+@@ -310,6 +314,15 @@ void main() {
+         vec2 g = vec2(uv.x * ubuf.aspect, uv.y) * 42.0 + vec2(0.0, p * 18.0);
+         float spark = step(0.93, hash(floor(g))) * smoothstep(0.24, 0.08, length(fract(g) - 0.5));
+         edge += vec3(1.0, 0.6, 0.2) * spark * smoothstep(0.16, 0.02, dd) * step(0.0, dd) * running;
++    } else if (mode == 16) {
++        // Blocks about 1/54 of the height, each going when its place on
++        // the bottom-left to top-right diagonal (and a little chance) says.
++        vec2 n = ceil(vec2(54.0 * ubuf.aspect, 54.0));
++        vec2 cell = floor(uv * n);
++        float v = (cell.x / n.x + 1.0 - cell.y / n.y) * 0.32 + hash(cell) * 0.34;
++        float t = p * 1.06;
++        m = step(v, t - 0.03);
++        edge = (ubuf.edgeColor.rgb - mix(a.rgb, b.rgb, m)) * step(t - 0.03, v) * step(v, t) * step(p, 0.999);
+     } else {
+         float r = p * maxR * 1.05;
+         m = smoothstep(r, r - 0.04, length(c));

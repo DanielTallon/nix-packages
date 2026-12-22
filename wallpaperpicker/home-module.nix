@@ -268,8 +268,9 @@ in
             after chiezu's chiezus-rice (its sprites, shaders and sounds
             are chiezu's): the screen's edges dithered into plum with a few
             sparkles, and a nameplate for your room with a bunny peeking
-            over it. The one theme not colored by the wallpaper: it keeps
-            its own plum and candy pink.
+            over it; a title-screen lock and an RPG dialog power menu, the
+            desktop melting away in pixel columns. The one theme not
+            colored by the wallpaper: it keeps its own plum and candy pink.
           - `null`: no theme, the picker as it was.
 
           The levels and ranks some themes show come from the rice's lock

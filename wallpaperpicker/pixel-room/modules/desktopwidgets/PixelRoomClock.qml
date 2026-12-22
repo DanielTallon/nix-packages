@@ -18,7 +18,7 @@ Item {
     Item {
         id: body
         width: frame.width
-        height: frame.height + bunny.height - 12
+        height: frame.height + bunny.height - 16
 
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -30,9 +30,8 @@ Item {
             shadowVerticalOffset: 4
         }
 
-        PixSprite {
+        PixBunny {
             id: bunny
-            name: "bunny"
             cell: 4
             x: frame.width - width - 26
             y: 0
@@ -40,7 +39,7 @@ Item {
 
         PxFrame {
             id: frame
-            y: bunny.height - 12
+            y: bunny.height - 16
             width: col.implicitWidth + 56
             height: col.implicitHeight + 40
             radius: 14

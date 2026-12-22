@@ -252,20 +252,25 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ./theme-window.patch
     # A seventeenth desktop theme, Pixel Room, after chiezu's pink pixel
     # rice (github.com/chiezuru/chiezus-rice): its registry entry, layer,
-    # widget frame, meters and art, clock, Mochi the pixel capybara, and a
-    # calendar widget for every theme. The new files are in pixel-room/.
+    # widget frame, meters and art, clock, Mochi the pixel capybara, its
+    # "Title Screen" lock, an RPG dialog for its power menu, a Pixel disc
+    # skin and a "pixels" wallpaper transition, and a calendar widget for
+    # every theme. The new files are in pixel-room/.
     ./pixel-room.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
 
   # Pixel Room's shaders, from their sources in pixel-room/shaders (the
-  # rice's own ship prebuilt).
+  # rice's own ship prebuilt), and the wallpaper transitions again, which
+  # pixel-room.patch gives a Pixel Room one.
   buildPhase = ''
     runHook preBuild
+    qsb=${lib.getExe' qt6.qtshadertools "qsb"}
     for f in ${./pixel-room/shaders}/*.frag; do
-      ${lib.getExe' qt6.qtshadertools "qsb"} --qt6 -o "shaders/$(basename "$f").qsb" "$f"
+      $qsb --qt6 -o "shaders/$(basename "$f").qsb" "$f"
     done
+    $qsb --qt6 -o shaders/wallpaper_transition.frag.qsb shaders/wallpaper_transition.frag
     runHook postBuild
   '';
 
