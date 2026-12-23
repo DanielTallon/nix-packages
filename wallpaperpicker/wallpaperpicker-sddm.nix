@@ -11,7 +11,7 @@
 #   - sddm/LockContext.qml: the lock's shared state with SDDM's login in
 #     place of PAM;
 #   - sddm/Main.qml: the theme's entry point, plus a session chooser.
-# The 16 themes themselves are the picker's, unchanged.
+# The themes themselves are the picker's, unchanged.
 #
 # The greeter can't read the user's home, so the wallpaper, matugen colors,
 # theme choice and lock stats are read from `loginDir`, which the Home
@@ -42,7 +42,7 @@ stdenvNoCC.mkDerivation {
     cp -r shim/Quickshell $qml/
     cp -r $pick/colors $pick/components $pick/shaders $qs/
     cp -r $pick/modules/lock $pick/modules/desktoptheme $qs/modules/
-    for s in DesktopTheme LockScreen LockStats Heraldry; do
+    for s in DesktopTheme LockScreen LockStats; do
       cp $pick/services/$s.qml $qs/services/
     done
     chmod -R u+w $qml

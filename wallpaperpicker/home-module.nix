@@ -227,7 +227,7 @@ in
       theme = lib.mkOption {
         type = lib.types.nullOr (lib.types.enum [
           "hud" "terminal" "cosmos" "zen" "xianxia" "cyberpunk" "wabisabi" "artdeco"
-          "gothic" "newspaper" "wasteland" "observatory" "abyss" "siege" "sekiro"
+          "gothic" "newspaper" "wasteland" "observatory" "abyss"
           "pixelroom" "gloam" "vesper" "moonwake" "theorem" "briar"
         ]);
         default = null;
@@ -260,9 +260,6 @@ in
             chart.
           - `"abyss"` (Abyss): the wallpaper sunk under the sea, as deep as
             the hour.
-          - `"siege"` (Siege): a burning town's smoke, fires and embers.
-          - `"sekiro"` (Sekiro): the season's sakura, fireflies, leaves or
-            snow, and mist.
           - `"pixelroom"` (Pixel Room): a little pink room in pixel art,
             after chiezu's chiezus-rice (its sprites, shaders and sounds
             are chiezu's): the screen's edges dithered into plum with a few

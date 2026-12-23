@@ -1,0 +1,1428 @@
+--- a/components/PanelDecor.qml
++++ b/components/PanelDecor.qml
+@@ -22,10 +22,7 @@
+ // Observatory: an engraved double rim, graduated along the head like an
+ // instrument's limb, with a star at its middle. Abyss: a lume hairline, a
+ // lit status strip, a sonar ping in the far corner and the title on an
+-// instrument label. Siege: iron straps nailed over the
+-// corners, battlements along the head and the shield of your arms at its
+-// middle. Sekiro: a fine line inside the rim and a posture gauge at the
+-// middle of the head, its chevrons at its reach. Pixel Room: a candy-pink
++// instrument label. Pixel Room: a candy-pink
+ // line stepped in at the corners like pixel art, a heart at the middle of
+ // the head. Gloam: a hairline and a small lamp, lit, at the middle of the
+ // head. Vesper, Moonwake, Theorem and Briar: a hairline and their mark there.
+@@ -64,7 +61,7 @@
+         border.width: 1
+         border.color: decor.shape === "print" ? Colors.withAlpha(decor.accent2, 0.45)
+             : decor.shape === "lume" ? Colors.withAlpha(decor.accent2, 0.4)
+-            : Colors.withAlpha(decor.accent, decor.shape === "square" ? 0.5 : decor.shape === "seal" ? 0.55 : decor.shape === "neon" ? 0.6 : decor.shape === "pebble" ? 0.28 : decor.shape === "plate" ? 0.45 : decor.shape === "scale" || decor.shape === "crenel" || decor.shape === "posture" ? 0.6 : 0.32)
++            : Colors.withAlpha(decor.accent, decor.shape === "square" ? 0.5 : decor.shape === "seal" ? 0.55 : decor.shape === "neon" ? 0.6 : decor.shape === "pebble" ? 0.28 : decor.shape === "plate" ? 0.45 : decor.shape === "scale" ? 0.6 : 0.32)
+     }
+ 
+     // Only the theme's own decoration is built (one Loader): every theme's,
+@@ -84,8 +81,6 @@
+             plate: plateDecor,
+             scale: scaleDecor,
+             lume: lumeDecor,
+-            crenel: crenelDecor,
+-            posture: postureDecor,
+             pixel: pixelDecor,
+             frond: frondDecor,
+             nocturne: nocturneDecor
+@@ -134,15 +129,6 @@
+         sweepAngle: 360
+     }
+ 
+-    component Iron: Rectangle {
+-        gradient: Gradient {
+-            GradientStop { position: 0; color: "#58575a" }
+-            GradientStop { position: 1; color: "#2c2b2d" }
+-        }
+-        border.width: 0.5
+-        border.color: "#0b0a0a"
+-    }
+-
+     // HUD: corner brackets.
+     Component {
+         id: chamferDecor
+@@ -719,144 +705,4 @@
+             }
+         }
+     }
+-
+-    // Siege: a finer steel line inside the rim, battlements along the head
+-    // (parted for the shield of your arms), and an iron strap nailed over
+-    // each corner.
+-    Component {
+-        id: crenelDecor
+-
+-        Item {
+-            id: siege
+-
+-            readonly property real inset: Math.max(26, decor.radius + 8)
+-
+-            Rectangle {
+-                anchors.fill: parent
+-                anchors.margins: 5
+-                color: "transparent"
+-                border.width: 1
+-                border.color: Colors.withAlpha(decor.accent2, 0.18)
+-            }
+-
+-            Repeater {
+-                model: 2
+-
+-                Shape {
+-                    required property int index
+-                    x: index === 0 ? siege.inset : decor.width / 2 + 16
+-                    y: 5
+-                    width: decor.width / 2 - 16 - siege.inset
+-                    height: 7
+-                    preferredRendererType: Shape.CurveRenderer
+-
+-                    ShapePath {
+-                        fillColor: Colors.withAlpha(decor.accent, 0.16)
+-                        strokeColor: Colors.withAlpha(decor.accent, 0.5)
+-                        strokeWidth: 1
+-                        joinStyle: ShapePath.MiterJoin
+-
+-                        PathPolyline {
+-                            path: ThemeShapes.crenel(0, 0, siege.width / 2 - 16 - siege.inset, 7, 9, 3.5, 0.5)
+-                        }
+-                    }
+-                }
+-            }
+-
+-            // The shield of your arms (services/Heraldry.qml).
+-            ShaderEffect {
+-                x: (decor.width - width) / 2
+-                y: 2
+-                width: 16
+-                height: 19
+-
+-                property real itemWidth: width
+-                property real itemHeight: height
+-                property real ordinary: Services.Heraldry.arms.ordinary
+-                property real charge: 0
+-                property real lone: 0
+-                property real rim: 1
+-                property real worn: 0
+-                property real glow: 0
+-                property real seed: 1
+-                property color fieldColor: Qt.hsla(Services.Heraldry.tincture.h, Math.min(0.78, Services.Heraldry.tincture.sat + 0.06), 0.4, 1)
+-                property color metalColor: "#e4e6e6"
+-                property color chargeColor: "#e3b24a"
+-                property color rimColor: decor.accent2
+-                property color glowColor: "black"
+-
+-                fragmentShader: Qt.resolvedUrl("../shaders/heraldry.frag.qsb")
+-            }
+-
+-            Repeater {
+-                model: 4
+-
+-                Item {
+-                    id: strap
+-                    required property int index
+-                    readonly property bool isRight: index === 1 || index === 2
+-                    readonly property bool isBottom: index >= 2
+-                    x: isRight ? decor.width - width : 0
+-                    y: isBottom ? decor.height - height : 0
+-                    width: 22
+-                    height: 22
+-
+-                    Iron {
+-                        y: strap.isBottom ? strap.height - 4 : 0
+-                        width: strap.width
+-                        height: 4
+-                    }
+-
+-                    Iron {
+-                        x: strap.isRight ? strap.width - 4 : 0
+-                        width: 4
+-                        height: strap.height
+-                    }
+-
+-                    Repeater {
+-                        model: [[0.62, 0], [0, 0.62]]
+-
+-                        Rectangle {
+-                            required property var modelData
+-                            readonly property real along: modelData[0] > 0 ? modelData[0] * strap.width : 2
+-                            readonly property real down: modelData[1] > 0 ? modelData[1] * strap.height : 2
+-                            x: (strap.isRight ? strap.width - along : along) - width / 2
+-                            y: (strap.isBottom ? strap.height - down : down) - height / 2
+-                            width: 3
+-                            height: 3
+-                            radius: 1.5
+-                            color: "#8d8f93"
+-                        }
+-                    }
+-                }
+-            }
+-        }
+-    }
+-
+-    // Sekiro: a finer line inside the rim, and the posture gauge at the
+-    // middle of the head (empty: an ornament, not a reading), as it hangs
+-    // at the top of the screen in a fight.
+-    Component {
+-        id: postureDecor
+-
+-        Item {
+-            Rectangle {
+-                anchors.fill: parent
+-                anchors.margins: 5
+-                color: "transparent"
+-                border.width: 1
+-                border.color: Colors.withAlpha(decor.accent2, 0.16)
+-            }
+-
+-            PostureGauge {
+-                x: Math.round((decor.width - width) / 2)
+-                y: 3
+-                width: Math.min(170, decor.width * 0.4)
+-                height: 9
+-                value: 0
+-                track: Colors.withAlpha("black", 0.4)
+-                line: Colors.withAlpha(decor.accent, 0.45)
+-            }
+-        }
+-    }
+ }
+--- a/components/ThemeShapes.qml
++++ b/components/ThemeShapes.qml
+@@ -4,9 +4,7 @@
+ 
+ // Outlines for the desktop themes' cut shapes, as closed point lists for a
+ // PathPolyline (Shape): Art Deco's stepped corners, Cathedral's cusped
+-// (scooped) corners and its pointed arch, Siege's battlements, heater
+-// shield and swallowtailed banner, Sekiro's posture gauge. Every list ends
+-// where it starts.
++// (scooped) corners and its pointed arch. Every list ends where it starts.
+ // `x`/`y` offset the outline, so the inner line of a double border is the
+ // same outline inset.
+ Singleton {
+@@ -91,97 +89,4 @@
+         pts.push(pts[0]);
+         return pts;
+     }
+-
+-    // A wall's top: the top edge cut into battlements, merlons `depth` proud
+-    // of the crenels between them, a whole number of merlons about `merlon`
+-    // wide with one at each corner (a crenel is 0.65 of a merlon). `inset`
+-    // draws the same battlements that much inside the outline (so a frame's
+-    // line and a mask cut from the same box agree).
+-    function crenel(x, y, w, h, merlon, depth, inset) {
+-        const i = inset ?? 0;
+-        const d = Math.max(0, Math.min(depth, h / 3));
+-        const n = Math.max(2, Math.round((w / Math.max(2, merlon) + 0.65) / 1.65));
+-        const m = w / (n + 0.65 * (n - 1));
+-        const c = m * 0.65;
+-        const top = y + i, floor = y + d + i;
+-        const pts = [Qt.point(x + i, y + h - i), Qt.point(x + i, top)];
+-        for (let k = 0; k < n; k++) {
+-            const right = x + k * (m + c) + m;
+-            pts.push(Qt.point(k === n - 1 ? x + w - i : right - i, top));
+-            if (k === n - 1)
+-                break;
+-            pts.push(Qt.point(right - i, floor));
+-            pts.push(Qt.point(right + c + i, floor));
+-            pts.push(Qt.point(right + c + i, top));
+-        }
+-        pts.push(Qt.point(x + w - i, y + h - i));
+-        pts.push(pts[0]);
+-        return pts;
+-    }
+-
+-    // A heater shield: a straight top, sides that run straight down a
+-    // little way and then curve in to a point, each curve an arc struck from
+-    // the opposite side (squashed when the shield is short for its width).
+-    function heater(x, y, w, h) {
+-        const y0 = Math.max(h * 0.12, h - 0.866 * w);
+-        const k = (h - y0) / (0.866 * w);
+-        const seg = 16;
+-        const pts = [Qt.point(x, y), Qt.point(x + w, y), Qt.point(x + w, y + y0)];
+-        for (let i = 1; i <= seg; i++) {
+-            const a = Math.PI / 3 * i / seg;
+-            pts.push(Qt.point(x + w * Math.cos(a), y + y0 + k * w * Math.sin(a)));
+-        }
+-        for (let i = seg - 1; i >= 0; i--) {
+-            const a = Math.PI / 3 * i / seg;
+-            pts.push(Qt.point(x + w - w * Math.cos(a), y + y0 + k * w * Math.sin(a)));
+-        }
+-        pts.push(pts[0]);
+-        return pts;
+-    }
+-
+-    // A banner hanging from its top edge, its foot cut into `notches` V
+-    // notches `tail` deep (one notch: a swallowtail).
+-    function banner(x, y, w, h, tail, notches) {
+-        const n = Math.max(1, notches ?? 1);
+-        const pts = [Qt.point(x, y), Qt.point(x + w, y)];
+-        for (let i = 0; i <= 2 * n; i++)
+-            pts.push(Qt.point(x + w - i * w / (2 * n), y + h - (i % 2 === 1 ? tail : 0)));
+-        pts.push(pts[0]);
+-        return pts;
+-    }
+-
+-    // Sekiro's posture gauge: a long box whose ends taper to a point at
+-    // half height over `taper`, each side of a tip a curve that leaves the
+-    // point at an angle and meets the straight edge without a corner.
+-    // `inset` draws the same outline that much inside (a frame's line on
+-    // its mask).
+-    function spindle(x, y, w, h, taper, inset) {
+-        const i = inset ?? 0;
+-        const l = x + i, r = x + w - i, t = y + i, b = y + h - i;
+-        const cy = y + h / 2;
+-        const hh = (b - t) / 2;
+-        const tp = Math.max(1, Math.min(taper, (r - l) / 2));
+-        const seg = Math.max(4, Math.round(tp / 1.5));
+-        // Half the height at a distance `s` in from a tip.
+-        const half = s => hh * (1 - Math.pow(1 - s / tp, 2));
+-        const pts = [Qt.point(l, cy)];
+-        for (let k = 1; k <= seg; k++) {
+-            const s = tp * k / seg;
+-            pts.push(Qt.point(l + s, cy - half(s)));
+-        }
+-        for (let k = seg; k >= 0; k--) {
+-            const s = tp * k / seg;
+-            pts.push(Qt.point(r - s, cy - half(s)));
+-        }
+-        for (let k = 1; k <= seg; k++) {
+-            const s = tp * k / seg;
+-            pts.push(Qt.point(r - s, cy + half(s)));
+-        }
+-        for (let k = seg; k >= 1; k--) {
+-            const s = tp * k / seg;
+-            pts.push(Qt.point(l + s, cy + half(s)));
+-        }
+-        pts.push(pts[0]);
+-        return pts;
+-    }
+ }
+--- a/modules/desktoptheme/ThemeLayer.qml
++++ b/modules/desktoptheme/ThemeLayer.qml
+@@ -37,8 +37,6 @@
+         wasteland: wastelandLayer,
+         observatory: observatoryLayer,
+         abyss: abyssLayer,
+-        siege: siegeLayer,
+-        sekiro: sekiroLayer,
+         pixelroom: pixelRoomLayer,
+         gloam: gloamLayer,
+         vesper: vesperLayer,
+@@ -182,24 +180,6 @@
+             boot: root.boot
+             now: clock.date
+             pxScale: root.pxScale
+-        }
+-    }
+-
+-    Component {
+-        id: siegeLayer
+-        SiegeLayer {
+-            boot: root.boot
+-            now: clock.date
+-            pxScale: root.pxScale
+-        }
+-    }
+-
+-    Component {
+-        id: sekiroLayer
+-        SekiroLayer {
+-            boot: root.boot
+-            now: clock.date
+-            pxScale: root.pxScale
+         }
+     }
+ 
+--- a/modules/desktopwidgets/ClockWidget.qml
++++ b/modules/desktopwidgets/ClockWidget.qml
+@@ -20,7 +20,7 @@
+ 
+     Loader {
+         id: face
+-        sourceComponent: ({ hud: hud, terminal: terminal, cosmos: cosmos, zen: zen, xianxia: xianxia, cyberpunk: neon, wabisabi: wabi, artdeco: deco, gothic: gothic, newspaper: broadsheet, wasteland: wasteland, observatory: observatory, abyss: abyss, siege: siege, sekiro: sekiro, pixelroom: pixelroom, gloam: gloam, vesper: vesper, moonwake: moonwake, theorem: theorem, briar: briar })[root.themeId] ?? plain
++        sourceComponent: ({ hud: hud, terminal: terminal, cosmos: cosmos, zen: zen, xianxia: xianxia, cyberpunk: neon, wabisabi: wabi, artdeco: deco, gothic: gothic, newspaper: broadsheet, wasteland: wasteland, observatory: observatory, abyss: abyss, pixelroom: pixelroom, gloam: gloam, vesper: vesper, moonwake: moonwake, theorem: theorem, briar: briar })[root.themeId] ?? plain
+     }
+ 
+     Component {
+@@ -131,16 +131,6 @@
+     }
+ 
+     Component {
+-        id: siege
+-        SiegeClock { now: clock.date }
+-    }
+-
+-    Component {
+-        id: sekiro
+-        SekiroClock { now: clock.date }
+-    }
+-
+-    Component {
+         id: plain
+         PlainClock { now: clock.date }
+     }
+--- a/modules/desktopwidgets/MusicWidget.qml
++++ b/modules/desktopwidgets/MusicWidget.qml
+@@ -53,7 +53,7 @@
+                 elide: Text.ElideRight
+                 font.family: root.st.font
+                 font.pixelSize: 12
+-                font.italic: ["scroll", "lancet", "clipping", "brass", "frond", "banner"].includes(root.st.frame)
++                font.italic: ["scroll", "lancet", "clipping", "brass", "frond"].includes(root.st.frame)
+                 color: Colors.withAlpha(root.ink, 0.7)
+             }
+ 
+@@ -108,7 +108,7 @@
+                             Rectangle {
+                                 anchors.fill: parent
+                                 visible: button.main && root.st.frame !== "console" && root.st.frame !== "bare"
+-                                radius: ({ chamfer: 0, neon: 0, gilt: 0, clipping: 0, scroll: 4, lancet: 4, scrap: 2, brass: 4, frond: 8, banner: 1 })[root.st.frame] ?? height / 2
++                                radius: ({ chamfer: 0, neon: 0, gilt: 0, clipping: 0, scroll: 4, lancet: 4, scrap: 2, brass: 4, frond: 8 })[root.st.frame] ?? height / 2
+                                 color: Colors.withAlpha(root.accent, button.containsMouse ? 0.35 : 0.2)
+                             }
+ 
+--- a/modules/desktopwidgets/QuoteWidget.qml
++++ b/modules/desktopwidgets/QuoteWidget.qml
+@@ -21,7 +21,7 @@
+         // Wasteland's is scrawled on the wall with a typewriter's letters.
+         font.family: root.st.frame === "scrap" ? "Special Elite" : root.st.font
+         font.pixelSize: root.st.frame === "bare" ? 16 : 14
+-        font.italic: ["scroll", "bare", "lancet", "clipping", "brass", "frond", "banner"].includes(root.st.frame)
++        font.italic: ["scroll", "bare", "lancet", "clipping", "brass", "frond"].includes(root.st.frame)
+         font.weight: root.st.frame === "bare" ? Font.Light : Font.Normal
+         lineHeight: 1.15
+         color: root.ink
+--- a/modules/desktopwidgets/SysmonWidget.qml
++++ b/modules/desktopwidgets/SysmonWidget.qml
+@@ -47,7 +47,7 @@
+                     id: name
+                     text: WidgetStyle.label(WidgetStyle.word(row.modelData, root.themeId), root.st)
+                     font.family: root.st.ui ?? root.st.cjk ?? (root.st.frame === "chamfer" ? root.st.mono : root.st.font)
+-                    font.pixelSize: ({ neon: 15, scrap: 14, lancet: 14, clipping: 13, brass: 15, frond: 15, banner: 15 })[root.st.frame] ?? 12
++                    font.pixelSize: ({ neon: 15, scrap: 14, lancet: 14, clipping: 13, brass: 15, frond: 15 })[root.st.frame] ?? 12
+                     font.weight: root.st.frame === "clipping" ? Font.Bold : Font.Normal
+                     font.letterSpacing: root.st.labelCase === "upper" ? 2 : 0.3
+                     font.capitalization: WidgetStyle.caps(root.st)
+--- a/modules/desktopwidgets/WidgetArt.qml
++++ b/modules/desktopwidgets/WidgetArt.qml
+@@ -15,9 +15,7 @@
+ // lancet; Broadsheet prints it in halftone; Wasteland's is a faded photo
+ // taped up at two corners; Observatory's is an engraved portrait medallion
+ // in a brass ring; Abyss's is seen through a bolted porthole, under water;
+-// Siege's is painted on a heater shield
+-// in a steel rim; Sekiro's is set in the eye of a sword guard, an iron
+-// tsuba with a gold seppa washer round the art; Pixel Room's is pixelated,
++// Pixel Room's is pixelated,
+ // cut in pixel steps inside a candy-pink line.
+ Item {
+     id: art
+@@ -26,9 +24,9 @@
+     property string source
+     readonly property var st: WidgetStyle.of(themeId)
+     readonly property color accent: WidgetStyle.accent(themeId)
+-    readonly property bool round: ["circle", "medallion", "porthole", "tsuba"].includes(st.art)
++    readonly property bool round: ["circle", "medallion", "porthole"].includes(st.art)
+     readonly property real radius: round ? width / 2 : st.art === "rounded" || st.art === "pebble" ? 14 : st.art === "soft" ? 12 : st.art === "seal" ? 4 : st.art === "taped" ? 2 : 0
+-    readonly property bool cut: ["chamfer", "neon", "deco", "arch", "heater", "pixel"].includes(st.art)
++    readonly property bool cut: ["chamfer", "neon", "deco", "arch", "pixel"].includes(st.art)
+ 
+     implicitWidth: 76
+     implicitHeight: 76
+@@ -91,23 +89,6 @@
+         fill: "white"
+     }
+ 
+-    Shape {
+-        id: heaterMask
+-        anchors.fill: parent
+-        visible: false
+-        layer.enabled: art.st.art === "heater"
+-        preferredRendererType: Shape.CurveRenderer
+-
+-        ShapePath {
+-            fillColor: "white"
+-            strokeColor: "transparent"
+-
+-            PathPolyline {
+-                path: ThemeShapes.heater(0, 0, art.width, art.height)
+-            }
+-        }
+-    }
+-
+     // Neon Noir: the frame again in each neon, knocked out of register.
+     Repeater {
+         model: art.st.art === "neon" ? [{ dx: -3, dy: 3, a: false }, { dx: 3, dy: -3, a: true }] : []
+@@ -133,11 +114,11 @@
+         layer.enabled: true
+         layer.effect: MultiEffect {
+             maskEnabled: true
+-            maskSource: ({ chamfer: chamferMask, neon: neonMask, deco: decoMask, arch: archMask, heater: heaterMask, pixel: pixelMask })[art.st.art] ?? shapeMask
++            maskSource: ({ chamfer: chamferMask, neon: neonMask, deco: decoMask, arch: archMask, pixel: pixelMask })[art.st.art] ?? shapeMask
+             maskThresholdMin: 0.5
+             maskSpreadAtMin: 1.0
+-            saturation: art.st.art === "pebble" ? -0.3 : art.st.art === "taped" ? -0.45 : art.st.art === "medallion" ? -0.35 : art.st.art === "porthole" ? -0.2 : art.st.art === "heater" ? -0.15 : art.st.art === "tsuba" ? -0.12 : 0
+-            colorization: art.st.art === "taped" ? 0.25 : art.st.art === "medallion" ? 0.18 : art.st.art === "porthole" ? 0.3 : art.st.art === "heater" ? 0.1 : 0
++            saturation: art.st.art === "pebble" ? -0.3 : art.st.art === "taped" ? -0.45 : art.st.art === "medallion" ? -0.35 : art.st.art === "porthole" ? -0.2 : 0
++            colorization: art.st.art === "taped" ? 0.25 : art.st.art === "medallion" ? 0.18 : art.st.art === "porthole" ? 0.3 : 0
+             colorizationColor: art.st.art === "porthole" ? "#1d6f82" : "#a0784a"
+         }
+ 
+@@ -372,100 +353,4 @@
+             GradientStop { position: 0.45; color: "transparent" }
+         }
+     }
+-
+-    // Sekiro: the eye of a sword guard. An iron plate round the art, dark
+-    // and hammered, a gold seppa washer at its rim, and the two hitsu-ana
+-    // (the holes for the kozuka and the kogai) cut through it at either
+-    // side.
+-    Shape {
+-        anchors.fill: parent
+-        anchors.margins: -9
+-        z: -1
+-        visible: art.st.art === "tsuba"
+-        preferredRendererType: Shape.CurveRenderer
+-
+-        ShapePath {
+-            strokeColor: "#050405"
+-            strokeWidth: 1
+-            fillGradient: RadialGradient {
+-                centerX: art.width / 2 + 9 - 4
+-                centerY: art.height / 2 + 9 - 6
+-                centerRadius: art.width / 2 + 12
+-                focalX: centerX
+-                focalY: centerY
+-                GradientStop { position: 0; color: "#4b4447" }
+-                GradientStop { position: 0.75; color: "#2a2426" }
+-                GradientStop { position: 1; color: "#141011" }
+-            }
+-            PathAngleArc { centerX: art.width / 2 + 9; centerY: art.height / 2 + 9; radiusX: art.width / 2 + 8.5; radiusY: art.height / 2 + 8.5; startAngle: 0; sweepAngle: 360 }
+-        }
+-    }
+-
+-    Repeater {
+-        model: art.st.art === "tsuba" ? 2 : 0
+-
+-        Rectangle {
+-            required property int index
+-            z: -1
+-            x: index === 0 ? -7.5 : art.width + 2.5
+-            y: art.height / 2 - height / 2
+-            width: 5
+-            height: 11
+-            radius: 2.5
+-            color: "#070506"
+-            border.width: 0.5
+-            border.color: Colors.withAlpha("#c9a55c", 0.4)
+-        }
+-    }
+-
+-    // Siege: a heater shield in a rolled steel rim, a fine line inside it.
+-    Shape {
+-        anchors.fill: parent
+-        visible: art.st.art === "heater"
+-        preferredRendererType: Shape.CurveRenderer
+-
+-        ShapePath {
+-            fillColor: "transparent"
+-            strokeColor: "#0b0a0a"
+-            strokeWidth: 4.5
+-            joinStyle: ShapePath.MiterJoin
+-
+-            PathPolyline {
+-                path: ThemeShapes.heater(1, 1, art.width - 2, art.height - 2)
+-            }
+-        }
+-
+-        ShapePath {
+-            fillColor: "transparent"
+-            strokeColor: Services.DesktopTheme.accent2Of(art.themeId)
+-            strokeWidth: 2.5
+-            joinStyle: ShapePath.MiterJoin
+-
+-            PathPolyline {
+-                path: ThemeShapes.heater(1, 1, art.width - 2, art.height - 2)
+-            }
+-        }
+-
+-        ShapePath {
+-            fillColor: "transparent"
+-            strokeColor: Colors.withAlpha(Services.DesktopTheme.accent2Of(art.themeId), 0.45)
+-            strokeWidth: 1
+-            joinStyle: ShapePath.MiterJoin
+-
+-            PathPolyline {
+-                path: ThemeShapes.heater(5, 5, art.width - 10, art.height - 10)
+-            }
+-        }
+-    }
+-
+-    // Sekiro: the seppa, a gold washer round the eye.
+-    Rectangle {
+-        anchors.fill: parent
+-        anchors.margins: -1.5
+-        visible: art.st.art === "tsuba"
+-        radius: width / 2
+-        color: "transparent"
+-        border.width: 2
+-        border.color: "#c9a55c"
+-    }
+ }
+--- a/modules/desktopwidgets/WidgetBar.qml
++++ b/modules/desktopwidgets/WidgetBar.qml
+@@ -12,8 +12,7 @@
+ // glass lighting pane by pane, a newspaper's ruled bar, hazard tape in a
+ // steel channel, a brass vernier scale with its pointer, a lit tube with a
+ // bright head and bubbles rising off it, a string of prayer beads told
+-// up to the value, a sword drawn from its scabbard as far as the value, or
+-// Sekiro's posture gauge, filling from the middle out, or Pixel Room's
++// up to the value, or Pixel Room's
+ // chunky pixel cells, lit ones bright and outlined in cream, empty ones
+ // dark, so the fill reads by brightness and not by its pink.
+ //
+@@ -24,9 +23,6 @@
+ 
+     property string themeId
+     property real value: 0
+-    // A slider's track: filled from its start even where the theme's meter
+-    // fills from its middle (Sekiro's posture).
+-    property bool fromStart: false
+     readonly property var st: WidgetStyle.of(themeId)
+     // The theme's accent and text colour; a page printed in other inks (the
+     // customizer's book on cream stock) sets its own.
+@@ -37,7 +33,7 @@
+ 
+     implicitWidth: st.bar === "ascii" ? look.implicitWidth : 200
+     implicitHeight: st.bar === "ascii" ? look.implicitHeight
+-        : ({ orbit: 10, segments: 6, neon: 6, ink: 6, hairline: 3, deco: 9, glass: 9, rule: 8, hazard: 9, vernier: 11, sonar: 12, sword: 12, posture: 12, pixel: 10 })[st.bar] ?? 4
++        : ({ orbit: 10, segments: 6, neon: 6, ink: 6, hairline: 3, deco: 9, glass: 9, rule: 8, hazard: 9, vernier: 11, sonar: 12, pixel: 10 })[st.bar] ?? 4
+ 
+     Loader {
+         id: look
+@@ -57,8 +53,6 @@
+             hazard: hazardLook,
+             vernier: vernierLook,
+             sonar: sonarLook,
+-            sword: swordLook,
+-            posture: postureLook,
+             pixel: pixelLook
+         })[bar.st.bar] ?? null
+     }
+@@ -595,135 +589,4 @@
+             }
+         }
+     }
+-
+-    // posture: Sekiro's posture gauge: filled from the middle outwards,
+-    // gold turning orange as it nears breaking, the white tick at its
+-    // middle and chevrons at its reach.
+-    Component {
+-        id: postureLook
+-
+-        Item {
+-            PostureGauge {
+-                anchors.fill: parent
+-                value: bar.v
+-                fromStart: bar.fromStart
+-                track: Colors.withAlpha("black", 0.45)
+-                line: Colors.withAlpha("#efe7d6", 0.24)
+-                mark: Colors.withAlpha("#f6f1e6", 0.85)
+-            }
+-        }
+-    }
+-
+-    // sword: a sword drawn from its scabbard as far as the value: the hilt
+-    // at the start, the bared blade bright, the rest of it still sheathed
+-    // in leather of the tincture with a gilt locket at its mouth and a
+-    // chape at its tip.
+-    Component {
+-        id: swordLook
+-
+-        Item {
+-            id: sword
+-            anchors.fill: parent
+-
+-            readonly property real guard: 22
+-            readonly property real len: width - guard - 1
+-            readonly property real drawn: len * bar.v
+-            readonly property color steel: Services.DesktopTheme.accent2Of(bar.themeId)
+-            readonly property color gold: "#e3b24a"
+-            readonly property real mid: height / 2
+-
+-            // The whole blade, most of it under the scabbard.
+-            Shape {
+-                anchors.fill: parent
+-                preferredRendererType: Shape.CurveRenderer
+-
+-                ShapePath {
+-                    strokeColor: Colors.withAlpha("black", 0.55)
+-                    strokeWidth: 0.5
+-                    fillGradient: LinearGradient {
+-                        x1: 0
+-                        y1: sword.mid - 2.5
+-                        x2: 0
+-                        y2: sword.mid + 2.5
+-                        GradientStop { position: 0; color: Qt.lighter(sword.steel, 1.2) }
+-                        GradientStop { position: 0.5; color: sword.steel }
+-                        GradientStop { position: 0.52; color: Qt.darker(sword.steel, 1.35) }
+-                        GradientStop { position: 1; color: Qt.darker(sword.steel, 1.15) }
+-                    }
+-                    startX: sword.guard
+-                    startY: sword.mid - 2.5
+-                    PathLine { x: sword.width - 8; y: sword.mid - 2 }
+-                    PathLine { x: sword.width; y: sword.mid }
+-                    PathLine { x: sword.width - 8; y: sword.mid + 2 }
+-                    PathLine { x: sword.guard; y: sword.mid + 2.5 }
+-                    PathLine { x: sword.guard; y: sword.mid - 2.5 }
+-                }
+-            }
+-
+-            Rectangle {
+-                x: sword.guard + 2
+-                y: sword.mid - 0.5
+-                width: Math.max(0, Math.min(sword.drawn, sword.len - 12) - 4)
+-                height: 1
+-                color: Qt.darker(sword.steel, 1.6)
+-            }
+-
+-            // The scabbard, over what's still sheathed.
+-            Rectangle {
+-                visible: sword.drawn < sword.len - 1
+-                x: sword.guard + sword.drawn
+-                y: sword.mid - 3.5
+-                width: sword.len - sword.drawn + 1
+-                height: 7
+-                radius: 2
+-                color: Qt.hsla(Math.max(0, bar.accent.hslHue), 0.45, 0.2, 1)
+-                border.width: 0.5
+-                border.color: Colors.withAlpha("black", 0.7)
+-
+-                Rectangle {
+-                    width: 3
+-                    height: parent.height
+-                    color: sword.gold
+-                }
+-
+-                Rectangle {
+-                    anchors.right: parent.right
+-                    width: Math.min(7, parent.width)
+-                    height: parent.height
+-                    radius: 2
+-                    color: sword.gold
+-                }
+-            }
+-
+-            // The hilt: pommel, grip and crossguard.
+-            Rectangle {
+-                x: 5
+-                y: sword.mid - 2
+-                width: sword.guard - 7
+-                height: 4
+-                color: "#3a2418"
+-            }
+-
+-            Rectangle {
+-                y: sword.mid - 3.5
+-                width: 7
+-                height: 7
+-                radius: 3.5
+-                color: sword.gold
+-                border.width: 0.5
+-                border.color: Colors.withAlpha("black", 0.6)
+-            }
+-
+-            Rectangle {
+-                x: sword.guard - 3
+-                y: sword.mid - 6
+-                width: 3
+-                height: 12
+-                radius: 1
+-                color: sword.gold
+-                border.width: 0.5
+-                border.color: Colors.withAlpha("black", 0.6)
+-            }
+-        }
+-    }
+ }
+--- a/modules/desktopwidgets/WidgetFrame.qml
++++ b/modules/desktopwidgets/WidgetFrame.qml
+@@ -19,9 +19,7 @@
+ // lacquer in a stepped gold rule, a leaded lancet window, a newspaper
+ // clipping, a plate of scrap with its name on masking tape, an enamelled
+ // plate in a graduated brass rim, the dark glass face of a deep-sea
+-// instrument, a deep blue pane with ferns along its foot, a war
+-// banner hung from its crossbar, or black lacquer with the title brushed
+-// over a swash of crimson ink, or a plum panel cut in pixel steps inside a
++// instrument, a deep blue pane with ferns along its foot, or a plum panel cut in pixel steps inside a
+ // candy-pink line with a heart by its title. Children stack in a Column under the title;
+ // set their text in `ink`.
+ Item {
+@@ -40,16 +38,14 @@
+     readonly property color ink: WidgetStyle.ink(themeId)
+     readonly property bool isConsole: st.frame === "console"
+     readonly property bool hasTitle: title.length > 0 && !isConsole
+-    readonly property bool centredTitle: st.frame === "gilt" || st.frame === "lancet" || st.frame === "brass" || st.frame === "banner"
++    readonly property bool centredTitle: st.frame === "gilt" || st.frame === "lancet" || st.frame === "brass"
+     // Room above the console box for its title tab, which straddles the top
+     // edge: a widget's surface ends at its frame, so it would be cut off.
+     readonly property real tabRoom: isConsole && title.length > 0 ? 10 : 0
+-    // The lancet's pointed head, the heavy rule over a clipping's kicker
+-    // and a banner's crossbar, all above the title; a banner's swallowtail
+-    // below everything.
++    // The lancet's pointed head, and the heavy rule over a clipping's
++    // kicker, both above the title.
+     readonly property real archRise: Math.min(66, width * 0.18)
+-    readonly property real headRoom: st.frame === "lancet" ? archRise * 0.62 : st.frame === "clipping" ? 8 : st.frame === "banner" ? 6 : 0
+-    readonly property real footRoom: st.frame === "banner" ? 24 : 0
++    readonly property real headRoom: st.frame === "lancet" ? archRise * 0.62 : st.frame === "clipping" ? 8 : 0
+ 
+     // Broadsheet's clippings: each its own sheet of newsprint (Newsprint),
+     // cut, curled and aged after its title, so it keeps its character from
+@@ -88,7 +84,7 @@
+     }
+ 
+     implicitWidth: body.implicitWidth + st.pad * 2 + room * 2
+-    implicitHeight: tabRoom + headRoom + body.implicitHeight + st.pad * 2 + footRoom + (hasTitle ? titleText.implicitHeight + frame.spacing : 0) + room * 2
++    implicitHeight: tabRoom + headRoom + body.implicitHeight + st.pad * 2 + (hasTitle ? titleText.implicitHeight + frame.spacing : 0) + room * 2
+ 
+     // Legibility for frameless widgets straight on the wallpaper.
+     layer.enabled: st.frame === "bare"
+@@ -122,8 +118,6 @@
+             scrap: scrapFrame,
+             brass: brassFrame,
+             instrument: instrumentFrame,
+-            banner: bannerFrame,
+-            sumi: sumiFrame,
+             pixel: pixelFrame,
+             frond: frondFrame,
+             nocturne: nocturneFrame
+@@ -649,158 +643,6 @@
+         }
+     }
+ 
+-    Component {
+-        id: bannerFrame
+-
+-        Item {
+-            // Siege: a war banner on its crossbar, of the tincture dyed deep, an
+-            // embroidered border of argent round it, its foot cut in a swallowtail
+-            // and the title stitched between two pairs of crossed swords.
+-            Item {
+-                id: banner
+-                anchors.fill: parent
+-
+-                readonly property color cloth: Qt.hsla(Math.max(0, frame.accent.hslHue), 0.4, 0.12, 0.9)
+-                readonly property color thread: Services.DesktopTheme.accent2Of(frame.themeId)
+-
+-                Shape {
+-                    anchors.fill: parent
+-                    preferredRendererType: Shape.CurveRenderer
+-
+-                    ShapePath {
+-                        strokeColor: Colors.withAlpha("black", 0.6)
+-                        strokeWidth: 1
+-                        joinStyle: ShapePath.MiterJoin
+-                        fillGradient: LinearGradient {
+-                            x1: 0
+-                            y1: 0
+-                            x2: banner.width
+-                            y2: 0
+-                            GradientStop { position: 0; color: Qt.lighter(banner.cloth, 1.25) }
+-                            GradientStop { position: 0.45; color: banner.cloth }
+-                            GradientStop { position: 1; color: Qt.darker(banner.cloth, 1.3) }
+-                        }
+-
+-                        PathPolyline {
+-                            path: ThemeShapes.banner(4, 4, banner.width - 8, banner.height - 4, frame.footRoom, 1)
+-                        }
+-                    }
+-
+-                    ShapePath {
+-                        fillColor: "transparent"
+-                        strokeColor: Colors.withAlpha(banner.thread, 0.5)
+-                        strokeWidth: 1.2
+-                        joinStyle: ShapePath.MiterJoin
+-
+-                        PathPolyline {
+-                            path: ThemeShapes.banner(10, 12, banner.width - 20, banner.height - 18, frame.footRoom - 3, 1)
+-                        }
+-                    }
+-                }
+-
+-                // The crossbar, and the finials on its ends.
+-                Rectangle {
+-                    y: 1
+-                    width: parent.width
+-                    height: 6
+-                    radius: 3
+-                    border.width: 0.5
+-                    border.color: "#0b0a0a"
+-                    gradient: Gradient {
+-                        GradientStop { position: 0; color: "#7a5a3a" }
+-                        GradientStop { position: 1; color: "#3a2616" }
+-                    }
+-                }
+-
+-                Repeater {
+-                    model: 2
+-
+-                    Rectangle {
+-                        required property int index
+-                        x: index === 0 ? 0 : banner.width - width
+-                        y: 0
+-                        width: 8
+-                        height: 8
+-                        radius: 4
+-                        color: Services.DesktopTheme.accent2Of(frame.themeId)
+-                        border.width: 0.5
+-                        border.color: "#0b0a0a"
+-                    }
+-                }
+-            }
+-
+-            Repeater {
+-                model: frame.hasTitle ? 2 : 0
+-
+-                Glyph {
+-                    required property int index
+-                    x: index === 0 ? titleText.x - width - 9 : titleText.x + titleText.width + 9
+-                    y: titleText.y + (titleText.height - height) / 2
+-                    text: "swords"
+-                    font.pixelSize: 16
+-                    color: Colors.withAlpha(Services.DesktopTheme.accent2Of(frame.themeId), 0.8)
+-                }
+-            }
+-        }
+-    }
+-
+-    Component {
+-        id: sumiFrame
+-
+-        // Sekiro: black lacquer under a fine gold line, the title brushed
+-        // over a swash of crimson ink as the game strikes its words, and
+-        // the posture gauge's chevrons at the head's two ends.
+-        Item {
+-            Rectangle {
+-                anchors.fill: parent
+-                border.width: 1
+-                border.color: Colors.withAlpha("#c9a55c", 0.2)
+-                gradient: Gradient {
+-                    GradientStop { position: 0; color: Colors.withAlpha("#1a1415", 0.9) }
+-                    GradientStop { position: 1; color: Colors.withAlpha("#0c0a0b", 0.9) }
+-                }
+-            }
+-
+-            Rectangle {
+-                anchors.fill: parent
+-                anchors.margins: 4
+-                color: "transparent"
+-                border.width: 1
+-                border.color: Colors.withAlpha("#c9a55c", 0.3)
+-            }
+-
+-            BrushStroke {
+-                visible: frame.hasTitle
+-                x: frame.st.pad - 12
+-                y: titleText.y + (titleText.height - height) / 2 + 1
+-                width: Math.min(frame.width - frame.st.pad + 4, titleText.implicitWidth + 70)
+-                height: titleText.implicitHeight + 12
+-                ink: Colors.withAlpha(frame.accent, 0.6)
+-                seed: frame.title.length * 0.37 + 1
+-                dry: 0.75
+-                weight: 0.82
+-            }
+-
+-            Shape {
+-                anchors.fill: parent
+-                preferredRendererType: Shape.CurveRenderer
+-
+-                ShapePath {
+-                    fillColor: "transparent"
+-                    strokeColor: Colors.withAlpha("#efe7d6", 0.55)
+-                    strokeWidth: 1
+-                    startX: 13
+-                    startY: 9
+-                    PathLine { x: 9; y: 13 }
+-                    PathLine { x: 13; y: 17 }
+-                    PathMove { x: frame.width - 13; y: 9 }
+-                    PathLine { x: frame.width - 9; y: 13 }
+-                    PathLine { x: frame.width - 13; y: 17 }
+-                }
+-            }
+-        }
+-    }
+-
+     Text {
+         id: titleText
+         x: frame.centredTitle ? Math.round((frame.width - implicitWidth) / 2) : frame.room + frame.st.pad + (frame.st.frame === "neon" ? 4 : frame.st.frame === "instrument" ? 15 : frame.st.frame === "pixel" ? 20 : 0)
+@@ -809,11 +651,11 @@
+         rotation: frame.st.frame === "scrap" ? -1.5 : 0
+         text: (frame.st.frame === "chamfer" ? "▸ " : "") + WidgetStyle.label(frame.title, frame.st)
+         font.family: frame.st.frame === "scrap" ? Waste.type : frame.st.ui ?? frame.st.cjk ?? (frame.st.frame === "chamfer" ? frame.st.mono : frame.st.font)
+-        font.pixelSize: ({ neon: 15, washi: 12, lancet: 17, clipping: 13, scrap: 13, gilt: 11, brass: 16, instrument: 11, banner: 17, sumi: 16, pixel: 14, frond: 17, nocturne: 17 })[frame.st.frame] ?? 11
+-        font.weight: frame.st.frame === "chamfer" || frame.st.frame === "clipping" || frame.st.frame === "instrument" || frame.st.frame === "sumi" || frame.st.frame === "pixel" ? Font.Bold : frame.st.frame === "neon" || frame.st.frame === "scrap" || frame.st.frame === "brass" || frame.st.frame === "banner" ? Font.Normal : frame.st.frame === "gilt" ? Font.DemiBold : Font.Medium
++        font.pixelSize: ({ neon: 15, washi: 12, lancet: 17, clipping: 13, scrap: 13, gilt: 11, brass: 16, instrument: 11, pixel: 14, frond: 17, nocturne: 17 })[frame.st.frame] ?? 11
++        font.weight: frame.st.frame === "chamfer" || frame.st.frame === "clipping" || frame.st.frame === "instrument" || frame.st.frame === "pixel" ? Font.Bold : frame.st.frame === "neon" || frame.st.frame === "scrap" || frame.st.frame === "brass" ? Font.Normal : frame.st.frame === "gilt" ? Font.DemiBold : Font.Medium
+         font.letterSpacing: frame.st.labelSpacing
+         font.capitalization: WidgetStyle.caps(frame.st)
+-        color: frame.st.frame === "scrap" ? Waste.tapeInk : frame.st.frame === "sumi" ? "#f3ecdf" : WidgetStyle.labelColor(frame.themeId)
++        color: frame.st.frame === "scrap" ? Waste.tapeInk : WidgetStyle.labelColor(frame.themeId)
+     }
+ 
+     Column {
+--- a/modules/desktopwidgets/WidgetStyle.qml
++++ b/modules/desktopwidgets/WidgetStyle.qml
+@@ -9,13 +9,13 @@
+ // meters and artwork from it; per-widget wording lives in `words`.
+ //   frame: card | chamfer | console | glass | bare | scroll | neon | washi |
+ //          gilt | lancet | clipping | scrap | brass | instrument |
+-//          banner | sumi | pixel | frond | nocturne
++//          pixel | frond | nocturne
+ //   bar:   line | segments | ascii | orbit | hairline | brush | neon | ink |
+-//          deco | glass | rule | hazard | vernier | sonar | sword |
+-//          posture | pixel
++//          deco | glass | rule | hazard | vernier | sonar |
++//          pixel
+ //   art:   rounded | chamfer | square | circle | soft | seal | neon | pebble |
+ //          deco | arch | halftone | taped | medallion | porthole |
+-//          heater | tsuba | pixel
++//          pixel
+ // Colour roles are Colors names, or "accent" / "accent2" for the theme's
+ // toned accents (services/DesktopTheme.qml roleColor); use accent(),
+ // labelColor() and ink() rather than reading them directly. `paper` frames
+@@ -40,8 +40,6 @@
+         wasteland: { frame: "scrap", font: "Barlow Semi Condensed", display: "Stardos Stencil", mono: "Barlow Condensed", ui: "Big Shoulders Stencil", weight: Font.Medium, labelCase: "upper", labelSpacing: 1.5, labelRole: "accent2", accentRole: "accent2", bar: "hazard", art: "taped", pad: 22 },
+         observatory: { frame: "brass", font: "EB Garamond", display: "IM FELL English", mono: "EB Garamond", ui: "IM FELL English SC", weight: Font.Normal, labelCase: "none", labelSpacing: 1.2, labelRole: "accent", accentRole: "accent", bar: "vernier", art: "medallion", pad: 22 },
+         abyss: { frame: "instrument", font: "B612", display: "Michroma", mono: "B612 Mono", ui: "B612", weight: Font.Normal, labelCase: "upper", labelSpacing: 2.2, labelRole: "accent2", accentRole: "accent", bar: "sonar", art: "porthole", pad: 20 },
+-        siege: { frame: "banner", font: "Texturina", display: "Germania One", mono: "Texturina", ui: "Germania One", weight: Font.Normal, labelCase: "none", labelSpacing: 0.6, labelRole: "accent2", accentRole: "accent", bar: "sword", art: "heater", pad: 22 },
+-        sekiro: { frame: "sumi", font: "Zen Old Mincho", display: "Zen Antique", mono: "Zen Old Mincho", ui: "Zen Old Mincho", weight: Font.Normal, labelCase: "none", labelSpacing: 0.6, labelRole: "accent2", accentRole: "accent", bar: "posture", art: "tsuba", pad: 20 },
+         // Pixel Room (`candy`: its own plum and cream, whatever the scheme).
+         pixelroom: { frame: "pixel", font: "Maple Mono NF", display: "Maple Mono NF", mono: "Maple Mono NF", ui: "Maple Mono NF", weight: Font.Medium, labelCase: "lower", labelSpacing: 0.4, labelRole: "accent", accentRole: "accent", bar: "pixel", art: "pixel", pad: 20, candy: true },
+         // Gloam (`gloam`: its own dark and pale text, whatever the scheme).
+@@ -82,26 +80,26 @@
+ 
+     // Per theme wording: words[widget][theme] (falls back to "").
+     readonly property var words: ({
+-        music: { "": "Now playing", hud: "Now playing", terminal: "~/music $ playerctl status", cosmos: "Transmission", zen: "listening", xianxia: "琴音 · Qin melody", cyberpunk: "Now playing // 再生中", wabisabi: "音 · sound", artdeco: "On the gramophone", gothic: "The choir sings", newspaper: "Topping the charts", wasteland: "Salvaged radio", observatory: "Music of the spheres", abyss: "Hydrophone", siege: "The minstrels play", sekiro: "笛 · A mournful whistle", pixelroom: "on the radio ♪", gloam: "A song from far below", vesper: "From the next room", moonwake: "A voice on the wind", theorem: "Harmonics", briar: "A tune over the wall" },
+-        musicIdle: { "": "Nothing playing", hud: "No signal", terminal: "no players found", cosmos: "Silence between stars", zen: "quiet", xianxia: "琴弦静 · The strings are still", cyberpunk: "Dead air", wabisabi: "静寂 · stillness", artdeco: "The band is taking five", gothic: "The choir is silent", newspaper: "No music news today", wasteland: "Static on every frequency", observatory: "The spheres are silent", abyss: "Only whale song", siege: "The minstrels rest", sekiro: "Only the wind in the silver grass", pixelroom: "the radio is napping", gloam: "Only water dripping", vesper: "The piano is closed", moonwake: "No song tonight", theorem: "Silence, by definition", briar: "Only the crickets" },
+-        sysmon: { "": "System", hud: "System status", terminal: "~ $ top -b -n1", cosmos: "Ship systems", zen: "", xianxia: "气海 · Sea of Qi", cyberpunk: "Cyberdeck // 電脳", wabisabi: "炉 · the hearth", artdeco: "The engine room", gothic: "The workings", newspaper: "Market report", wasteland: "Rig status", observatory: "The orrery", abyss: "Boat systems", siege: "The garrison", sekiro: "忍義手 · The Shinobi Prosthetic", pixelroom: "Mochi's computer", gloam: "The deep works", vesper: "Below stairs", moonwake: "Signs", theorem: "Quantities", briar: "The garden" },
+-        quote: { "": "Dad joke", hud: "Side quest", terminal: "~ $ fortune", cosmos: "Incoming signal", zen: "a thought", xianxia: "箴言 · Proverb", cyberpunk: "Street talk // 噂", wabisabi: "言の葉 · words", artdeco: "Overheard at the speakeasy", gothic: "From the scriptorium", newspaper: "Funny pages", wasteland: "Scrawled on the wall", observatory: "From the almanac", abyss: "Overheard in the mess", siege: "Round the campfire", sekiro: "Hanbei the Undying says", pixelroom: "a silly joke", gloam: "Carved on the wall", vesper: "Overheard at dinner", moonwake: "Told round the fire", theorem: "Lemma", briar: "Said the thorn" },
+-        cpu: { "": "CPU", hud: "CPU", terminal: "cpu", cosmos: "Reactor", zen: "mind", xianxia: "灵力 Spirit", cyberpunk: "Neural core", wabisabi: "火 fire", artdeco: "Dynamo", gothic: "The great wheel", newspaper: "Processor index", wasteland: "Engine", observatory: "Clockwork", abyss: "Propulsion", siege: "Siege engines", sekiro: "体幹 Posture", pixelroom: "brain", gloam: "Pulse", vesper: "Pulse", moonwake: "Pace", theorem: "Will", briar: "Growth" },
+-        ram: { "": "Memory", hud: "MEM", terminal: "mem", cosmos: "Memory core", zen: "memory", xianxia: "神识 Sense", cyberpunk: "RAM", wabisabi: "水 water", artdeco: "Ledger", gothic: "The library", newspaper: "Memory futures", wasteland: "Supplies", observatory: "Tables", abyss: "Ballast", siege: "Provisions", sekiro: "Memories", pixelroom: "memory", gloam: "Echoes", vesper: "Memoirs", moonwake: "Scent", theorem: "Recall", briar: "Remembrance" },
+-        temp: { "": "Temperature", hud: "TEMP", terminal: "tmp", cosmos: "Hull temp", zen: "warmth", xianxia: "丹火 Pill fire", cyberpunk: "Heat", wabisabi: "湯 heat", artdeco: "Boiler", gothic: "The forge", newspaper: "Weather", wasteland: "Heat", observatory: "The lamp", abyss: "Coolant", siege: "Boiling oil", sekiro: "Flame Vent", pixelroom: "warmth", gloam: "Lampheat", vesper: "The hearth", moonwake: "Blood heat", theorem: "Friction", briar: "Summer" },
+-        disk: { "": "Disk", hud: "DISK", terminal: "dsk", cosmos: "Cargo", zen: "space", xianxia: "储物 Storage", cyberpunk: "Shards", wabisabi: "蔵 storehouse", artdeco: "Vault", gothic: "The crypt", newspaper: "Archives", wasteland: "Stash", observatory: "Star catalogue", abyss: "Hold", siege: "The armoury", sekiro: "Healing Gourd", pixelroom: "toy box", gloam: "Hollows", vesper: "The cellar", moonwake: "The den", theorem: "Volumes", briar: "Roots" },
+-        uptime: { "": "Up", hud: "UPTIME", terminal: "up", cosmos: "Mission time", zen: "awake", xianxia: "闭关 Seclusion", cyberpunk: "Jacked in", wabisabi: "時 hours", artdeco: "Open since", gothic: "Vigil", newspaper: "In print", wasteland: "Survived", observatory: "Observing", abyss: "Submerged", siege: "Under siege", sekiro: "Undying", pixelroom: "awake", gloam: "Lamps lit", vesper: "Awake", moonwake: "On the trail", theorem: "Proving", briar: "In flower" },
++        music: { "": "Now playing", hud: "Now playing", terminal: "~/music $ playerctl status", cosmos: "Transmission", zen: "listening", xianxia: "琴音 · Qin melody", cyberpunk: "Now playing // 再生中", wabisabi: "音 · sound", artdeco: "On the gramophone", gothic: "The choir sings", newspaper: "Topping the charts", wasteland: "Salvaged radio", observatory: "Music of the spheres", abyss: "Hydrophone", pixelroom: "on the radio ♪", gloam: "A song from far below", vesper: "From the next room", moonwake: "A voice on the wind", theorem: "Harmonics", briar: "A tune over the wall" },
++        musicIdle: { "": "Nothing playing", hud: "No signal", terminal: "no players found", cosmos: "Silence between stars", zen: "quiet", xianxia: "琴弦静 · The strings are still", cyberpunk: "Dead air", wabisabi: "静寂 · stillness", artdeco: "The band is taking five", gothic: "The choir is silent", newspaper: "No music news today", wasteland: "Static on every frequency", observatory: "The spheres are silent", abyss: "Only whale song", pixelroom: "the radio is napping", gloam: "Only water dripping", vesper: "The piano is closed", moonwake: "No song tonight", theorem: "Silence, by definition", briar: "Only the crickets" },
++        sysmon: { "": "System", hud: "System status", terminal: "~ $ top -b -n1", cosmos: "Ship systems", zen: "", xianxia: "气海 · Sea of Qi", cyberpunk: "Cyberdeck // 電脳", wabisabi: "炉 · the hearth", artdeco: "The engine room", gothic: "The workings", newspaper: "Market report", wasteland: "Rig status", observatory: "The orrery", abyss: "Boat systems", pixelroom: "Mochi's computer", gloam: "The deep works", vesper: "Below stairs", moonwake: "Signs", theorem: "Quantities", briar: "The garden" },
++        quote: { "": "Dad joke", hud: "Side quest", terminal: "~ $ fortune", cosmos: "Incoming signal", zen: "a thought", xianxia: "箴言 · Proverb", cyberpunk: "Street talk // 噂", wabisabi: "言の葉 · words", artdeco: "Overheard at the speakeasy", gothic: "From the scriptorium", newspaper: "Funny pages", wasteland: "Scrawled on the wall", observatory: "From the almanac", abyss: "Overheard in the mess", pixelroom: "a silly joke", gloam: "Carved on the wall", vesper: "Overheard at dinner", moonwake: "Told round the fire", theorem: "Lemma", briar: "Said the thorn" },
++        cpu: { "": "CPU", hud: "CPU", terminal: "cpu", cosmos: "Reactor", zen: "mind", xianxia: "灵力 Spirit", cyberpunk: "Neural core", wabisabi: "火 fire", artdeco: "Dynamo", gothic: "The great wheel", newspaper: "Processor index", wasteland: "Engine", observatory: "Clockwork", abyss: "Propulsion", pixelroom: "brain", gloam: "Pulse", vesper: "Pulse", moonwake: "Pace", theorem: "Will", briar: "Growth" },
++        ram: { "": "Memory", hud: "MEM", terminal: "mem", cosmos: "Memory core", zen: "memory", xianxia: "神识 Sense", cyberpunk: "RAM", wabisabi: "水 water", artdeco: "Ledger", gothic: "The library", newspaper: "Memory futures", wasteland: "Supplies", observatory: "Tables", abyss: "Ballast", pixelroom: "memory", gloam: "Echoes", vesper: "Memoirs", moonwake: "Scent", theorem: "Recall", briar: "Remembrance" },
++        temp: { "": "Temperature", hud: "TEMP", terminal: "tmp", cosmos: "Hull temp", zen: "warmth", xianxia: "丹火 Pill fire", cyberpunk: "Heat", wabisabi: "湯 heat", artdeco: "Boiler", gothic: "The forge", newspaper: "Weather", wasteland: "Heat", observatory: "The lamp", abyss: "Coolant", pixelroom: "warmth", gloam: "Lampheat", vesper: "The hearth", moonwake: "Blood heat", theorem: "Friction", briar: "Summer" },
++        disk: { "": "Disk", hud: "DISK", terminal: "dsk", cosmos: "Cargo", zen: "space", xianxia: "储物 Storage", cyberpunk: "Shards", wabisabi: "蔵 storehouse", artdeco: "Vault", gothic: "The crypt", newspaper: "Archives", wasteland: "Stash", observatory: "Star catalogue", abyss: "Hold", pixelroom: "toy box", gloam: "Hollows", vesper: "The cellar", moonwake: "The den", theorem: "Volumes", briar: "Roots" },
++        uptime: { "": "Up", hud: "UPTIME", terminal: "up", cosmos: "Mission time", zen: "awake", xianxia: "闭关 Seclusion", cyberpunk: "Jacked in", wabisabi: "時 hours", artdeco: "Open since", gothic: "Vigil", newspaper: "In print", wasteland: "Survived", observatory: "Observing", abyss: "Submerged", pixelroom: "awake", gloam: "Lamps lit", vesper: "Awake", moonwake: "On the trail", theorem: "Proving", briar: "In flower" },
+         // The calendar's title.
+-        calendar: { "": "Calendar", hud: "Mission calendar", terminal: "~ $ cal", cosmos: "Stardate", zen: "days", xianxia: "历 · Almanac", cyberpunk: "Schedule // 予定", wabisabi: "暦 · the days", artdeco: "Engagements", gothic: "The book of hours", newspaper: "Today's date", wasteland: "Days survived", observatory: "The ephemeris", abyss: "Dive log", siege: "Days of the siege", sekiro: "暦 · The seasons turn", pixelroom: "calendar ♡", gloam: "The turning days", vesper: "Engagements", moonwake: "The month's moons", theorem: "The sequence", briar: "Seasons" },
++        calendar: { "": "Calendar", hud: "Mission calendar", terminal: "~ $ cal", cosmos: "Stardate", zen: "days", xianxia: "历 · Almanac", cyberpunk: "Schedule // 予定", wabisabi: "暦 · the days", artdeco: "Engagements", gothic: "The book of hours", newspaper: "Today's date", wasteland: "Days survived", observatory: "The ephemeris", abyss: "Dive log", pixelroom: "calendar ♡", gloam: "The turning days", vesper: "Engagements", moonwake: "The month's moons", theorem: "The sequence", briar: "Seasons" },
+         // The control centre's notifications, and what it says when there are none
+         // (%u is the user's name).
+-        notifications: { "": "Notifications", hud: "Quest log", terminal: "~ $ mail", cosmos: "Incoming transmissions", zen: "messages", xianxia: "传书 · Flying letters", cyberpunk: "Incoming // 着信", wabisabi: "便り · letters", artdeco: "Telegrams", gothic: "Tidings", newspaper: "Stop press", wasteland: "Radio chatter", observatory: "Correspondence", abyss: "Radio room", siege: "Dispatches", sekiro: "書状 · Missives", pixelroom: "letters", gloam: "Whispers", vesper: "Calling cards", moonwake: "Tracks", theorem: "Correspondences", briar: "Notes on the gate" },
+-        notifyIdle: { "": "You're all caught up", hud: "No active quests", terminal: "No mail for %u", cosmos: "Only the hum of the void", zen: "nothing to attend to", xianxia: "清静 · All is still", cyberpunk: "No new messages // 着信なし", wabisabi: "便りのないのは良い便り · no news is good news", artdeco: "No telegrams this evening", gothic: "The bell is silent", newspaper: "Nothing fit to print", wasteland: "Nobody's out there", observatory: "Nothing by the evening post", abyss: "Only static from the surface", siege: "No riders at the gate", sekiro: "No word from the castle", pixelroom: "no letters today ♡", gloam: "Nothing stirs", vesper: "No callers tonight", moonwake: "Fresh snow, no tracks", theorem: "Nothing left to prove", briar: "Nobody on the path" },
++        notifications: { "": "Notifications", hud: "Quest log", terminal: "~ $ mail", cosmos: "Incoming transmissions", zen: "messages", xianxia: "传书 · Flying letters", cyberpunk: "Incoming // 着信", wabisabi: "便り · letters", artdeco: "Telegrams", gothic: "Tidings", newspaper: "Stop press", wasteland: "Radio chatter", observatory: "Correspondence", abyss: "Radio room", pixelroom: "letters", gloam: "Whispers", vesper: "Calling cards", moonwake: "Tracks", theorem: "Correspondences", briar: "Notes on the gate" },
++        notifyIdle: { "": "You're all caught up", hud: "No active quests", terminal: "No mail for %u", cosmos: "Only the hum of the void", zen: "nothing to attend to", xianxia: "清静 · All is still", cyberpunk: "No new messages // 着信なし", wabisabi: "便りのないのは良い便り · no news is good news", artdeco: "No telegrams this evening", gothic: "The bell is silent", newspaper: "Nothing fit to print", wasteland: "Nobody's out there", observatory: "Nothing by the evening post", abyss: "Only static from the surface", pixelroom: "no letters today ♡", gloam: "Nothing stirs", vesper: "No callers tonight", moonwake: "Fresh snow, no tracks", theorem: "Nothing left to prove", briar: "Nobody on the path" },
+         // The app launcher: its title, what its search field asks, and what
+         // it says when nothing matches.
+-        launcher: { "": "Applications", hud: "Inventory", terminal: "~ $ ls /usr/share/applications", cosmos: "Launch bay", zen: "tools", xianxia: "法宝 · Treasures", cyberpunk: "Programs // プログラム", wabisabi: "道具 · tools", artdeco: "The directory", gothic: "The reliquary", newspaper: "Classifieds", wasteland: "Salvage", observatory: "Instruments", abyss: "Equipment locker", siege: "The arsenal", sekiro: "忍具 · Shinobi Tools", pixelroom: "toy box", gloam: "The satchel", vesper: "The study", moonwake: "The cache", theorem: "Instruments", briar: "The potting shed" },
+-        launcherSearch: { "": "Search apps", hud: "Search inventory", terminal: "find -iname …", cosmos: "Set a course", zen: "seek", xianxia: "Call a treasure by name", cyberpunk: "Query // 検索", wabisabi: "探す · seek", artdeco: "Which floor?", gothic: "Seek, and ye shall find", newspaper: "Search the classifieds", wasteland: "Rummage through the scrap", observatory: "Find it in the catalogue", abyss: "Ping for a contact", siege: "Name your weapon", sekiro: "Choose a tool", pixelroom: "what shall we play?", gloam: "Feel about in the dark", vesper: "Ring for something", moonwake: "Pick up a scent", theorem: "Let x be…", briar: "Whisper a name" },
+-        launcherEmpty: { "": "No apps match", hud: "Item not found", terminal: "find: no matches", cosmos: "Nothing on the scanners", zen: "nothing here", xianxia: "无 · Nothing answers the call", cyberpunk: "No signal // 該当なし", wabisabi: "無 · nothing", artdeco: "There's no such floor", gothic: "It is written nowhere", newspaper: "No such listing", wasteland: "Nothing worth salvaging", observatory: "No such star in the catalogue", abyss: "No contact", siege: "No such weapon in the arsenal", sekiro: "Nothing but ash", pixelroom: "not in the toy box", gloam: "Nothing but dust", vesper: "Not in this house", moonwake: "The trail goes cold", theorem: "No solution", briar: "Lost in the thicket" }
++        launcher: { "": "Applications", hud: "Inventory", terminal: "~ $ ls /usr/share/applications", cosmos: "Launch bay", zen: "tools", xianxia: "法宝 · Treasures", cyberpunk: "Programs // プログラム", wabisabi: "道具 · tools", artdeco: "The directory", gothic: "The reliquary", newspaper: "Classifieds", wasteland: "Salvage", observatory: "Instruments", abyss: "Equipment locker", pixelroom: "toy box", gloam: "The satchel", vesper: "The study", moonwake: "The cache", theorem: "Instruments", briar: "The potting shed" },
++        launcherSearch: { "": "Search apps", hud: "Search inventory", terminal: "find -iname …", cosmos: "Set a course", zen: "seek", xianxia: "Call a treasure by name", cyberpunk: "Query // 検索", wabisabi: "探す · seek", artdeco: "Which floor?", gothic: "Seek, and ye shall find", newspaper: "Search the classifieds", wasteland: "Rummage through the scrap", observatory: "Find it in the catalogue", abyss: "Ping for a contact", pixelroom: "what shall we play?", gloam: "Feel about in the dark", vesper: "Ring for something", moonwake: "Pick up a scent", theorem: "Let x be…", briar: "Whisper a name" },
++        launcherEmpty: { "": "No apps match", hud: "Item not found", terminal: "find: no matches", cosmos: "Nothing on the scanners", zen: "nothing here", xianxia: "无 · Nothing answers the call", cyberpunk: "No signal // 該当なし", wabisabi: "無 · nothing", artdeco: "There's no such floor", gothic: "It is written nowhere", newspaper: "No such listing", wasteland: "Nothing worth salvaging", observatory: "No such star in the catalogue", abyss: "No contact", pixelroom: "not in the toy box", gloam: "Nothing but dust", vesper: "Not in this house", moonwake: "The trail goes cold", theorem: "No solution", briar: "Lost in the thicket" }
+     })
+ 
+     function word(key, themeId) {
+--- a/modules/lock/ThemeHost.qml
++++ b/modules/lock/ThemeHost.qml
+@@ -19,8 +19,6 @@
+ import qs.modules.lock.themes.newspaper as NewspaperTheme
+ import qs.modules.lock.themes.observatory as ObservatoryTheme
+ import qs.modules.lock.themes.pixelroom as PixelRoomTheme
+-import qs.modules.lock.themes.sekiro as SekiroTheme
+-import qs.modules.lock.themes.siege as SiegeTheme
+ import qs.modules.lock.themes.terminal as TerminalTheme
+ import qs.modules.lock.themes.wabisabi as WabisabiTheme
+ import qs.modules.lock.themes.wasteland as WastelandTheme
+--- a/modules/pet/PetFigure.qml
++++ b/modules/pet/PetFigure.qml
+@@ -320,8 +320,8 @@
+     }
+ 
+     // Under the chin: a collar and bell in the theme's accent, or the
+-    // costume's own neckwear (Art Deco's bow tie, Wasteland's bandana,
+-    // Gloam's little lamp, Sekiro's tattered scarf).
++    // costume's own neckwear (Art Deco's bow tie, Wasteland's bandana
++    // or Gloam's little lamp).
+     // Drawn before the head, so only the part below the chin shows.
+     function drawNeckwear(ctx, g, c) {
+         if (fig.pose === "sleep")
+@@ -363,31 +363,6 @@
+             ink(ctx, "#ffd58a", "#27304f", 1);
+             return;
+         }
+-        if (fig.costume === "sekiro") {
+-            // Wolf's scarf: a band of faded crimson round the neck, its
+-            // tattered end blown back over a shoulder.
+-            ctx.beginPath();
+-            ctx.moveTo(cx - r * 0.55, cy - 0.2);
+-            ctx.quadraticCurveTo(cx - r * 1.1, cy + 1.8, cx - r * 1.62, cy - 0.8);
+-            ctx.lineTo(cx - r * 1.44, cy + 1.4);
+-            ctx.lineTo(cx - r * 1.66, cy + 2.6);
+-            ctx.lineTo(cx - r * 1.4, cy + 3.1);
+-            ctx.quadraticCurveTo(cx - r * 1.0, cy + 4.4, cx - r * 0.45, cy + 2.6);
+-            ctx.closePath();
+-            ink(ctx, "#74241f", "#330d0a", 0.8);
+-            ctx.beginPath();
+-            ctx.moveTo(cx - r * 0.78, cy - 2.4);
+-            ctx.quadraticCurveTo(cx, cy + 1.6, cx + r * 0.78, cy - 2.4);
+-            ctx.lineTo(cx + r * 0.7, cy + 1.4);
+-            ctx.quadraticCurveTo(cx, cy + 4.8, cx - r * 0.7, cy + 1.4);
+-            ctx.closePath();
+-            ink(ctx, "#8e2d27", "#330d0a", 0.9);
+-            ctx.beginPath();
+-            ctx.moveTo(cx - r * 0.5, cy + 0.6);
+-            ctx.quadraticCurveTo(cx, cy + 3.2, cx + r * 0.5, cy + 0.6);
+-            ink(ctx, null, "rgba(255,255,255,0.18)", 0.6);
+-            return;
+-        }
+         if (fig.costume === "wasteland") {
+             ctx.beginPath();
+             ctx.moveTo(cx - r * 0.72, cy - 2.2);
+@@ -660,48 +635,6 @@
+             ink(ctx, null, "rgba(255,255,255,0.8)", 0.9);
+             break;
+         }
+-        case "siege": {
+-            // A kettle hat: a steel dome with a broad brim, the ears poking
+-            // out under it, and a plume of the tincture streaming back from
+-            // its crown.
+-            const by = h.cy - r * 0.7;
+-            ctx.beginPath();
+-            ctx.moveTo(h.cx - r * 0.12, by - r * 0.58);
+-            ctx.quadraticCurveTo(h.cx - r * 0.7, by - r * 1.35, h.cx - r * 1.3, by - r * 0.95);
+-            ctx.quadraticCurveTo(h.cx - r * 0.8, by - r * 0.95, h.cx - r * 0.36, by - r * 0.42);
+-            ctx.closePath();
+-            ink(ctx, acc, "#2a1512", 0.9);
+-            ctx.beginPath();
+-            ctx.arc(h.cx, by, r * 0.6, Math.PI, 0);
+-            ctx.closePath();
+-            ink(ctx, "#b9bec5", "#34373c", 1.1);
+-            ctx.beginPath();
+-            ctx.arc(h.cx, by, r * 0.42, Math.PI * 1.15, Math.PI * 1.45);
+-            ink(ctx, null, "rgba(255,255,255,0.75)", 1);
+-            oval(ctx, h.cx, by + 0.4, r * 1.08, 2.3);
+-            ink(ctx, "#9aa0a8", "#34373c", 1.1);
+-            // A rivet on the crown.
+-            oval(ctx, h.cx, by - r * 0.6, 1.1, 1.1);
+-            ink(ctx, "#e3b24a", "#34373c", 0.6);
+-            break;
+-        }
+-        case "sekiro": {
+-            // A shinobi's topknot, tied up with a cord of crimson.
+-            const ty = h.cy - r * 0.92;
+-            oval(ctx, h.cx + 0.8, ty - 1.4, 2.4, 3.2);
+-            ink(ctx, "#211a1c", "#0d0a0b", 0.8);
+-            ctx.beginPath();
+-            ctx.moveTo(h.cx + 1.6, ty - 4.2);
+-            ctx.quadraticCurveTo(h.cx + 4.5, ty - 7.5, h.cx + 7.2, ty - 6.2);
+-            ctx.quadraticCurveTo(h.cx + 4.2, ty - 5.2, h.cx + 2.6, ty - 2.2);
+-            ctx.closePath();
+-            ink(ctx, "#211a1c", "#0d0a0b", 0.7);
+-            ctx.beginPath();
+-            ctx.moveTo(h.cx - 1.4, ty + 0.2);
+-            ctx.lineTo(h.cx + 3.2, ty - 0.6);
+-            ink(ctx, null, "#c41e2a", 1.4);
+-            break;
+-        }
+         case "wasteland": {
+             // Goggles pushed up on the forehead, and a bandana.
+             const gy = h.cy - r * 0.52;
+--- a/modules/power/PowerMenu.qml
++++ b/modules/power/PowerMenu.qml
+@@ -463,8 +463,6 @@
+             wasteland: wastelandScene,
+             observatory: observatoryScene,
+             abyss: abyssScene,
+-            siege: siegeScene,
+-            sekiro: sekiroScene,
+             xianxia: xianxiaScene,
+             pixelroom: pixelRoomScene,
+             gloam: gloamScene,
+@@ -520,20 +518,6 @@
+             menu: root
+         }
+     }
+-
+-    Component {
+-        id: sekiroScene
+-        SekiroPower {
+-            menu: root
+-        }
+-    }
+-
+-    Component {
+-        id: siegeScene
+-        SiegePower {
+-            menu: root
+-        }
+-    }
+ 
+     Component {
+         id: abyssScene
+--- a/modules/wallpaper/WallpaperLayer.qml
++++ b/modules/wallpaper/WallpaperLayer.qml
+@@ -32,7 +32,7 @@
+ 
+             // Transition per desktop theme (see the shader), or with none
+             // the one chosen in the picker's settings.
+-            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, siege: 15, pixelroom: 16, gloam: 17, vesper: 18, moonwake: 19, theorem: 20, briar: 21 })
++            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, pixelroom: 16, gloam: 17, vesper: 18, moonwake: 19, theorem: 20, briar: 21 })
+             readonly property int mode: Services.DesktopTheme.enabled ? (modes[Services.DesktopTheme.theme] ?? 0) : Services.WallpaperEngine.transitionMode
+ 
+             property Wall front: imgA
+--- a/services/DesktopTheme.qml
++++ b/services/DesktopTheme.qml
+@@ -42,14 +42,14 @@
+     //       and `offset` [x, y] shadows, and optional window borders
+     //       (`border`: active roles as a gradient, inactive role + hex alpha).
+     // bar:  shape (round | chamfer | square | pill | soft | seal | neon |
+-    //       pebble | deco | cusp | print | plate | scale | lume | frond |
+-    //       crenel | posture), font,
++    //       pebble | deco | cusp | print | plate | scale | lume | frond),
++    //       font,
+     //       weight, size delta, letter spacing, `caps` (true: capitals,
+     //       "small": small capitals), hairline border; `uiFont` sets panel
+     //       text when the bar font is too decorative for it.
+     // tone: how the theme colours the wallpaper's accents (see accentOf):
+     //       "" as they are, "neon", "muted", "gilt", "jewel", "print",
+-    //       "dusty", "brass", "lume", "gloam", "heraldic", "shinobi",
++    //       "dusty", "brass", "lume", "gloam",
+     //       "vesper", "moonwake", "theorem" or "briar".
+     // A colour role is a Colors name, or "accent" / "accent2" for the
+     // theme's toned accents.
+@@ -323,48 +323,6 @@
+             ]
+         },
+         {
+-            id: "siege",
+-            name: "Siege",
+-            tagline: "Medieval war desktop",
+-            icon: "swords",
+-            lockTheme: "siege",
+-            tone: "heraldic",
+-            description: "A castle at war: your wallpaper's colour as a heraldic tincture beside burnished steel, your coat of arms and the day of the siege in the corner, smoke and embers, crenellated tags on the bar, and a sword-and-buckler clock.",
+-            hypr: { rounding: 0, range: 22, power: 3, glow: "accent", glowAlpha: "3a", inactive: "0a060488", dim: 0.08, border: { active: ["accent2", "accent"], angle: 90, inactive: "surface_container_high", inactiveAlpha: "cc" } },
+-            bar: { shape: "crenel", font: "Germania One", uiFont: "Texturina", weight: Font.Normal, sizeDelta: -2, letterSpacing: 0.5, border: 1, borderRole: "accent", borderAlpha: 0.6 },
+-            effects: {
+-                subtle: "Smoke over the field: colour dulled towards steel and ash while your tincture keeps its colour like a banner, firelight in the highlights and a dark vignette.",
+-                strong: "The Bayeux Tapestry: the picture worked in wool on linen, in the few dyes the embroiderers had, with the stitches showing."
+-            },
+-            changes: [
+-                { icon: "crop_square", text: "Square windows edged from steel to your tincture" },
+-                { icon: "fort", text: "Crenellated tags in Germania One on the bar" },
+-                { icon: "shield", text: "Your coat of arms and the day of the siege in the corner of the wallpaper, under smoke and embers" },
+-                { icon: "swords", text: "Sword-and-buckler clock that keeps the watches of the siege" }
+-            ]
+-        },
+-        {
+-            id: "sekiro",
+-            name: "Sekiro",
+-            tagline: "Shinobi desktop",
+-            icon: "sports_martial_arts",
+-            lockTheme: "sekiro",
+-            tone: "shinobi",
+-            description: "Ashina at dusk, after Sekiro: the red of a deathblow beside your wallpaper's colour as the season, the shinobi's HUD in the corners (resurrection nodes, your battery as vitality, the idol you rest at), posture-gauge tags on the bar, and a clock whose posture fills as the hour runs out.",
+-            hypr: { rounding: 0, range: 24, power: 3, glow: "accent", glowAlpha: "3c", inactive: "08050488", dim: 0.1, border: { active: ["accent", "accent2"], angle: 135, inactive: "surface_container_high", inactiveAlpha: "cc" } },
+-            bar: { shape: "posture", font: "Zen Old Mincho", weight: Font.Bold, sizeDelta: -1, letterSpacing: 0.4, border: 1, borderRole: "accent", borderAlpha: 0.6 },
+-            effects: {
+-                subtle: "Ashina at dusk: a painterly grade with cool blue-grey shadows and warm light, the reds of maples and blood kept burning, and a dark vignette.",
+-                strong: "The path of the Shura: the world as the asura sees it, in blood red and ink black."
+-            },
+-            changes: [
+-                { icon: "crop_square", text: "Square windows edged from blood red to your season's colour" },
+-                { icon: "linear_scale", text: "Posture-gauge tags in Zen Old Mincho on the bar" },
+-                { icon: "local_florist", text: "The shinobi's HUD and the falling season over the wallpaper" },
+-                { icon: "schedule", text: "Posture clock: the gauge fills as the hour runs out" }
+-            ]
+-        },
+-        {
+             // After chiezu's chiezus-rice (github.com/chiezuru/chiezus-rice);
+             // its sprites, shaders and sounds are chiezu's, the rest is ours.
+             id: "pixelroom",
+@@ -517,10 +475,10 @@
+     }
+ 
+     // Shapes drawn square (their corners, if any, are cut by masks and
+-    // frames: HudMask, NeonMask, DecoMask, CuspMask, CrenelMask,
+-    // PostureMask; Pixel Room's are square, the nearest the picker's
++    // frames: HudMask, NeonMask, DecoMask, CuspMask;
++    // Pixel Room's are square, the nearest the picker's
+     // panels come to its pixel steps).
+-    readonly property var squareShapes: ["chamfer", "square", "neon", "deco", "cusp", "print", "crenel", "posture", "pixel"]
++    readonly property var squareShapes: ["chamfer", "square", "neon", "deco", "cusp", "print", "pixel"]
+ 
+     // Corner radius for a bar shape, given the plain design's radius.
+     function radius(lk, normal, h) {
+@@ -531,8 +489,6 @@
+         case "deco":
+         case "cusp":
+         case "print":
+-        case "crenel":
+-        case "posture":
+         case "pixel":
+             return 0;
+         case "plate":
+@@ -565,8 +521,8 @@
+     }
+ 
+     // Corner radius for a panel's outer surface, given its plain radius:
+-    // square for HUD, Mainframe, Neon Noir, Art Deco, Cathedral, Broadsheet,
+-    // Siege and Sekiro, a slight round for Cave Abode and Wasteland, an
++    // square for HUD, Mainframe, Neon Noir, Art Deco, Cathedral
++    // and Broadsheet, a slight round for Cave Abode and Wasteland, an
+     // instrument plate's for Observatory, unchanged for the round themes.
+     function panelRadius(normal) {
+         const sh = look.shape;
+@@ -617,11 +573,6 @@
+     //   lume:  the wallpaper's colour as a creature's glow in the deep (drawn
+     //          a little towards the sea's blue-green), and the pale sea-glow
+     //          of a dive watch's lume beside it.
+-    //   heraldic: the wallpaper's colour drawn most of the way to the
+-    //          heraldic tincture a herald would call it (gules, tenné, vert,
+-    //          azure, purpure or murrey; gules when there is none; see
+-    //          Heraldry), and argent beside it as burnished steel: a colour
+-    //          and a metal, as the rule of tincture wants.
+     //   candy: Pixel Room's fixed candy pink, and butter beside it; the
+     //          wallpaper doesn't colour it at all.
+     //   gloam: the pale green-blue of ferns by lamplight (a breath of the
+@@ -630,10 +581,6 @@
+     //   vesper, moonwake, theorem: wine red and candlelight, frost and
+     //          moonlight, violet and gold (a breath of the wallpaper in the
+     //          first of each).
+-    //   shinobi: the crimson of a deathblow (a breath of the wallpaper in
+-    //          it), with the wallpaper's colour beside it as the season on
+-    //          the land: maple, sakura, pine, moonlit indigo; never red, and
+-    //          the gold of the silver grass at dusk when there is none.
+     // accent/accent2 are the active theme's; accentOf/accent2Of any theme's
+     // (previews show themes that aren't on).
+     readonly property color accent: accentOf(root.theme)
+@@ -661,10 +608,6 @@
+             return Qt.tint(Qt.hsla(0.108, 0.5, _dark ? 0.6 : 0.36, 1), Colors.withAlpha(Colors.primary, 0.1));
+         case "lume":
+             return _biolum(_toSea(_hue(Colors.primary, 0.52)));
+-        case "heraldic": {
+-            const t = Heraldry.tincture;
+-            return Qt.hsla(t.h, t.sat, _dark ? 0.6 : 0.4, 1);
+-        }
+         case "candy":
+             return Qt.color("#ff8fb1");
+         case "gloam":
+@@ -677,8 +620,6 @@
+             return Qt.tint(Qt.color("#ab9af4"), Colors.withAlpha(Colors.primary, 0.08));
+         case "briar":
+             return Qt.tint(Qt.color("#d495cf"), Colors.withAlpha(Colors.primary, 0.08));
+-        case "shinobi":
+-            return Qt.tint(Qt.hsla(0.994, 0.74, _dark ? 0.54 : 0.4, 1), Colors.withAlpha(Colors.primary, 0.06));
+         default:
+             return Qt.color(Colors.primary);
+         }
+@@ -720,8 +661,6 @@
+         }
+         case "lume":
+             return Qt.tint(Qt.hsla(0.46, 0.7, _dark ? 0.7 : 0.34, 1), Colors.withAlpha(Colors.tertiary, 0.08));
+-        case "heraldic":
+-            return Qt.tint(Qt.hsla(0.6, 0.09, _dark ? 0.8 : 0.34, 1), Colors.withAlpha(Colors.primary, 0.06));
+         case "candy":
+             return Qt.color("#fbe5b8");
+         case "gloam":
+@@ -734,14 +673,6 @@
+             return Qt.color("#ffe9b0");
+         case "briar":
+             return Qt.color("#ffdcec");
+-        case "shinobi": {
+-            // The season beside the blood: never red itself.
+-            const reddish = h => h > 0.93 || h < 0.05;
+-            const p = _hue(Colors.primary, -1);
+-            const t = _hue(Colors.tertiary, -1);
+-            const h = p >= 0 && !reddish(p) ? p : t >= 0 && !reddish(t) ? t : 0.115;
+-            return Qt.hsla(h, 0.5, _dark ? 0.64 : 0.36, 1);
+-        }
+         default:
+             return Qt.color(Colors.tertiary);
+         }
+--- a/services/LockScreen.qml
++++ b/services/LockScreen.qml
+@@ -136,24 +136,6 @@
+             ambient: true
+         },
+         {
+-            id: "siege",
+-            name: "Portcullis",
+-            tagline: "Siege · hold the gate",
+-            description: "Night falls and the portcullis crashes down over the desktop, torches in the gatehouse and your banner on the lintel. Each letter of the watchword winches the gate up a notch and calls a knight to the muster; a false one drops it with a crash and strikes one of your banners, the true one lets you in.",
+-            source: Qt.resolvedUrl("../modules/lock/themes/siege/SiegeSurface.qml"),
+-            introMs: 1600, outroMs: 1250, rewardBaseMs: 1450, rewardLevelUpMs: 850, rewardAchievementMs: 400,
+-            ambient: true
+-        },
+-        {
+-            id: "sekiro",
+-            name: "Deathblow",
+-            tagline: "Sekiro · 忍殺",
+-            description: "Night falls on Ashina, a great moon over the desktop and the silver grass rising. Your passcode is a duel: each keystroke deflects a blow and fills the foe's posture, a wrong one is a perilous attack that strikes out a resurrection node (spend them all and it's 死 until you rise again), and the right one is the deathblow: 忍殺.",
+-            source: Qt.resolvedUrl("../modules/lock/themes/sekiro/SekiroSurface.qml"),
+-            introMs: 1500, outroMs: 1250, rewardBaseMs: 1600, rewardLevelUpMs: 850, rewardAchievementMs: 400,
+-            ambient: true
+-        },
+-        {
+             id: "pixelroom",
+             name: "Title Screen",
+             tagline: "Pixel Room · press any key",
+--- a/services/Pet.qml
++++ b/services/Pet.qml
+@@ -204,7 +204,7 @@
+         xianxia: "may your qi flow", cyberpunk: "jacked in and ready", wabisabi: "一期一会", artdeco: "care for a cocktail?",
+         gothic: "the bells are ringing", newspaper: "extra! extra!", wasteland: "stay safe out there",
+         observatory: "clear skies tonight ✨", abyss: "blub blub… dive, dive!",
+-        siege: "for the realm! ⚔️", sekiro: "hesitation is defeat 🗡️", pixelroom: "welcome to our room ♡",
++        pixelroom: "welcome to our room ♡",
+         gloam: "i kept a lamp lit for you", vesper: "good evening. do come in",
+         moonwake: "awoo? …awoo!", theorem: "therefore: treats", briar: "i know a way through"
+     })
+--- a/services/WorkspaceDiscService.qml
++++ b/services/WorkspaceDiscService.qml
+@@ -58,8 +58,8 @@
+     // for the machines of brass and glass, and Pixel Room's own pixel one.
+     readonly property var themeSkins: ({
+         hud: "gris", terminal: "gris", cyberpunk: "gris", artdeco: "gris", wasteland: "gris",
+-        zen: "waterwheel", wabisabi: "waterwheel", xianxia: "waterwheel", sekiro: "waterwheel",
+-        siege: "waterwheel", gloam: "waterwheel", moonwake: "waterwheel",
++        zen: "waterwheel", wabisabi: "waterwheel", xianxia: "waterwheel",
++        gloam: "waterwheel", moonwake: "waterwheel",
+         vesper: "gris", theorem: "default", briar: "gris",
+         cosmos: "default", observatory: "default", newspaper: "default", abyss: "default", gothic: "default",
+         pixelroom: "pixel"
+--- a/shaders/wallpaper_transition.frag
++++ b/shaders/wallpaper_transition.frag
+@@ -31,7 +31,7 @@
+ //              unfold, gold along their edges
+ //  15 fire   - the old picture burns away from the bottom up: a ragged
+ //              front of glowing embers eats into it, scorching it brown
+-//              ahead of the flames, sparks going up (Siege)
++//              ahead of the flames, sparks going up
+ //  16 pixels - the old picture breaks into pixel blocks from the bottom
+ //              left to the top right, each flashing the accent as it goes
+ //              (Pixel Room; after chiezu's dissolve in chiezus-rice,
