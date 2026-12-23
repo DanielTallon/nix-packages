@@ -2,8 +2,8 @@ import QtQuick
 
 // A nocturne's mark, lit (1) or out (0): Vesper's candle (`value`: how tall
 // it still stands), Moonwake's moon (how much of its face shows, growing
-// from the right while `waxing`) or Theorem's figure (how many of its twelve
-// lines are ruled). Its glow reaches past its bounds.
+// from the right while `waxing`) Theorem's figure (how many of its twelve
+// lines are ruled) or Briar's rose (how far it can open). Its glow reaches past its bounds.
 Item {
     id: mark
 
@@ -61,6 +61,8 @@ Item {
                 candle(ctx, pal, lit, v);
             else if (mark.kind === "moonwake")
                 moon(ctx, pal, lit, v);
+            else if (mark.kind === "briar")
+                rose(ctx, pal, lit, v);
             else
                 figure(ctx, pal, lit, v);
         }
@@ -154,6 +156,59 @@ Item {
             ctx.beginPath();
             ctx.arc(0, 0, r, 0, 2 * Math.PI);
             ctx.stroke();
+        }
+
+        // A wild rose from above: shut in its sepals, or open wide.
+        function rose(ctx, pal, lit, v) {
+            const open = v * (0.1 + 0.9 * lit);
+            glow(ctx, 0, 0, 112, 0.36 * lit * (0.25 + 0.75 * v));
+            const petal = mix(mix(pal.dark, Night.accent(mark.kind), 0.55), Night.accent(mark.kind), lit);
+            const tip = mix(mix(pal.dark, pal.light, 0.45), pal.light, lit);
+            for (let i = 0; i < 5; i++) {
+                ctx.save();
+                ctx.rotate(2 * Math.PI * (i + 0.5) / 5);
+                ctx.fillStyle = mix(pal.dark, pal.mist, 0.5 + 0.4 * lit);
+                ctx.beginPath();
+                ctx.moveTo(-6, 0);
+                ctx.quadraticCurveTo(-9, -20, 0, -38);
+                ctx.quadraticCurveTo(9, -20, 6, 0);
+                ctx.fill();
+                ctx.restore();
+            }
+            const len = 17 + 29 * open, half = 9 + 17 * open;
+            for (let i = 0; i < 5; i++) {
+                ctx.save();
+                // A bud's petals are wound about each other.
+                ctx.rotate(2 * Math.PI * i / 5 + 0.7 * (1 - open));
+                const g = ctx.createLinearGradient(0, 0, 0, -len);
+                g.addColorStop(0, petal);
+                g.addColorStop(1, tip);
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(-half * 0.7, -len * 0.25, -half * 1.35, -len * 0.95, -half * 0.45, -len);
+                ctx.quadraticCurveTo(-half * 0.12, -len, 0, -len * (1 - 0.14 * open));
+                ctx.quadraticCurveTo(half * 0.12, -len, half * 0.45, -len);
+                ctx.bezierCurveTo(half * 1.35, -len * 0.95, half * 0.7, -len * 0.25, 0, 0);
+                ctx.fill();
+                ctx.strokeStyle = Night.alpha(pal.night, 0.45);
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+                ctx.restore();
+            }
+            if (open > 0.2) {
+                const k = Math.min(1, (open - 0.2) / 0.5);
+                ctx.fillStyle = Night.alpha("#ffe08a", k);
+                ctx.beginPath();
+                ctx.arc(0, 0, 5.5 * k, 0, 2 * Math.PI);
+                ctx.fill();
+                for (let i = 0; i < 15; i++) {
+                    const a = 2 * Math.PI * i / 15, r = (10 + 3 * (i % 2)) * k;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 1.6, 0, 2 * Math.PI);
+                    ctx.fill();
+                }
+            }
         }
 
         function figure(ctx, pal, lit, v) {

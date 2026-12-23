@@ -7,7 +7,7 @@ import qs.modules.lock.themes.nocturne
 // The nocturnes' power menu: the desktop gives way to the theme's place and
 // five of its marks, out until pointed at: Vesper's candles on the window
 // sill, Moonwake's moons on their way across the sky, waxing and waning,
-// Theorem's figures at the corners of a pentagon. Choosing one to leave by
+// Theorem's figures at the corners of a pentagon, Briar's roses in an arch. Choosing one to leave by
 // puts out the rest, then everything, and that one last of all.
 PowerScene {
     id: scene

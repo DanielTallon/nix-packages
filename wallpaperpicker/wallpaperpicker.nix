@@ -101,7 +101,7 @@ let
       "Limelight" "PoiretOne" "JosefinSans" "UnifrakturMaguntia" "GrenzeGotisch"
       "Cinzel" "Alegreya" "PlayfairDisplay" "OldStandard" "Anton" "StardosStencil"
       "BigShouldersStencil" "BarlowCondensed" "BarlowSemiCondensed" "SpecialElite"
-      "IMFeENrm28P" "IMFeENit28P" "IMFeENsc28P" "EBGaramond" "MarcellusSC"
+      "IMFeENrm28P" "IMFeENit28P" "IMFeENsc28P" "Almendra" "EBGaramond" "MarcellusSC"
       "Michroma" "B612" "B612Mono" "GermaniaOne"
       "Texturina" "MaShanZheng" "YujiSyuku" "ZenOldMincho" "ZenAntique" "YujiBoku"
       "Orbitron" "Rubik"
@@ -227,7 +227,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # Gloam's own files (gloam/).
     cp -rT --no-preserve=mode ${./gloam/modules} modules
 
-    # Vesper's, Moonwake's and Theorem's (nocturne/).
+    # Vesper's, Moonwake's, Theorem's and Briar's (nocturne/).
     cp -rT --no-preserve=mode ${./nocturne/modules} modules
 
     # Pixel Room's own files (pixel-room/), and chiezu's sounds.
@@ -277,10 +277,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # picker's settings or with `wallpaperpicker widgets screen NAME` (the
     # rice puts them on whichever comes first).
     ./widget-screen.patch
-    # Three more themes of this package's own, sharing one lock, power menu,
+    # Four more themes of this package's own, sharing one lock, power menu,
     # clock and layer (nocturne/): Vesper (a candlelit room above a rainy
-    # city), Moonwake (pines under the real moon) and Theorem (geometry in
-    # light), and their "curtain", "moonrise" and "proof" transitions.
+    # city), Moonwake (pines under the real moon), Theorem (geometry in
+    # light) and Briar (an overgrown garden by night), and their "curtain",
+    # "moonrise", "proof" and "bloom" transitions.
     ./nocturne.patch
   ];
 

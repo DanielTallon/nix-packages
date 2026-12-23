@@ -4,10 +4,10 @@ import Quickshell
 import qs.colors
 import qs.services as Services
 
-// The palettes, type and words of the three nocturnes, Vesper, Moonwake and
-// Theorem, which share their lock, power menu, clock and layer (Night*.qml).
+// The palettes, type and words of the four nocturnes, Vesper, Moonwake,
+// Theorem and Briar, which share their lock, power menu, clock and layer (Night*.qml).
 // What's lit and what isn't is told by brightness and shape (a flame, a full
-// moon, a finished figure), never by hue alone.
+// moon, a finished figure, an open rose), never by hue alone.
 Singleton {
     id: root
 
@@ -29,6 +29,12 @@ Singleton {
             display: "Josefin Sans", book: "EB Garamond",
             greeting: "State your premise", welcome: "It follows", denied: "Wrong password: a figure comes undone",
             partings: { logout: "Left as an exercise", reboot: "From first principles", poweroff: "As was to be shown" }
+        },
+        briar: {
+            night: "#07151c", mist: "#3a686c", pale: "#eef4f0", light: "#ffdcec", dark: "#3d4d56",
+            display: "Almendra", book: "Alegreya",
+            greeting: "Who comes up the path?", welcome: "Mind the thorns", denied: "Wrong password: a rose closes",
+            partings: { logout: "Leave by the way you came", reboot: "Once upon a time, again", poweroff: "And the garden slept" }
         }
     })
 
@@ -60,13 +66,17 @@ Singleton {
             return moon(date).name + ", " + ["the ridge is silent", "frost on the needles", "tracks in the snow", "the wind turns", "something is awake"][part];
         return ({
             vesper: ["the streets are empty", "draw the curtains", "the house is asleep", "the lamps come on", "the evening is young"],
-            theorem: ["the last line resists", "a clean slate", "the work continues", "the pattern emerges", "everything connects"]
+            theorem: ["the last line resists", "a clean slate", "the work continues", "the pattern emerges", "everything connects"],
+            briar: ["the door is open", "dew on the thorns", "the roses are shut", "petals on the path", "the garden wakes"]
         })[kind][part];
     }
 
     // What a theme's mark shows on its clock: the candle burns down over the
-    // hour, the Moon is tonight's, the figure has a line for each hour.
+    // hour, the Moon is tonight's, the figure has a line for each hour, the
+    // rose is shut at noon and open wide at midnight.
     function clockValue(kind, date) {
+        if (kind === "briar")
+            return 0.12 + 0.88 * (0.5 + 0.5 * Math.cos(2 * Math.PI * (date.getHours() + date.getMinutes() / 60) / 24));
         return kind === "vesper" ? 1 - 0.75 * date.getMinutes() / 60 : kind === "moonwake" ? moon(date).lit : (date.getHours() % 12 || 12) / 12;
     }
 }

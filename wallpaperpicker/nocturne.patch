@@ -13,7 +13,7 @@
  // line stepped in at the corners like pixel art, a heart at the middle of
  // the head. Gloam: a hairline and a small lamp, lit, at the middle of the
 -// head.
-+// head. Vesper, Moonwake and Theorem: a hairline and their mark there.
++// head. Vesper, Moonwake, Theorem and Briar: a hairline and their mark there.
  Item {
      id: decor
  
@@ -27,7 +27,7 @@
          })[decor.shape] ?? null
      }
  
-+    // Vesper, Moonwake and Theorem: the theme's mark, astride the head.
++    // Vesper, Moonwake, Theorem and Briar: the theme's mark, astride the head.
 +    Component {
 +        id: nocturneDecor
 +
@@ -46,7 +46,7 @@
          id: frondDecor
 --- a/modules/desktoptheme/ThemeLayer.qml
 +++ b/modules/desktoptheme/ThemeLayer.qml
-@@ -40,7 +40,10 @@
+@@ -40,7 +40,11 @@
          siege: siegeLayer,
          sekiro: sekiroLayer,
          pixelroom: pixelRoomLayer,
@@ -54,11 +54,12 @@
 +        gloam: gloamLayer,
 +        vesper: vesperLayer,
 +        moonwake: moonwakeLayer,
-+        theorem: theoremLayer
++        theorem: theoremLayer,
++        briar: briarLayer
      })
  
      onThemeIdChanged: replay()
-@@ -205,6 +208,36 @@
+@@ -205,6 +209,46 @@
              boot: root.boot
              now: clock.date
              pxScale: root.pxScale
@@ -92,6 +93,16 @@
 +            boot: root.boot
 +            now: clock.date
 +            pxScale: root.pxScale
++        }
++    }
++
++    Component {
++        id: briarLayer
++        NightLayer {
++            kind: "briar"
++            boot: root.boot
++            now: clock.date
++            pxScale: root.pxScale
          }
      }
  
@@ -102,11 +113,11 @@
      Loader {
          id: face
 -        sourceComponent: ({ hud: hud, terminal: terminal, cosmos: cosmos, zen: zen, xianxia: xianxia, cyberpunk: neon, wabisabi: wabi, artdeco: deco, gothic: gothic, newspaper: broadsheet, wasteland: wasteland, observatory: observatory, abyss: abyss, siege: siege, sekiro: sekiro, pixelroom: pixelroom, gloam: gloam })[root.themeId] ?? plain
-+        sourceComponent: ({ hud: hud, terminal: terminal, cosmos: cosmos, zen: zen, xianxia: xianxia, cyberpunk: neon, wabisabi: wabi, artdeco: deco, gothic: gothic, newspaper: broadsheet, wasteland: wasteland, observatory: observatory, abyss: abyss, siege: siege, sekiro: sekiro, pixelroom: pixelroom, gloam: gloam, vesper: vesper, moonwake: moonwake, theorem: theorem })[root.themeId] ?? plain
++        sourceComponent: ({ hud: hud, terminal: terminal, cosmos: cosmos, zen: zen, xianxia: xianxia, cyberpunk: neon, wabisabi: wabi, artdeco: deco, gothic: gothic, newspaper: broadsheet, wasteland: wasteland, observatory: observatory, abyss: abyss, siege: siege, sekiro: sekiro, pixelroom: pixelroom, gloam: gloam, vesper: vesper, moonwake: moonwake, theorem: theorem, briar: briar })[root.themeId] ?? plain
      }
  
      Component {
-@@ -84,6 +84,30 @@
+@@ -84,6 +84,38 @@
      }
  
      Component {
@@ -129,6 +140,14 @@
 +        id: theorem
 +        NightClock {
 +            kind: "theorem"
++            now: clock.date
++        }
++    }
++
++    Component {
++        id: briar
++        NightClock {
++            kind: "briar"
 +            now: clock.date
 +        }
 +    }
@@ -157,8 +176,8 @@
          })[frame.st.frame] ?? null
      }
  
-+    // Vesper, Moonwake and Theorem: a pane of the theme's own dark, its
-+    // curtains, pines or constructions faint at the edges, and its mark in
++    // Vesper, Moonwake, Theorem and Briar: a pane of the theme's own dark, its
++    // curtains, pines, constructions or vines faint at the edges, and its mark in
 +    // the corner.
 +    Component {
 +        id: nocturneFrame
@@ -177,7 +196,7 @@
 +                anchors.margins: 5
 +                kind: frame.themeId
 +                cover: 0
-+                opacity: 0.32
++                opacity: frame.themeId === "briar" ? 0.14 : 0.32
 +            }
 +
 +            NightMark {
@@ -212,7 +231,7 @@
  //   bar:   line | segments | ascii | orbit | hairline | brush | neon | ink |
  //          deco | glass | rule | hazard | vernier | sonar | sword |
  //          posture | pixel
-@@ -45,7 +45,11 @@
+@@ -45,7 +45,12 @@
          // Pixel Room (`candy`: its own plum and cream, whatever the scheme).
          pixelroom: { frame: "pixel", font: "Maple Mono NF", display: "Maple Mono NF", mono: "Maple Mono NF", ui: "Maple Mono NF", weight: Font.Medium, labelCase: "lower", labelSpacing: 0.4, labelRole: "accent", accentRole: "accent", bar: "pixel", art: "pixel", pad: 20, candy: true },
          // Gloam (`gloam`: its own dark and pale text, whatever the scheme).
@@ -221,11 +240,12 @@
 +        // The nocturnes (`text`: pale on their own dark, whatever the scheme).
 +        vesper: { frame: "nocturne", font: "Alegreya", display: "Playfair Display", mono: "Alegreya", ui: "Playfair Display", weight: Font.Medium, labelCase: "none", labelSpacing: 0.4, labelRole: "accent2", accentRole: "accent2", bar: "line", art: "soft", pad: 22, text: "#f5e9e2" },
 +        moonwake: { frame: "nocturne", font: "IM FELL English", display: "IM FELL English SC", mono: "IM FELL English", ui: "IM FELL English SC", weight: Font.Medium, labelCase: "none", labelSpacing: 0.6, labelRole: "accent2", accentRole: "accent2", bar: "line", art: "soft", pad: 22, text: "#e9f0f4" },
-+        theorem: { frame: "nocturne", font: "EB Garamond", display: "Josefin Sans", mono: "EB Garamond", ui: "Josefin Sans", weight: Font.Medium, labelCase: "lower", labelSpacing: 1.4, labelRole: "accent2", accentRole: "accent2", bar: "line", art: "soft", pad: 22, text: "#efecfb" }
++        theorem: { frame: "nocturne", font: "EB Garamond", display: "Josefin Sans", mono: "EB Garamond", ui: "Josefin Sans", weight: Font.Medium, labelCase: "lower", labelSpacing: 1.4, labelRole: "accent2", accentRole: "accent2", bar: "line", art: "soft", pad: 22, text: "#efecfb" },
++        briar: { frame: "nocturne", font: "Alegreya", display: "Almendra", mono: "Alegreya", ui: "Almendra", weight: Font.Medium, labelCase: "none", labelSpacing: 0.4, labelRole: "accent2", accentRole: "accent2", bar: "line", art: "soft", pad: 22, text: "#eef4f0" }
      })
  
      function of(themeId) {
-@@ -67,7 +71,7 @@
+@@ -67,7 +72,7 @@
      // The colour text is set in on a theme's widgets.
      function ink(themeId) {
          const st = of(themeId);
@@ -234,7 +254,7 @@
      }
  
      // The capitalization labels are set in.
-@@ -77,26 +81,26 @@
+@@ -77,26 +82,26 @@
  
      // Per theme wording: words[widget][theme] (falls back to "").
      readonly property var words: ({
@@ -247,32 +267,32 @@
 -        temp: { "": "Temperature", hud: "TEMP", terminal: "tmp", cosmos: "Hull temp", zen: "warmth", xianxia: "丹火 Pill fire", cyberpunk: "Heat", wabisabi: "湯 heat", artdeco: "Boiler", gothic: "The forge", newspaper: "Weather", wasteland: "Heat", observatory: "The lamp", abyss: "Coolant", siege: "Boiling oil", sekiro: "Flame Vent", pixelroom: "warmth", gloam: "Lampheat" },
 -        disk: { "": "Disk", hud: "DISK", terminal: "dsk", cosmos: "Cargo", zen: "space", xianxia: "储物 Storage", cyberpunk: "Shards", wabisabi: "蔵 storehouse", artdeco: "Vault", gothic: "The crypt", newspaper: "Archives", wasteland: "Stash", observatory: "Star catalogue", abyss: "Hold", siege: "The armoury", sekiro: "Healing Gourd", pixelroom: "toy box", gloam: "Hollows" },
 -        uptime: { "": "Up", hud: "UPTIME", terminal: "up", cosmos: "Mission time", zen: "awake", xianxia: "闭关 Seclusion", cyberpunk: "Jacked in", wabisabi: "時 hours", artdeco: "Open since", gothic: "Vigil", newspaper: "In print", wasteland: "Survived", observatory: "Observing", abyss: "Submerged", siege: "Under siege", sekiro: "Undying", pixelroom: "awake", gloam: "Lamps lit" },
-+        music: { "": "Now playing", hud: "Now playing", terminal: "~/music $ playerctl status", cosmos: "Transmission", zen: "listening", xianxia: "琴音 · Qin melody", cyberpunk: "Now playing // 再生中", wabisabi: "音 · sound", artdeco: "On the gramophone", gothic: "The choir sings", newspaper: "Topping the charts", wasteland: "Salvaged radio", observatory: "Music of the spheres", abyss: "Hydrophone", siege: "The minstrels play", sekiro: "笛 · A mournful whistle", pixelroom: "on the radio ♪", gloam: "A song from far below", vesper: "From the next room", moonwake: "A voice on the wind", theorem: "Harmonics" },
-+        musicIdle: { "": "Nothing playing", hud: "No signal", terminal: "no players found", cosmos: "Silence between stars", zen: "quiet", xianxia: "琴弦静 · The strings are still", cyberpunk: "Dead air", wabisabi: "静寂 · stillness", artdeco: "The band is taking five", gothic: "The choir is silent", newspaper: "No music news today", wasteland: "Static on every frequency", observatory: "The spheres are silent", abyss: "Only whale song", siege: "The minstrels rest", sekiro: "Only the wind in the silver grass", pixelroom: "the radio is napping", gloam: "Only water dripping", vesper: "The piano is closed", moonwake: "No song tonight", theorem: "Silence, by definition" },
-+        sysmon: { "": "System", hud: "System status", terminal: "~ $ top -b -n1", cosmos: "Ship systems", zen: "", xianxia: "气海 · Sea of Qi", cyberpunk: "Cyberdeck // 電脳", wabisabi: "炉 · the hearth", artdeco: "The engine room", gothic: "The workings", newspaper: "Market report", wasteland: "Rig status", observatory: "The orrery", abyss: "Boat systems", siege: "The garrison", sekiro: "忍義手 · The Shinobi Prosthetic", pixelroom: "Mochi's computer", gloam: "The deep works", vesper: "Below stairs", moonwake: "Signs", theorem: "Quantities" },
-+        quote: { "": "Dad joke", hud: "Side quest", terminal: "~ $ fortune", cosmos: "Incoming signal", zen: "a thought", xianxia: "箴言 · Proverb", cyberpunk: "Street talk // 噂", wabisabi: "言の葉 · words", artdeco: "Overheard at the speakeasy", gothic: "From the scriptorium", newspaper: "Funny pages", wasteland: "Scrawled on the wall", observatory: "From the almanac", abyss: "Overheard in the mess", siege: "Round the campfire", sekiro: "Hanbei the Undying says", pixelroom: "a silly joke", gloam: "Carved on the wall", vesper: "Overheard at dinner", moonwake: "Told round the fire", theorem: "Lemma" },
-+        cpu: { "": "CPU", hud: "CPU", terminal: "cpu", cosmos: "Reactor", zen: "mind", xianxia: "灵力 Spirit", cyberpunk: "Neural core", wabisabi: "火 fire", artdeco: "Dynamo", gothic: "The great wheel", newspaper: "Processor index", wasteland: "Engine", observatory: "Clockwork", abyss: "Propulsion", siege: "Siege engines", sekiro: "体幹 Posture", pixelroom: "brain", gloam: "Pulse", vesper: "Pulse", moonwake: "Pace", theorem: "Will" },
-+        ram: { "": "Memory", hud: "MEM", terminal: "mem", cosmos: "Memory core", zen: "memory", xianxia: "神识 Sense", cyberpunk: "RAM", wabisabi: "水 water", artdeco: "Ledger", gothic: "The library", newspaper: "Memory futures", wasteland: "Supplies", observatory: "Tables", abyss: "Ballast", siege: "Provisions", sekiro: "Memories", pixelroom: "memory", gloam: "Echoes", vesper: "Memoirs", moonwake: "Scent", theorem: "Recall" },
-+        temp: { "": "Temperature", hud: "TEMP", terminal: "tmp", cosmos: "Hull temp", zen: "warmth", xianxia: "丹火 Pill fire", cyberpunk: "Heat", wabisabi: "湯 heat", artdeco: "Boiler", gothic: "The forge", newspaper: "Weather", wasteland: "Heat", observatory: "The lamp", abyss: "Coolant", siege: "Boiling oil", sekiro: "Flame Vent", pixelroom: "warmth", gloam: "Lampheat", vesper: "The hearth", moonwake: "Blood heat", theorem: "Friction" },
-+        disk: { "": "Disk", hud: "DISK", terminal: "dsk", cosmos: "Cargo", zen: "space", xianxia: "储物 Storage", cyberpunk: "Shards", wabisabi: "蔵 storehouse", artdeco: "Vault", gothic: "The crypt", newspaper: "Archives", wasteland: "Stash", observatory: "Star catalogue", abyss: "Hold", siege: "The armoury", sekiro: "Healing Gourd", pixelroom: "toy box", gloam: "Hollows", vesper: "The cellar", moonwake: "The den", theorem: "Volumes" },
-+        uptime: { "": "Up", hud: "UPTIME", terminal: "up", cosmos: "Mission time", zen: "awake", xianxia: "闭关 Seclusion", cyberpunk: "Jacked in", wabisabi: "時 hours", artdeco: "Open since", gothic: "Vigil", newspaper: "In print", wasteland: "Survived", observatory: "Observing", abyss: "Submerged", siege: "Under siege", sekiro: "Undying", pixelroom: "awake", gloam: "Lamps lit", vesper: "Awake", moonwake: "On the trail", theorem: "Proving" },
++        music: { "": "Now playing", hud: "Now playing", terminal: "~/music $ playerctl status", cosmos: "Transmission", zen: "listening", xianxia: "琴音 · Qin melody", cyberpunk: "Now playing // 再生中", wabisabi: "音 · sound", artdeco: "On the gramophone", gothic: "The choir sings", newspaper: "Topping the charts", wasteland: "Salvaged radio", observatory: "Music of the spheres", abyss: "Hydrophone", siege: "The minstrels play", sekiro: "笛 · A mournful whistle", pixelroom: "on the radio ♪", gloam: "A song from far below", vesper: "From the next room", moonwake: "A voice on the wind", theorem: "Harmonics", briar: "A tune over the wall" },
++        musicIdle: { "": "Nothing playing", hud: "No signal", terminal: "no players found", cosmos: "Silence between stars", zen: "quiet", xianxia: "琴弦静 · The strings are still", cyberpunk: "Dead air", wabisabi: "静寂 · stillness", artdeco: "The band is taking five", gothic: "The choir is silent", newspaper: "No music news today", wasteland: "Static on every frequency", observatory: "The spheres are silent", abyss: "Only whale song", siege: "The minstrels rest", sekiro: "Only the wind in the silver grass", pixelroom: "the radio is napping", gloam: "Only water dripping", vesper: "The piano is closed", moonwake: "No song tonight", theorem: "Silence, by definition", briar: "Only the crickets" },
++        sysmon: { "": "System", hud: "System status", terminal: "~ $ top -b -n1", cosmos: "Ship systems", zen: "", xianxia: "气海 · Sea of Qi", cyberpunk: "Cyberdeck // 電脳", wabisabi: "炉 · the hearth", artdeco: "The engine room", gothic: "The workings", newspaper: "Market report", wasteland: "Rig status", observatory: "The orrery", abyss: "Boat systems", siege: "The garrison", sekiro: "忍義手 · The Shinobi Prosthetic", pixelroom: "Mochi's computer", gloam: "The deep works", vesper: "Below stairs", moonwake: "Signs", theorem: "Quantities", briar: "The garden" },
++        quote: { "": "Dad joke", hud: "Side quest", terminal: "~ $ fortune", cosmos: "Incoming signal", zen: "a thought", xianxia: "箴言 · Proverb", cyberpunk: "Street talk // 噂", wabisabi: "言の葉 · words", artdeco: "Overheard at the speakeasy", gothic: "From the scriptorium", newspaper: "Funny pages", wasteland: "Scrawled on the wall", observatory: "From the almanac", abyss: "Overheard in the mess", siege: "Round the campfire", sekiro: "Hanbei the Undying says", pixelroom: "a silly joke", gloam: "Carved on the wall", vesper: "Overheard at dinner", moonwake: "Told round the fire", theorem: "Lemma", briar: "Said the thorn" },
++        cpu: { "": "CPU", hud: "CPU", terminal: "cpu", cosmos: "Reactor", zen: "mind", xianxia: "灵力 Spirit", cyberpunk: "Neural core", wabisabi: "火 fire", artdeco: "Dynamo", gothic: "The great wheel", newspaper: "Processor index", wasteland: "Engine", observatory: "Clockwork", abyss: "Propulsion", siege: "Siege engines", sekiro: "体幹 Posture", pixelroom: "brain", gloam: "Pulse", vesper: "Pulse", moonwake: "Pace", theorem: "Will", briar: "Growth" },
++        ram: { "": "Memory", hud: "MEM", terminal: "mem", cosmos: "Memory core", zen: "memory", xianxia: "神识 Sense", cyberpunk: "RAM", wabisabi: "水 water", artdeco: "Ledger", gothic: "The library", newspaper: "Memory futures", wasteland: "Supplies", observatory: "Tables", abyss: "Ballast", siege: "Provisions", sekiro: "Memories", pixelroom: "memory", gloam: "Echoes", vesper: "Memoirs", moonwake: "Scent", theorem: "Recall", briar: "Remembrance" },
++        temp: { "": "Temperature", hud: "TEMP", terminal: "tmp", cosmos: "Hull temp", zen: "warmth", xianxia: "丹火 Pill fire", cyberpunk: "Heat", wabisabi: "湯 heat", artdeco: "Boiler", gothic: "The forge", newspaper: "Weather", wasteland: "Heat", observatory: "The lamp", abyss: "Coolant", siege: "Boiling oil", sekiro: "Flame Vent", pixelroom: "warmth", gloam: "Lampheat", vesper: "The hearth", moonwake: "Blood heat", theorem: "Friction", briar: "Summer" },
++        disk: { "": "Disk", hud: "DISK", terminal: "dsk", cosmos: "Cargo", zen: "space", xianxia: "储物 Storage", cyberpunk: "Shards", wabisabi: "蔵 storehouse", artdeco: "Vault", gothic: "The crypt", newspaper: "Archives", wasteland: "Stash", observatory: "Star catalogue", abyss: "Hold", siege: "The armoury", sekiro: "Healing Gourd", pixelroom: "toy box", gloam: "Hollows", vesper: "The cellar", moonwake: "The den", theorem: "Volumes", briar: "Roots" },
++        uptime: { "": "Up", hud: "UPTIME", terminal: "up", cosmos: "Mission time", zen: "awake", xianxia: "闭关 Seclusion", cyberpunk: "Jacked in", wabisabi: "時 hours", artdeco: "Open since", gothic: "Vigil", newspaper: "In print", wasteland: "Survived", observatory: "Observing", abyss: "Submerged", siege: "Under siege", sekiro: "Undying", pixelroom: "awake", gloam: "Lamps lit", vesper: "Awake", moonwake: "On the trail", theorem: "Proving", briar: "In flower" },
          // The calendar's title.
 -        calendar: { "": "Calendar", hud: "Mission calendar", terminal: "~ $ cal", cosmos: "Stardate", zen: "days", xianxia: "历 · Almanac", cyberpunk: "Schedule // 予定", wabisabi: "暦 · the days", artdeco: "Engagements", gothic: "The book of hours", newspaper: "Today's date", wasteland: "Days survived", observatory: "The ephemeris", abyss: "Dive log", siege: "Days of the siege", sekiro: "暦 · The seasons turn", pixelroom: "calendar ♡", gloam: "The turning days" },
-+        calendar: { "": "Calendar", hud: "Mission calendar", terminal: "~ $ cal", cosmos: "Stardate", zen: "days", xianxia: "历 · Almanac", cyberpunk: "Schedule // 予定", wabisabi: "暦 · the days", artdeco: "Engagements", gothic: "The book of hours", newspaper: "Today's date", wasteland: "Days survived", observatory: "The ephemeris", abyss: "Dive log", siege: "Days of the siege", sekiro: "暦 · The seasons turn", pixelroom: "calendar ♡", gloam: "The turning days", vesper: "Engagements", moonwake: "The month's moons", theorem: "The sequence" },
++        calendar: { "": "Calendar", hud: "Mission calendar", terminal: "~ $ cal", cosmos: "Stardate", zen: "days", xianxia: "历 · Almanac", cyberpunk: "Schedule // 予定", wabisabi: "暦 · the days", artdeco: "Engagements", gothic: "The book of hours", newspaper: "Today's date", wasteland: "Days survived", observatory: "The ephemeris", abyss: "Dive log", siege: "Days of the siege", sekiro: "暦 · The seasons turn", pixelroom: "calendar ♡", gloam: "The turning days", vesper: "Engagements", moonwake: "The month's moons", theorem: "The sequence", briar: "Seasons" },
          // The control centre's notifications, and what it says when there are none
          // (%u is the user's name).
 -        notifications: { "": "Notifications", hud: "Quest log", terminal: "~ $ mail", cosmos: "Incoming transmissions", zen: "messages", xianxia: "传书 · Flying letters", cyberpunk: "Incoming // 着信", wabisabi: "便り · letters", artdeco: "Telegrams", gothic: "Tidings", newspaper: "Stop press", wasteland: "Radio chatter", observatory: "Correspondence", abyss: "Radio room", siege: "Dispatches", sekiro: "書状 · Missives", pixelroom: "letters", gloam: "Whispers" },
 -        notifyIdle: { "": "You're all caught up", hud: "No active quests", terminal: "No mail for %u", cosmos: "Only the hum of the void", zen: "nothing to attend to", xianxia: "清静 · All is still", cyberpunk: "No new messages // 着信なし", wabisabi: "便りのないのは良い便り · no news is good news", artdeco: "No telegrams this evening", gothic: "The bell is silent", newspaper: "Nothing fit to print", wasteland: "Nobody's out there", observatory: "Nothing by the evening post", abyss: "Only static from the surface", siege: "No riders at the gate", sekiro: "No word from the castle", pixelroom: "no letters today ♡", gloam: "Nothing stirs" },
-+        notifications: { "": "Notifications", hud: "Quest log", terminal: "~ $ mail", cosmos: "Incoming transmissions", zen: "messages", xianxia: "传书 · Flying letters", cyberpunk: "Incoming // 着信", wabisabi: "便り · letters", artdeco: "Telegrams", gothic: "Tidings", newspaper: "Stop press", wasteland: "Radio chatter", observatory: "Correspondence", abyss: "Radio room", siege: "Dispatches", sekiro: "書状 · Missives", pixelroom: "letters", gloam: "Whispers", vesper: "Calling cards", moonwake: "Tracks", theorem: "Correspondences" },
-+        notifyIdle: { "": "You're all caught up", hud: "No active quests", terminal: "No mail for %u", cosmos: "Only the hum of the void", zen: "nothing to attend to", xianxia: "清静 · All is still", cyberpunk: "No new messages // 着信なし", wabisabi: "便りのないのは良い便り · no news is good news", artdeco: "No telegrams this evening", gothic: "The bell is silent", newspaper: "Nothing fit to print", wasteland: "Nobody's out there", observatory: "Nothing by the evening post", abyss: "Only static from the surface", siege: "No riders at the gate", sekiro: "No word from the castle", pixelroom: "no letters today ♡", gloam: "Nothing stirs", vesper: "No callers tonight", moonwake: "Fresh snow, no tracks", theorem: "Nothing left to prove" },
++        notifications: { "": "Notifications", hud: "Quest log", terminal: "~ $ mail", cosmos: "Incoming transmissions", zen: "messages", xianxia: "传书 · Flying letters", cyberpunk: "Incoming // 着信", wabisabi: "便り · letters", artdeco: "Telegrams", gothic: "Tidings", newspaper: "Stop press", wasteland: "Radio chatter", observatory: "Correspondence", abyss: "Radio room", siege: "Dispatches", sekiro: "書状 · Missives", pixelroom: "letters", gloam: "Whispers", vesper: "Calling cards", moonwake: "Tracks", theorem: "Correspondences", briar: "Notes on the gate" },
++        notifyIdle: { "": "You're all caught up", hud: "No active quests", terminal: "No mail for %u", cosmos: "Only the hum of the void", zen: "nothing to attend to", xianxia: "清静 · All is still", cyberpunk: "No new messages // 着信なし", wabisabi: "便りのないのは良い便り · no news is good news", artdeco: "No telegrams this evening", gothic: "The bell is silent", newspaper: "Nothing fit to print", wasteland: "Nobody's out there", observatory: "Nothing by the evening post", abyss: "Only static from the surface", siege: "No riders at the gate", sekiro: "No word from the castle", pixelroom: "no letters today ♡", gloam: "Nothing stirs", vesper: "No callers tonight", moonwake: "Fresh snow, no tracks", theorem: "Nothing left to prove", briar: "Nobody on the path" },
          // The app launcher: its title, what its search field asks, and what
          // it says when nothing matches.
 -        launcher: { "": "Applications", hud: "Inventory", terminal: "~ $ ls /usr/share/applications", cosmos: "Launch bay", zen: "tools", xianxia: "法宝 · Treasures", cyberpunk: "Programs // プログラム", wabisabi: "道具 · tools", artdeco: "The directory", gothic: "The reliquary", newspaper: "Classifieds", wasteland: "Salvage", observatory: "Instruments", abyss: "Equipment locker", siege: "The arsenal", sekiro: "忍具 · Shinobi Tools", pixelroom: "toy box", gloam: "The satchel" },
 -        launcherSearch: { "": "Search apps", hud: "Search inventory", terminal: "find -iname …", cosmos: "Set a course", zen: "seek", xianxia: "Call a treasure by name", cyberpunk: "Query // 検索", wabisabi: "探す · seek", artdeco: "Which floor?", gothic: "Seek, and ye shall find", newspaper: "Search the classifieds", wasteland: "Rummage through the scrap", observatory: "Find it in the catalogue", abyss: "Ping for a contact", siege: "Name your weapon", sekiro: "Choose a tool", pixelroom: "what shall we play?", gloam: "Feel about in the dark" },
 -        launcherEmpty: { "": "No apps match", hud: "Item not found", terminal: "find: no matches", cosmos: "Nothing on the scanners", zen: "nothing here", xianxia: "无 · Nothing answers the call", cyberpunk: "No signal // 該当なし", wabisabi: "無 · nothing", artdeco: "There's no such floor", gothic: "It is written nowhere", newspaper: "No such listing", wasteland: "Nothing worth salvaging", observatory: "No such star in the catalogue", abyss: "No contact", siege: "No such weapon in the arsenal", sekiro: "Nothing but ash", pixelroom: "not in the toy box", gloam: "Nothing but dust" }
-+        launcher: { "": "Applications", hud: "Inventory", terminal: "~ $ ls /usr/share/applications", cosmos: "Launch bay", zen: "tools", xianxia: "法宝 · Treasures", cyberpunk: "Programs // プログラム", wabisabi: "道具 · tools", artdeco: "The directory", gothic: "The reliquary", newspaper: "Classifieds", wasteland: "Salvage", observatory: "Instruments", abyss: "Equipment locker", siege: "The arsenal", sekiro: "忍具 · Shinobi Tools", pixelroom: "toy box", gloam: "The satchel", vesper: "The study", moonwake: "The cache", theorem: "Instruments" },
-+        launcherSearch: { "": "Search apps", hud: "Search inventory", terminal: "find -iname …", cosmos: "Set a course", zen: "seek", xianxia: "Call a treasure by name", cyberpunk: "Query // 検索", wabisabi: "探す · seek", artdeco: "Which floor?", gothic: "Seek, and ye shall find", newspaper: "Search the classifieds", wasteland: "Rummage through the scrap", observatory: "Find it in the catalogue", abyss: "Ping for a contact", siege: "Name your weapon", sekiro: "Choose a tool", pixelroom: "what shall we play?", gloam: "Feel about in the dark", vesper: "Ring for something", moonwake: "Pick up a scent", theorem: "Let x be…" },
-+        launcherEmpty: { "": "No apps match", hud: "Item not found", terminal: "find: no matches", cosmos: "Nothing on the scanners", zen: "nothing here", xianxia: "无 · Nothing answers the call", cyberpunk: "No signal // 該当なし", wabisabi: "無 · nothing", artdeco: "There's no such floor", gothic: "It is written nowhere", newspaper: "No such listing", wasteland: "Nothing worth salvaging", observatory: "No such star in the catalogue", abyss: "No contact", siege: "No such weapon in the arsenal", sekiro: "Nothing but ash", pixelroom: "not in the toy box", gloam: "Nothing but dust", vesper: "Not in this house", moonwake: "The trail goes cold", theorem: "No solution" }
++        launcher: { "": "Applications", hud: "Inventory", terminal: "~ $ ls /usr/share/applications", cosmos: "Launch bay", zen: "tools", xianxia: "法宝 · Treasures", cyberpunk: "Programs // プログラム", wabisabi: "道具 · tools", artdeco: "The directory", gothic: "The reliquary", newspaper: "Classifieds", wasteland: "Salvage", observatory: "Instruments", abyss: "Equipment locker", siege: "The arsenal", sekiro: "忍具 · Shinobi Tools", pixelroom: "toy box", gloam: "The satchel", vesper: "The study", moonwake: "The cache", theorem: "Instruments", briar: "The potting shed" },
++        launcherSearch: { "": "Search apps", hud: "Search inventory", terminal: "find -iname …", cosmos: "Set a course", zen: "seek", xianxia: "Call a treasure by name", cyberpunk: "Query // 検索", wabisabi: "探す · seek", artdeco: "Which floor?", gothic: "Seek, and ye shall find", newspaper: "Search the classifieds", wasteland: "Rummage through the scrap", observatory: "Find it in the catalogue", abyss: "Ping for a contact", siege: "Name your weapon", sekiro: "Choose a tool", pixelroom: "what shall we play?", gloam: "Feel about in the dark", vesper: "Ring for something", moonwake: "Pick up a scent", theorem: "Let x be…", briar: "Whisper a name" },
++        launcherEmpty: { "": "No apps match", hud: "Item not found", terminal: "find: no matches", cosmos: "Nothing on the scanners", zen: "nothing here", xianxia: "无 · Nothing answers the call", cyberpunk: "No signal // 該当なし", wabisabi: "無 · nothing", artdeco: "There's no such floor", gothic: "It is written nowhere", newspaper: "No such listing", wasteland: "Nothing worth salvaging", observatory: "No such star in the catalogue", abyss: "No contact", siege: "No such weapon in the arsenal", sekiro: "Nothing but ash", pixelroom: "not in the toy box", gloam: "Nothing but dust", vesper: "Not in this house", moonwake: "The trail goes cold", theorem: "No solution", briar: "Lost in the thicket" }
      })
  
      function word(key, themeId) {
@@ -288,7 +308,7 @@
  import qs.modules.lock.themes.observatory as ObservatoryTheme
 --- a/modules/power/PowerMenu.qml
 +++ b/modules/power/PowerMenu.qml
-@@ -467,11 +467,38 @@
+@@ -467,11 +467,47 @@
              sekiro: sekiroScene,
              xianxia: xianxiaScene,
              pixelroom: pixelRoomScene,
@@ -296,7 +316,8 @@
 +            gloam: gloamScene,
 +            vesper: vesperScene,
 +            moonwake: moonwakeScene,
-+            theorem: theoremScene
++            theorem: theoremScene,
++            briar: briarScene
          })[root.themeId] ?? plainScene
      }
  
@@ -325,18 +346,27 @@
 +    }
 +
 +    Component {
++        id: briarScene
++        NightPower {
++            kind: "briar"
++            menu: root
++        }
++    }
++
++    Component {
          id: gloamScene
          GloamPower {
              menu: root
 --- a/modules/wallpaper/PickerSettings.qml
 +++ b/modules/wallpaper/PickerSettings.qml
-@@ -62,6 +62,9 @@
+@@ -62,6 +62,10 @@
          { key: "fire", label: "Fire", note: "The old picture burns away from the bottom up, embers and sparks." },
          { key: "pixels", label: "Pixels", note: "The old picture breaks into pixel blocks from the bottom left, each flashing pink as it goes." },
          { key: "lamplight", label: "Lamplight", note: "Pools of lamplight open one by one across the dark until the new picture is lit." },
 +        { key: "curtain", label: "Curtain", note: "Velvet curtains close on the old picture and open on the new one." },
 +        { key: "moonrise", label: "Moonrise", note: "A moon comes up over the bottom edge and grows, the new picture in its face." },
 +        { key: "proof", label: "Proof", note: "A ruled star turns as it widens, the new picture inside its lines." },
++        { key: "bloom", label: "Bloom", note: "A five-petaled rose opens from the middle, the new picture on its petals." },
          { key: "random", label: "Random", note: "A different one every time." }
      ]
      readonly property int transitionIndex: Math.max(0, transitionOptions.findIndex(t => t.key === SettingsConfig.wallpaperTransition))
@@ -347,7 +377,7 @@
              // Transition per desktop theme (see the shader), or with none
              // the one chosen in the picker's settings.
 -            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, siege: 15, pixelroom: 16, gloam: 17 })
-+            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, siege: 15, pixelroom: 16, gloam: 17, vesper: 18, moonwake: 19, theorem: 20 })
++            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, siege: 15, pixelroom: 16, gloam: 17, vesper: 18, moonwake: 19, theorem: 20, briar: 21 })
              readonly property int mode: Services.DesktopTheme.enabled ? (modes[Services.DesktopTheme.theme] ?? 0) : Services.WallpaperEngine.transitionMode
  
              property Wall front: imgA
@@ -359,11 +389,11 @@
      //       "" as they are, "neon", "muted", "gilt", "jewel", "print",
 -    //       "dusty", "brass", "lume", "gloam", "heraldic" or "shinobi".
 +    //       "dusty", "brass", "lume", "gloam", "heraldic", "shinobi",
-+    //       "vesper", "moonwake" or "theorem".
++    //       "vesper", "moonwake", "theorem" or "briar".
      // A colour role is a Colors name, or "accent" / "accent2" for the
      // theme's toned accents.
      readonly property var themes: [
-@@ -399,6 +400,57 @@
+@@ -399,6 +400,74 @@
                  { icon: "schedule", text: "A lamplit clock with a seed lit for each hour" },
                  { icon: "lock", text: "A lock whose lamp brightens as you type, and a power menu of five lamps" }
              ]
@@ -418,20 +448,38 @@
 +                { icon: "schedule", text: "A figure for a clock, one line for each hour" },
 +                { icon: "lock", text: "A lock that draws a line for each character, and a pentagon for a power menu" }
 +            ]
++        },
++        {
++            id: "briar",
++            name: "Briar",
++            tagline: "A garden gone wild by night",
++            icon: "local_florist",
++            lockTheme: "briar",
++            tone: "briar",
++            description: "A garden nobody has tended in a hundred years: thorned vines climb the sides of the screen, in flower here and there. Its clock's wild rose is shut at noon and open wide at midnight; its lock is an overgrown path with a door ajar at the end, where the rose opens as you type; and its power menu is an arch of five roses.",
++            hypr: { rounding: 14, range: 28, power: 3, glow: "accent", glowAlpha: "33", inactive: "08060c88", dim: 0.08, border: { active: ["accent", "accent2"], angle: 90, inactive: "surface_container_high", inactiveAlpha: "cc" } },
++            bar: { shape: "nocturne", font: "Almendra", uiFont: "Alegreya", weight: Font.Medium, sizeDelta: 0, letterSpacing: 0.3, border: 1, borderRole: "accent", borderAlpha: 0.55 },
++            changes: [
++                { icon: "rounded_corner", text: "Rounded windows edged from orchid to rose white" },
++                { icon: "local_florist", text: "Thorned vines and a wild rose over the wallpaper" },
++                { icon: "schedule", text: "A clock whose rose opens towards midnight" },
++                { icon: "lock", text: "An overgrown path for a lock, and an arch of roses for a power menu" }
++            ]
          }
      ]
  
-@@ -557,6 +609,9 @@
+@@ -557,6 +626,10 @@
      //          wallpaper doesn't colour it at all.
      //   gloam: the pale green-blue of ferns by lamplight (a breath of the
      //          wallpaper in it), and the lamps' own warm light beside it.
++    //   briar: orchid and rose white (as below).
 +    //   vesper, moonwake, theorem: wine red and candlelight, frost and
 +    //          moonlight, violet and gold (a breath of the wallpaper in the
 +    //          first of each).
      //   shinobi: the crimson of a deathblow (a breath of the wallpaper in
      //          it), with the wallpaper's colour beside it as the season on
      //          the land: maple, sakura, pine, moonlit indigo; never red, and
-@@ -596,6 +651,12 @@
+@@ -596,6 +669,14 @@
              return Qt.color("#ff8fb1");
          case "gloam":
              return Qt.tint(Qt.color("#7fc4bd"), Colors.withAlpha(Colors.primary, 0.15));
@@ -441,10 +489,12 @@
 +            return Qt.tint(Qt.color("#9dbccf"), Colors.withAlpha(Colors.primary, 0.12));
 +        case "theorem":
 +            return Qt.tint(Qt.color("#ab9af4"), Colors.withAlpha(Colors.primary, 0.08));
++        case "briar":
++            return Qt.tint(Qt.color("#d495cf"), Colors.withAlpha(Colors.primary, 0.08));
          case "shinobi":
              return Qt.tint(Qt.hsla(0.994, 0.74, _dark ? 0.54 : 0.4, 1), Colors.withAlpha(Colors.primary, 0.06));
          default:
-@@ -645,6 +706,12 @@
+@@ -645,6 +726,14 @@
              return Qt.color("#fbe5b8");
          case "gloam":
              return Qt.color("#ffd58a");
@@ -454,12 +504,14 @@
 +            return Qt.color("#f4f1e0");
 +        case "theorem":
 +            return Qt.color("#ffe9b0");
++        case "briar":
++            return Qt.color("#ffdcec");
          case "shinobi": {
              // The season beside the blood: never red itself.
              const reddish = h => h > 0.93 || h < 0.05;
 --- a/services/LockScreen.qml
 +++ b/services/LockScreen.qml
-@@ -170,6 +170,33 @@
+@@ -170,6 +170,42 @@
              source: Qt.resolvedUrl("../modules/lock/themes/gloam/GloamSurface.qml"),
              introMs: 1250, outroMs: 800, rewardBaseMs: 1000, rewardLevelUpMs: 600, rewardAchievementMs: 400,
              ambient: true
@@ -490,6 +542,15 @@
 +            source: Qt.resolvedUrl("../modules/lock/themes/nocturne/TheoremSurface.qml"),
 +            introMs: 1250, outroMs: 800, rewardBaseMs: 1000, rewardLevelUpMs: 600, rewardAchievementMs: 400,
 +            ambient: true
++        },
++        {
++            id: "briar",
++            name: "The Garden Door",
++            tagline: "Briar · mind the thorns",
++            description: "The desktop gives way to an overgrown garden, with a door ajar at the end of the path. The rose opens with every character; three small ones are the tries you have left, and a wrong password shuts one.",
++            source: Qt.resolvedUrl("../modules/lock/themes/nocturne/BriarSurface.qml"),
++            introMs: 1250, outroMs: 800, rewardBaseMs: 1000, rewardLevelUpMs: 600, rewardAchievementMs: 400,
++            ambient: true
          }
      ]
  
@@ -501,7 +562,7 @@
          siege: "for the realm! ⚔️", sekiro: "hesitation is defeat 🗡️", pixelroom: "welcome to our room ♡",
 -        gloam: "i kept a lamp lit for you"
 +        gloam: "i kept a lamp lit for you", vesper: "good evening. do come in",
-+        moonwake: "awoo? …awoo!", theorem: "therefore: treats"
++        moonwake: "awoo? …awoo!", theorem: "therefore: treats", briar: "i know a way through"
      })
  
      function fill(text, vars) {
@@ -512,7 +573,7 @@
      // in its order), the one set in the picker's settings, and with "random"
      // the one picked for this change: every screen plays the same one.
 -    readonly property var transitions: ["grow", "tiles", "scan", "warp", "fade", "ink", "glitch", "fusuma", "fan", "glass", "press", "dust", "rule", "tide", "lotus", "fire", "pixels", "lamplight"]
-+    readonly property var transitions: ["grow", "tiles", "scan", "warp", "fade", "ink", "glitch", "fusuma", "fan", "glass", "press", "dust", "rule", "tide", "lotus", "fire", "pixels", "lamplight", "curtain", "moonrise", "proof"]
++    readonly property var transitions: ["grow", "tiles", "scan", "warp", "fade", "ink", "glitch", "fusuma", "fan", "glass", "press", "dust", "rule", "tide", "lotus", "fire", "pixels", "lamplight", "curtain", "moonrise", "proof", "bloom"]
      property int pickedTransition: 0
      readonly property int transitionMode: SettingsConfig.wallpaperTransition === "random" ? pickedTransition
          : Math.max(0, transitions.indexOf(SettingsConfig.wallpaperTransition))
@@ -524,13 +585,13 @@
          zen: "waterwheel", wabisabi: "waterwheel", xianxia: "waterwheel", sekiro: "waterwheel",
 -        siege: "waterwheel", gloam: "waterwheel",
 +        siege: "waterwheel", gloam: "waterwheel", moonwake: "waterwheel",
-+        vesper: "gris", theorem: "default",
++        vesper: "gris", theorem: "default", briar: "gris",
          cosmos: "default", observatory: "default", newspaper: "default", abyss: "default", gothic: "default",
          pixelroom: "pixel"
      })
 --- a/shaders/wallpaper_transition.frag
 +++ b/shaders/wallpaper_transition.frag
-@@ -39,6 +39,12 @@
+@@ -39,6 +39,14 @@
  //  17 lamplight - the old picture dims, and pools of lamplight open across
  //              it one after another, warm at the rim, the new picture in
  //              them, until they meet (Gloam)
@@ -540,10 +601,12 @@
 +//              picture in its face (Moonwake)
 +//  20 proof  - a ruled twelve-pointed star turns as it widens, the new
 +//              picture inside it (Theorem)
++//  21 bloom  - a five-petaled rose opens from the middle, turning as it
++//              does, the new picture on its petals (Briar)
  // Only drawn while a transition runs; the wallpaper is a plain Image otherwise.
  
  layout(location = 0) in vec2 qt_TexCoord0;
-@@ -340,6 +346,47 @@
+@@ -340,6 +348,66 @@
          float running = step(0.001, p) * step(p, 0.999);
          a.rgb *= 1.0 - 0.6 * smoothstep(0.0, 0.35, p);
          edge = vec3(1.0, 0.78, 0.46) * exp(-abs(inside) * 34.0) * 0.55 * running * (1.0 - p * 0.6);
@@ -588,6 +651,25 @@
 +            + 0.3 * exp(-abs(f - 1.0) * slot * 0.5 * d * 420.0) * step(d, R);
 +        a.rgb *= 1.0 - 0.45 * smoothstep(0.0, 0.3, p);
 +        edge = mix(ubuf.edgeColor.rgb, vec3(1.0, 0.92, 0.7), 0.4) * (rule + 0.16 * exp(-abs(dist) * 24.0)) * running;
++    } else if (mode == 21) {
++        float d = length(c);
++        float an = atan(c.y, c.x) + 0.9 * (1.0 - p);
++        float running = step(0.001, p) * step(p, 0.999);
++        // Three rings of petals, the outer ones first.
++        float rim = 0.0, shade = 0.0;
++        m = 0.0;
++        for (int i = 0; i < 3; i++) {
++            float fi = float(i);
++            float R = p * maxR * (1.95 - 0.55 * fi) * (0.62 + 0.38 * sqrt(abs(cos((an + fi * 0.63) * 2.5))));
++            m = max(m, smoothstep(0.003, -0.003, d - R));
++            rim = max(rim, exp(-abs(d - R) * 260.0));
++            shade = max(shade, 0.4 * exp(-max(d - R, 0.0) * 16.0) * step(R, d));
++        }
++        m = max(m, step(0.999, p));
++        float fade = running * (1.0 - smoothstep(0.55, 1.0, p));
++        a.rgb *= 1.0 - 0.45 * smoothstep(0.0, 0.3, p);
++        b.rgb = mix(b.rgb, vec3(1.0, 0.86, 0.93) * (0.75 + 0.25 * noise(c * 9.0)), 0.55 * (1.0 - smoothstep(0.05, 0.5, p))) * (1.0 - shade * fade);
++        edge = vec3(1.0, 0.86, 0.93) * rim * 0.75 * running;
      } else {
          float r = p * maxR * 1.05;
          m = smoothstep(r, r - 0.04, length(c));

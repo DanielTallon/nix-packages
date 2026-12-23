@@ -228,7 +228,7 @@ in
         type = lib.types.nullOr (lib.types.enum [
           "hud" "terminal" "cosmos" "zen" "xianxia" "cyberpunk" "wabisabi" "artdeco"
           "gothic" "newspaper" "wasteland" "observatory" "abyss" "siege" "sekiro"
-          "pixelroom" "gloam" "vesper" "moonwake" "theorem"
+          "pixelroom" "gloam" "vesper" "moonwake" "theorem" "briar"
         ]);
         default = null;
         example = "cyberpunk";
@@ -280,6 +280,8 @@ in
             tonight's moon in its real phase top right.
           - `"theorem"` (Theorem): compass arcs and ruled stars of violet and
             gold light in the corners.
+          - `"briar"` (Briar): thorned vines in flower up both sides, and a
+            wild rose top right that opens towards midnight.
           - `null`: no theme, the picker as it was.
 
           The levels and ranks some themes show come from the rice's lock

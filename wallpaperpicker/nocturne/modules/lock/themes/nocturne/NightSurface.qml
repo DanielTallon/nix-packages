@@ -8,7 +8,7 @@ import qs.services as Services
 //
 // The nocturnes' lock: the desktop gives way to the theme's place, with its
 // mark over the time. Each character puts a light on the line and brings the
-// mark on (the candle flares, the moon waxes, the figure gains a line); the
+// mark on (the candle flares, the moon waxes, the figure gains a line, the rose opens); the
 // small marks top left are the tries left, lit or out.
 //
 // Theme contract (see ThemeHost): ctx, shot, shown, still, minScale.
@@ -126,7 +126,7 @@ Item {
             y: parent.height * 0.07
             size: 200 * root.sc
             lit: root.granted ? 1 : root.ctx.denying ? 0 : root.kind === "vesper" ? 0.45 + 0.5 * typed : 0.6 + 0.4 * typed
-            value: root.kind === "vesper" ? 1 : root.kind === "moonwake" ? 0.08 + 0.92 * typed : typed
+            value: root.kind === "vesper" ? 1 : root.kind === "moonwake" ? 0.08 + 0.92 * typed : root.kind === "briar" ? 0.12 + 0.88 * typed : typed
             Behavior on lit { NumberAnimation { duration: 260 } }
             Behavior on value { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         }
@@ -222,13 +222,13 @@ Item {
                 Repeater {
                     model: 20
 
-                    Rectangle {
+                    NightBead {
                         required property int index
                         visible: index < root.ctx.cells
-                        width: 11 * root.sc
-                        height: 15 * root.sc
-                        radius: width / 2
-                        color: root.ctx.denying ? root.pal.dark : root.pal.light
+                        kind: root.kind
+                        size: 11 * root.sc
+                        spent: root.ctx.denying
+                        still: root.still
                         opacity: root.verifying ? 0.55 + 0.45 * Math.sin(root.ctx.ambientTime * 6 - index * 0.7) : 1
                     }
                 }
