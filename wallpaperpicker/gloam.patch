@@ -1,0 +1,1114 @@
+--- a/components/PanelDecor.qml
++++ b/components/PanelDecor.qml
+@@ -2,6 +2,7 @@
+ import QtQuick
+ import QtQuick.Shapes
+ import qs.colors
++import qs.modules.lock.themes.gloam
+ import qs.modules.lock.themes.pixelroom
+ import qs.services as Services
+ 
+@@ -20,14 +21,13 @@
+ // Observatory: an engraved double rim, graduated along the head like an
+ // instrument's limb, with a star at its middle. Abyss: a lume hairline, a
+ // lit status strip, a sonar ping in the far corner and the title on an
+-// instrument label. Devaloka: a gold rim lined inside, temple borders
+-// hanging from the head and standing along the foot like a sari's, and a
+-// lotus at the middle of the head. Siege: iron straps nailed over the
++// instrument label. Siege: iron straps nailed over the
+ // corners, battlements along the head and the shield of your arms at its
+ // middle. Sekiro: a fine line inside the rim and a posture gauge at the
+ // middle of the head, its chevrons at its reach. Pixel Room: a candy-pink
+ // line stepped in at the corners like pixel art, a heart at the middle of
+-// the head.
++// the head. Gloam: a hairline and a small lamp, lit, at the middle of the
++// head.
+ Item {
+     id: decor
+ 
+@@ -63,7 +63,7 @@
+         border.width: 1
+         border.color: decor.shape === "print" ? Colors.withAlpha(decor.accent2, 0.45)
+             : decor.shape === "lume" ? Colors.withAlpha(decor.accent2, 0.4)
+-            : Colors.withAlpha(decor.accent, decor.shape === "square" ? 0.5 : decor.shape === "seal" ? 0.55 : decor.shape === "neon" ? 0.6 : decor.shape === "pebble" ? 0.28 : decor.shape === "plate" ? 0.45 : decor.shape === "scale" || decor.shape === "zari" || decor.shape === "crenel" || decor.shape === "posture" ? 0.6 : 0.32)
++            : Colors.withAlpha(decor.accent, decor.shape === "square" ? 0.5 : decor.shape === "seal" ? 0.55 : decor.shape === "neon" ? 0.6 : decor.shape === "pebble" ? 0.28 : decor.shape === "plate" ? 0.45 : decor.shape === "scale" || decor.shape === "crenel" || decor.shape === "posture" ? 0.6 : 0.32)
+     }
+ 
+     // Only the theme's own decoration is built (one Loader): every theme's,
+@@ -83,13 +83,26 @@
+             plate: plateDecor,
+             scale: scaleDecor,
+             lume: lumeDecor,
+-            zari: zariDecor,
+             crenel: crenelDecor,
+             posture: postureDecor,
+-            pixel: pixelDecor
++            pixel: pixelDecor,
++            frond: frondDecor
+         })[decor.shape] ?? null
+     }
+ 
++    // Gloam: a small lamp hung from the middle of the head.
++    Component {
++        id: frondDecor
++
++        Item {
++            GloamPod {
++                x: (decor.width - width) / 2
++                size: 9
++                thread: 4
++            }
++        }
++    }
++
+     component Seam: ShapePath {
+         fillColor: "transparent"
+         strokeColor: Colors.withAlpha(decor.gold, 0.9)
+@@ -690,63 +703,6 @@
+             }
+         }
+     }
+-
+-    // Devaloka: a second rule inside the rim, temple borders hanging from
+-    // the head (parted for a lotus at its middle) and standing along the
+-    // foot.
+-    Component {
+-        id: zariDecor
+-
+-        Item {
+-            id: zari
+-
+-            readonly property real inset: Math.max(12, decor.radius + 4)
+-
+-            Rectangle {
+-                anchors.fill: parent
+-                anchors.margins: 5
+-                radius: Math.max(0, decor.radius - 4)
+-                color: "transparent"
+-                border.width: 1
+-                border.color: Colors.withAlpha(decor.accent, 0.25)
+-            }
+-
+-            Repeater {
+-                model: 2
+-
+-                TempleBorder {
+-                    required property int index
+-                    x: index === 0 ? zari.inset : decor.width / 2 + 16
+-                    y: 1
+-                    width: decor.width / 2 - 16 - zari.inset
+-                    height: 4
+-                    step: 6
+-                    down: true
+-                    rule: 0
+-                    color: Colors.withAlpha(decor.accent, 0.5)
+-                }
+-            }
+-
+-            TempleBorder {
+-                x: zari.inset
+-                y: decor.height - height - 1
+-                width: decor.width - 2 * zari.inset
+-                height: 3
+-                step: 6
+-                rule: 0
+-                color: Colors.withAlpha(decor.accent, 0.35)
+-            }
+-
+-            Lotus {
+-                x: (decor.width - width) / 2
+-                y: 1
+-                width: 22
+-                height: 14
+-                stroke: Colors.withAlpha(decor.accent, 0.85)
+-                fill: Colors.withAlpha(decor.accent2, 0.3)
+-            }
+-        }
+-    }
+ 
+     // Siege: a finer steel line inside the rim, battlements along the head
+     // (parted for the shield of your arms), and an iron strap nailed over
+--- a/modules/desktoptheme/ThemeLayer.qml
++++ b/modules/desktoptheme/ThemeLayer.qml
+@@ -37,10 +37,10 @@
+         wasteland: wastelandLayer,
+         observatory: observatoryLayer,
+         abyss: abyssLayer,
+-        devaloka: devalokaLayer,
+         siege: siegeLayer,
+         sekiro: sekiroLayer,
+-        pixelroom: pixelRoomLayer
++        pixelroom: pixelRoomLayer,
++        gloam: gloamLayer
+     })
+ 
+     onThemeIdChanged: replay()
+@@ -182,8 +182,8 @@
+     }
+ 
+     Component {
+-        id: devalokaLayer
+-        DevalokaLayer {
++        id: siegeLayer
++        SiegeLayer {
+             boot: root.boot
+             now: clock.date
+             pxScale: root.pxScale
+@@ -191,8 +191,8 @@
+     }
+ 
+     Component {
+-        id: siegeLayer
+-        SiegeLayer {
++        id: sekiroLayer
++        SekiroLayer {
+             boot: root.boot
+             now: clock.date
+             pxScale: root.pxScale
+@@ -200,8 +200,8 @@
+     }
+ 
+     Component {
+-        id: sekiroLayer
+-        SekiroLayer {
++        id: pixelRoomLayer
++        PixelRoomLayer {
+             boot: root.boot
+             now: clock.date
+             pxScale: root.pxScale
+@@ -209,8 +209,8 @@
+     }
+ 
+     Component {
+-        id: pixelRoomLayer
+-        PixelRoomLayer {
++        id: gloamLayer
++        GloamLayer {
+             boot: root.boot
+             now: clock.date
+             pxScale: root.pxScale
+--- a/modules/desktopwidgets/ClockWidget.qml
++++ b/modules/desktopwidgets/ClockWidget.qml
+@@ -20,7 +20,7 @@
+ 
+     Loader {
+         id: face
+-        sourceComponent: ({ hud: hud, terminal: terminal, cosmos: cosmos, zen: zen, xianxia: xianxia, cyberpunk: neon, wabisabi: wabi, artdeco: deco, gothic: gothic, newspaper: broadsheet, wasteland: wasteland, observatory: observatory, abyss: abyss, devaloka: devaloka, siege: siege, sekiro: sekiro, pixelroom: pixelroom })[root.themeId] ?? plain
++        sourceComponent: ({ hud: hud, terminal: terminal, cosmos: cosmos, zen: zen, xianxia: xianxia, cyberpunk: neon, wabisabi: wabi, artdeco: deco, gothic: gothic, newspaper: broadsheet, wasteland: wasteland, observatory: observatory, abyss: abyss, siege: siege, sekiro: sekiro, pixelroom: pixelroom, gloam: gloam })[root.themeId] ?? plain
+     }
+ 
+     Component {
+@@ -84,6 +84,11 @@
+     }
+ 
+     Component {
++        id: gloam
++        GloamClock { now: clock.date }
++    }
++
++    Component {
+         id: observatory
+         ObservatoryClock { now: clock.date }
+     }
+@@ -94,11 +99,6 @@
+     }
+ 
+     Component {
+-        id: devaloka
+-        DevalokaClock { now: clock.date }
+-    }
+-
+-    Component {
+         id: siege
+         SiegeClock { now: clock.date }
+     }
+--- a/modules/desktopwidgets/MusicWidget.qml
++++ b/modules/desktopwidgets/MusicWidget.qml
+@@ -53,7 +53,7 @@
+                 elide: Text.ElideRight
+                 font.family: root.st.font
+                 font.pixelSize: 12
+-                font.italic: ["scroll", "lancet", "clipping", "brass", "patta", "banner"].includes(root.st.frame)
++                font.italic: ["scroll", "lancet", "clipping", "brass", "frond", "banner"].includes(root.st.frame)
+                 color: Colors.withAlpha(root.ink, 0.7)
+             }
+ 
+@@ -108,7 +108,7 @@
+                             Rectangle {
+                                 anchors.fill: parent
+                                 visible: button.main && root.st.frame !== "console" && root.st.frame !== "bare"
+-                                radius: ({ chamfer: 0, neon: 0, gilt: 0, clipping: 0, scroll: 4, lancet: 4, scrap: 2, brass: 4, patta: 5, banner: 1 })[root.st.frame] ?? height / 2
++                                radius: ({ chamfer: 0, neon: 0, gilt: 0, clipping: 0, scroll: 4, lancet: 4, scrap: 2, brass: 4, frond: 8, banner: 1 })[root.st.frame] ?? height / 2
+                                 color: Colors.withAlpha(root.accent, button.containsMouse ? 0.35 : 0.2)
+                             }
+ 
+--- a/modules/desktopwidgets/QuoteWidget.qml
++++ b/modules/desktopwidgets/QuoteWidget.qml
+@@ -21,7 +21,7 @@
+         // Wasteland's is scrawled on the wall with a typewriter's letters.
+         font.family: root.st.frame === "scrap" ? "Special Elite" : root.st.font
+         font.pixelSize: root.st.frame === "bare" ? 16 : 14
+-        font.italic: ["scroll", "bare", "lancet", "clipping", "brass", "patta", "banner"].includes(root.st.frame)
++        font.italic: ["scroll", "bare", "lancet", "clipping", "brass", "frond", "banner"].includes(root.st.frame)
+         font.weight: root.st.frame === "bare" ? Font.Light : Font.Normal
+         lineHeight: 1.15
+         color: root.ink
+--- a/modules/desktopwidgets/SysmonWidget.qml
++++ b/modules/desktopwidgets/SysmonWidget.qml
+@@ -47,7 +47,7 @@
+                     id: name
+                     text: WidgetStyle.label(WidgetStyle.word(row.modelData, root.themeId), root.st)
+                     font.family: root.st.ui ?? root.st.cjk ?? (root.st.frame === "chamfer" ? root.st.mono : root.st.font)
+-                    font.pixelSize: ({ neon: 15, scrap: 14, lancet: 14, clipping: 13, brass: 15, patta: 14, banner: 15 })[root.st.frame] ?? 12
++                    font.pixelSize: ({ neon: 15, scrap: 14, lancet: 14, clipping: 13, brass: 15, frond: 15, banner: 15 })[root.st.frame] ?? 12
+                     font.weight: root.st.frame === "clipping" ? Font.Bold : Font.Normal
+                     font.letterSpacing: root.st.labelCase === "upper" ? 2 : 0.3
+                     font.capitalization: WidgetStyle.caps(root.st)
+--- a/modules/desktopwidgets/WidgetArt.qml
++++ b/modules/desktopwidgets/WidgetArt.qml
+@@ -15,8 +15,7 @@
+ // lancet; Broadsheet prints it in halftone; Wasteland's is a faded photo
+ // taped up at two corners; Observatory's is an engraved portrait medallion
+ // in a brass ring; Abyss's is seen through a bolted porthole, under water;
+-// Devaloka's stands in a round-topped niche inside a prabhavali, the ring
+-// of flames behind a temple image; Siege's is painted on a heater shield
++// Siege's is painted on a heater shield
+ // in a steel rim; Sekiro's is set in the eye of a sword guard, an iron
+ // tsuba with a gold seppa washer round the art; Pixel Room's is pixelated,
+ // cut in pixel steps inside a candy-pink line.
+@@ -28,9 +27,7 @@
+     readonly property var st: WidgetStyle.of(themeId)
+     readonly property color accent: WidgetStyle.accent(themeId)
+     readonly property bool round: ["circle", "medallion", "porthole", "tsuba"].includes(st.art)
+-    readonly property real radius: round ? width / 2 : st.art === "rounded" || st.art === "pebble" ? 14 : st.art === "soft" ? 12 : st.art === "seal" || st.art === "prabha" ? 4 : st.art === "taped" ? 2 : 0
+-    // Devaloka's niche: a semicircle over square shoulders.
+-    readonly property bool niche: st.art === "prabha"
++    readonly property real radius: round ? width / 2 : st.art === "rounded" || st.art === "pebble" ? 14 : st.art === "soft" ? 12 : st.art === "seal" ? 4 : st.art === "taped" ? 2 : 0
+     readonly property bool cut: ["chamfer", "neon", "deco", "arch", "heater", "pixel"].includes(st.art)
+ 
+     implicitWidth: 76
+@@ -40,8 +37,8 @@
+         id: shapeMask
+         anchors.fill: parent
+         radius: art.radius
+-        topLeftRadius: art.st.art === "pebble" ? radius * Services.DesktopTheme.pebbleCorners[0] : art.niche ? width / 2 : radius
+-        topRightRadius: art.st.art === "pebble" ? radius * Services.DesktopTheme.pebbleCorners[1] : art.niche ? width / 2 : radius
++        topLeftRadius: art.st.art === "pebble" ? radius * Services.DesktopTheme.pebbleCorners[0] : radius
++        topRightRadius: art.st.art === "pebble" ? radius * Services.DesktopTheme.pebbleCorners[1] : radius
+         bottomRightRadius: art.st.art === "pebble" ? radius * Services.DesktopTheme.pebbleCorners[2] : radius
+         bottomLeftRadius: art.st.art === "pebble" ? radius * Services.DesktopTheme.pebbleCorners[3] : radius
+         visible: false
+@@ -139,9 +136,9 @@
+             maskSource: ({ chamfer: chamferMask, neon: neonMask, deco: decoMask, arch: archMask, heater: heaterMask, pixel: pixelMask })[art.st.art] ?? shapeMask
+             maskThresholdMin: 0.5
+             maskSpreadAtMin: 1.0
+-            saturation: art.st.art === "pebble" ? -0.3 : art.st.art === "taped" ? -0.45 : art.st.art === "medallion" ? -0.35 : art.st.art === "porthole" ? -0.2 : art.niche ? -0.08 : art.st.art === "heater" ? -0.15 : art.st.art === "tsuba" ? -0.12 : 0
+-            colorization: art.st.art === "taped" ? 0.25 : art.st.art === "medallion" ? 0.18 : art.st.art === "porthole" ? 0.3 : art.niche ? 0.14 : art.st.art === "heater" ? 0.1 : 0
+-            colorizationColor: art.st.art === "porthole" ? "#1d6f82" : art.niche ? "#b86f35" : "#a0784a"
++            saturation: art.st.art === "pebble" ? -0.3 : art.st.art === "taped" ? -0.45 : art.st.art === "medallion" ? -0.35 : art.st.art === "porthole" ? -0.2 : art.st.art === "heater" ? -0.15 : art.st.art === "tsuba" ? -0.12 : 0
++            colorization: art.st.art === "taped" ? 0.25 : art.st.art === "medallion" ? 0.18 : art.st.art === "porthole" ? 0.3 : art.st.art === "heater" ? 0.1 : 0
++            colorizationColor: art.st.art === "porthole" ? "#1d6f82" : "#a0784a"
+         }
+ 
+         Rectangle {
+@@ -376,65 +373,6 @@
+         }
+     }
+ 
+-    // Devaloka: a prabhavali: flames round the niche's arch and down its
+-    // sides, a gold rim, and a fine line inside it.
+-    Repeater {
+-        model: art.niche ? 15 : 0
+-
+-        Shape {
+-            id: flame
+-            required property int index
+-            // Round the arch from the left shoulder over the top to the
+-            // right one, then two down each side.
+-            readonly property bool onArch: index < 11
+-            readonly property real a: onArch ? (-90 + index * 18) * Math.PI / 180 : 0
+-            readonly property real side: index < 13 ? -1 : 1
+-            readonly property real down: onArch ? 0 : (index % 2 === 1 ? 15 : 31)
+-            readonly property real cx: onArch ? art.width / 2 + Math.sin(a) * (art.width / 2 + 7) : art.width / 2 + side * (art.width / 2 + 7)
+-            readonly property real cy: onArch ? art.width / 2 - Math.cos(a) * (art.width / 2 + 7) : art.width / 2 + down
+-            x: cx - 4
+-            y: cy - 5
+-            width: 8
+-            height: 10
+-            rotation: onArch ? a * 180 / Math.PI : side * 90
+-            preferredRendererType: Shape.CurveRenderer
+-
+-            ShapePath {
+-                fillColor: Colors.withAlpha(art.accent, 0.9)
+-                strokeColor: "transparent"
+-                startX: 1.2
+-                startY: 8
+-
+-                PathQuad { x: 4.6; y: 0; controlX: 0.4; controlY: 3.6 }
+-                PathQuad { x: 6.8; y: 8; controlX: 7.4; controlY: 4.6 }
+-                PathQuad { x: 1.2; y: 8; controlX: 4; controlY: 10.6 }
+-            }
+-        }
+-    }
+-
+-    Rectangle {
+-        anchors.fill: parent
+-        anchors.margins: -2
+-        visible: art.niche
+-        radius: 5
+-        topLeftRadius: width / 2
+-        topRightRadius: width / 2
+-        color: "transparent"
+-        border.width: 2
+-        border.color: art.accent
+-
+-        Rectangle {
+-            anchors.fill: parent
+-            anchors.margins: 4
+-            radius: 2
+-            topLeftRadius: width / 2
+-            topRightRadius: width / 2
+-            color: "transparent"
+-            border.width: 1
+-            border.color: Colors.withAlpha(art.accent, 0.55)
+-        }
+-    }
+-
+     // Sekiro: the eye of a sword guard. An iron plate round the art, dark
+     // and hammered, a gold seppa washer at its rim, and the two hitsu-ana
+     // (the holes for the kozuka and the kogai) cut through it at either
+--- a/modules/desktopwidgets/WidgetBar.qml
++++ b/modules/desktopwidgets/WidgetBar.qml
+@@ -37,7 +37,7 @@
+ 
+     implicitWidth: st.bar === "ascii" ? look.implicitWidth : 200
+     implicitHeight: st.bar === "ascii" ? look.implicitHeight
+-        : ({ orbit: 10, segments: 6, neon: 6, ink: 6, hairline: 3, deco: 9, glass: 9, rule: 8, hazard: 9, vernier: 11, sonar: 12, mala: 10, sword: 12, posture: 12, pixel: 10 })[st.bar] ?? 4
++        : ({ orbit: 10, segments: 6, neon: 6, ink: 6, hairline: 3, deco: 9, glass: 9, rule: 8, hazard: 9, vernier: 11, sonar: 12, sword: 12, posture: 12, pixel: 10 })[st.bar] ?? 4
+ 
+     Loader {
+         id: look
+@@ -57,7 +57,6 @@
+             hazard: hazardLook,
+             vernier: vernierLook,
+             sonar: sonarLook,
+-            mala: malaLook,
+             sword: swordLook,
+             posture: postureLook,
+             pixel: pixelLook
+@@ -595,69 +594,6 @@
+                 }
+             }
+         }
+-    }
+-
+-    // mala: a string of prayer beads, told in gold up to the value, the guru
+-    // bead (meru) in the pigment at its head, with a tassel.
+-    Component {
+-        id: malaLook
+-
+-        Item {
+-            id: mala
+-            anchors.fill: parent
+-
+-            readonly property real span: width - 14
+-            readonly property int beads: Math.max(8, Math.floor(span / 9))
+-            readonly property color meru: Services.DesktopTheme.accent2Of(bar.themeId)
+-
+-            Rectangle {
+-                anchors.verticalCenter: parent.verticalCenter
+-                width: mala.span
+-                height: 1
+-                color: Colors.withAlpha(bar.accent, 0.4)
+-            }
+-
+-            Repeater {
+-                model: mala.beads
+-
+-                Rectangle {
+-                    required property int index
+-                    readonly property bool told: (index + 0.5) / mala.beads <= bar.v
+-                    x: (index + 0.5) * mala.span / mala.beads - width / 2
+-                    y: (mala.height - height) / 2
+-                    width: 6
+-                    height: 6
+-                    radius: 3
+-                    color: told ? bar.accent : Colors.withAlpha(bar.accent, 0.16)
+-                    border.width: 1
+-                    border.color: told ? Qt.lighter(bar.accent, 1.25) : Colors.withAlpha(bar.accent, 0.45)
+-                }
+-            }
+-
+-            Rectangle {
+-                x: mala.span + 1
+-                anchors.verticalCenter: parent.verticalCenter
+-                width: 9
+-                height: 9
+-                radius: 4.5
+-                color: mala.meru
+-                border.width: 1
+-                border.color: bar.accent
+-            }
+-
+-            Repeater {
+-                model: 3
+-
+-                Rectangle {
+-                    required property int index
+-                    x: mala.span + 5 + (index - 1) * 2.2
+-                    y: mala.height / 2 + 4
+-                    width: 1
+-                    height: 5 - Math.abs(index - 1)
+-                    color: mala.meru
+-                }
+-            }
+-        }
+     }
+ 
+     // posture: Sekiro's posture gauge: filled from the middle outwards,
+--- a/modules/desktopwidgets/WidgetFrame.qml
++++ b/modules/desktopwidgets/WidgetFrame.qml
+@@ -5,6 +5,7 @@
+ import qs.colors
+ import qs.components
+ import qs.modules.lock
++import qs.modules.lock.themes.gloam
+ import qs.modules.lock.themes.newspaper
+ import qs.modules.lock.themes.pixelroom
+ import qs.modules.lock.themes.wasteland
+@@ -17,7 +18,7 @@
+ // lacquer in a stepped gold rule, a leaded lancet window, a newspaper
+ // clipping, a plate of scrap with its name on masking tape, an enamelled
+ // plate in a graduated brass rim, the dark glass face of a deep-sea
+-// instrument, a lacquered temple plaque bordered like a sari, a war
++// instrument, a deep blue pane with ferns along its foot, a war
+ // banner hung from its crossbar, or black lacquer with the title brushed
+ // over a swash of crimson ink, or a plum panel cut in pixel steps inside a
+ // candy-pink line with a heart by its title. Children stack in a Column under the title;
+@@ -38,7 +39,7 @@
+     readonly property color ink: WidgetStyle.ink(themeId)
+     readonly property bool isConsole: st.frame === "console"
+     readonly property bool hasTitle: title.length > 0 && !isConsole
+-    readonly property bool centredTitle: st.frame === "gilt" || st.frame === "lancet" || st.frame === "brass" || st.frame === "patta" || st.frame === "banner"
++    readonly property bool centredTitle: st.frame === "gilt" || st.frame === "lancet" || st.frame === "brass" || st.frame === "banner"
+     // Room above the console box for its title tab, which straddles the top
+     // edge: a widget's surface ends at its frame, so it would be cut off.
+     readonly property real tabRoom: isConsole && title.length > 0 ? 10 : 0
+@@ -120,13 +121,42 @@
+             scrap: scrapFrame,
+             brass: brassFrame,
+             instrument: instrumentFrame,
+-            patta: pattaFrame,
+             banner: bannerFrame,
+             sumi: sumiFrame,
+-            pixel: pixelFrame
++            pixel: pixelFrame,
++            frond: frondFrame
+         })[frame.st.frame] ?? null
+     }
+ 
++    // Gloam: a deep blue pane, ferns growing up its sides and a lamp hung in
++    // its corner.
++    Component {
++        id: frondFrame
++
++        Item {
++            Rectangle {
++                anchors.fill: parent
++                radius: 16
++                color: Gloam.alpha(Gloam.night, 0.86)
++                border.width: 1
++                border.color: Gloam.alpha(frame.accent, 0.5)
++            }
++
++            GloamScene {
++                anchors.fill: parent
++                anchors.margins: 5
++                cover: 0
++                opacity: 0.26
++            }
++
++            GloamPod {
++                x: parent.width - 34
++                size: 14
++                thread: 10
++            }
++        }
++    }
++
+     Component {
+         id: cardFrame
+ 
+@@ -586,67 +616,6 @@
+     }
+ 
+     Component {
+-        id: pattaFrame
+-
+-        Item {
+-            // Devaloka: lac lacquered nearly black in a gold rim lined inside,
+-            // temple borders hanging from the head and standing along the foot, and
+-            // the title set between the double dandas that close a verse.
+-            Rectangle {
+-                anchors.fill: parent
+-                radius: 8
+-                color: Colors.withAlpha(Qt.tint("#170a08", Colors.withAlpha(Services.DesktopTheme.accent2Of(frame.themeId), 0.1)), 0.86)
+-                border.width: 1
+-                border.color: frame.accent
+-
+-                Rectangle {
+-                    anchors.fill: parent
+-                    anchors.margins: 5
+-                    radius: 5
+-                    color: "transparent"
+-                    border.width: 1
+-                    border.color: Colors.withAlpha(frame.accent, 0.3)
+-                }
+-
+-                TempleBorder {
+-                    x: 14
+-                    y: 6
+-                    width: parent.width - 28
+-                    height: 4
+-                    step: 6
+-                    down: true
+-                    rule: 0
+-                    color: Colors.withAlpha(frame.accent, 0.5)
+-                }
+-
+-                TempleBorder {
+-                    x: 14
+-                    y: parent.height - 10
+-                    width: parent.width - 28
+-                    height: 4
+-                    step: 6
+-                    rule: 0
+-                    color: Colors.withAlpha(frame.accent, 0.32)
+-                }
+-            }
+-
+-            Repeater {
+-                model: frame.hasTitle ? 2 : 0
+-
+-                Text {
+-                    required property int index
+-                    x: index === 0 ? titleText.x - width - 9 : titleText.x + titleText.width + 9
+-                    y: titleText.y + (titleText.height - height) / 2
+-                    text: "॥"
+-                    font.family: frame.st.display
+-                    font.pixelSize: 17
+-                    color: frame.accent
+-                }
+-            }
+-        }
+-    }
+-
+-    Component {
+         id: bannerFrame
+ 
+         Item {
+@@ -806,8 +775,8 @@
+         rotation: frame.st.frame === "scrap" ? -1.5 : 0
+         text: (frame.st.frame === "chamfer" ? "▸ " : "") + WidgetStyle.label(frame.title, frame.st)
+         font.family: frame.st.frame === "scrap" ? Waste.type : frame.st.ui ?? frame.st.cjk ?? (frame.st.frame === "chamfer" ? frame.st.mono : frame.st.font)
+-        font.pixelSize: ({ neon: 15, washi: 12, lancet: 17, clipping: 13, scrap: 13, gilt: 11, brass: 16, instrument: 11, patta: 16, banner: 17, sumi: 16, pixel: 14 })[frame.st.frame] ?? 11
+-        font.weight: frame.st.frame === "chamfer" || frame.st.frame === "clipping" || frame.st.frame === "instrument" || frame.st.frame === "sumi" || frame.st.frame === "pixel" ? Font.Bold : frame.st.frame === "neon" || frame.st.frame === "scrap" || frame.st.frame === "brass" || frame.st.frame === "patta" || frame.st.frame === "banner" ? Font.Normal : frame.st.frame === "gilt" ? Font.DemiBold : Font.Medium
++        font.pixelSize: ({ neon: 15, washi: 12, lancet: 17, clipping: 13, scrap: 13, gilt: 11, brass: 16, instrument: 11, banner: 17, sumi: 16, pixel: 14, frond: 17 })[frame.st.frame] ?? 11
++        font.weight: frame.st.frame === "chamfer" || frame.st.frame === "clipping" || frame.st.frame === "instrument" || frame.st.frame === "sumi" || frame.st.frame === "pixel" ? Font.Bold : frame.st.frame === "neon" || frame.st.frame === "scrap" || frame.st.frame === "brass" || frame.st.frame === "banner" ? Font.Normal : frame.st.frame === "gilt" ? Font.DemiBold : Font.Medium
+         font.letterSpacing: frame.st.labelSpacing
+         font.capitalization: WidgetStyle.caps(frame.st)
+         color: frame.st.frame === "scrap" ? Waste.tapeInk : frame.st.frame === "sumi" ? "#f3ecdf" : WidgetStyle.labelColor(frame.themeId)
+--- a/modules/desktopwidgets/WidgetStyle.qml
++++ b/modules/desktopwidgets/WidgetStyle.qml
+@@ -8,13 +8,13 @@
+ // read a token set with `of(themeId)` and draw their frame, type, labels,
+ // meters and artwork from it; per-widget wording lives in `words`.
+ //   frame: card | chamfer | console | glass | bare | scroll | neon | washi |
+-//          gilt | lancet | clipping | scrap | brass | instrument | patta |
+-//          banner | sumi | pixel
++//          gilt | lancet | clipping | scrap | brass | instrument |
++//          banner | sumi | pixel | frond
+ //   bar:   line | segments | ascii | orbit | hairline | brush | neon | ink |
+-//          deco | glass | rule | hazard | vernier | sonar | mala | sword |
++//          deco | glass | rule | hazard | vernier | sonar | sword |
+ //          posture | pixel
+ //   art:   rounded | chamfer | square | circle | soft | seal | neon | pebble |
+-//          deco | arch | halftone | taped | medallion | porthole | prabha |
++//          deco | arch | halftone | taped | medallion | porthole |
+ //          heater | tsuba | pixel
+ // Colour roles are Colors names, or "accent" / "accent2" for the theme's
+ // toned accents (services/DesktopTheme.qml roleColor); use accent(),
+@@ -40,11 +40,12 @@
+         wasteland: { frame: "scrap", font: "Barlow Semi Condensed", display: "Stardos Stencil", mono: "Barlow Condensed", ui: "Big Shoulders Stencil", weight: Font.Medium, labelCase: "upper", labelSpacing: 1.5, labelRole: "accent2", accentRole: "accent2", bar: "hazard", art: "taped", pad: 22 },
+         observatory: { frame: "brass", font: "EB Garamond", display: "IM FELL English", mono: "EB Garamond", ui: "IM FELL English SC", weight: Font.Normal, labelCase: "none", labelSpacing: 1.2, labelRole: "accent", accentRole: "accent", bar: "vernier", art: "medallion", pad: 22 },
+         abyss: { frame: "instrument", font: "B612", display: "Michroma", mono: "B612 Mono", ui: "B612", weight: Font.Normal, labelCase: "upper", labelSpacing: 2.2, labelRole: "accent2", accentRole: "accent", bar: "sonar", art: "porthole", pad: 20 },
+-        devaloka: { frame: "patta", font: "Tiro Devanagari Sanskrit", display: "Eczar", mono: "Tiro Devanagari Sanskrit", ui: "Eczar", weight: Font.Normal, labelCase: "none", labelSpacing: 0.6, labelRole: "accent", accentRole: "accent", bar: "mala", art: "prabha", pad: 22 },
+         siege: { frame: "banner", font: "Texturina", display: "Germania One", mono: "Texturina", ui: "Germania One", weight: Font.Normal, labelCase: "none", labelSpacing: 0.6, labelRole: "accent2", accentRole: "accent", bar: "sword", art: "heater", pad: 22 },
+         sekiro: { frame: "sumi", font: "Zen Old Mincho", display: "Zen Antique", mono: "Zen Old Mincho", ui: "Zen Old Mincho", weight: Font.Normal, labelCase: "none", labelSpacing: 0.6, labelRole: "accent2", accentRole: "accent", bar: "posture", art: "tsuba", pad: 20 },
+         // Pixel Room (`candy`: its own plum and cream, whatever the scheme).
+-        pixelroom: { frame: "pixel", font: "Maple Mono NF", display: "Maple Mono NF", mono: "Maple Mono NF", ui: "Maple Mono NF", weight: Font.Medium, labelCase: "lower", labelSpacing: 0.4, labelRole: "accent", accentRole: "accent", bar: "pixel", art: "pixel", pad: 20, candy: true }
++        pixelroom: { frame: "pixel", font: "Maple Mono NF", display: "Maple Mono NF", mono: "Maple Mono NF", ui: "Maple Mono NF", weight: Font.Medium, labelCase: "lower", labelSpacing: 0.4, labelRole: "accent", accentRole: "accent", bar: "pixel", art: "pixel", pad: 20, candy: true },
++        // Gloam (`gloam`: its own dark and pale text, whatever the scheme).
++        gloam: { frame: "frond", font: "EB Garamond", display: "Marcellus SC", mono: "EB Garamond", ui: "Marcellus SC", weight: Font.Medium, labelCase: "none", labelSpacing: 0.6, labelRole: "accent2", accentRole: "accent2", bar: "line", art: "soft", pad: 22, gloam: true }
+     })
+ 
+     function of(themeId) {
+@@ -66,7 +67,7 @@
+     // The colour text is set in on a theme's widgets.
+     function ink(themeId) {
+         const st = of(themeId);
+-        return st.paper ? Qt.color("#1b1a17") : st.candy ? Qt.color("#fff2f6") : Qt.color(Colors.on_surface);
++        return st.paper ? Qt.color("#1b1a17") : st.candy ? Qt.color("#fff2f6") : st.gloam ? Qt.color("#e4ecf5") : Qt.color(Colors.on_surface);
+     }
+ 
+     // The capitalization labels are set in.
+@@ -76,26 +77,26 @@
+ 
+     // Per theme wording: words[widget][theme] (falls back to "").
+     readonly property var words: ({
+-        music: { "": "Now playing", hud: "Now playing", terminal: "~/music $ playerctl status", cosmos: "Transmission", zen: "listening", xianxia: "琴音 · Qin melody", cyberpunk: "Now playing // 再生中", wabisabi: "音 · sound", artdeco: "On the gramophone", gothic: "The choir sings", newspaper: "Topping the charts", wasteland: "Salvaged radio", observatory: "Music of the spheres", abyss: "Hydrophone", devaloka: "गान · The Gandharvas sing", siege: "The minstrels play", sekiro: "笛 · A mournful whistle", pixelroom: "on the radio ♪" },
+-        musicIdle: { "": "Nothing playing", hud: "No signal", terminal: "no players found", cosmos: "Silence between stars", zen: "quiet", xianxia: "琴弦静 · The strings are still", cyberpunk: "Dead air", wabisabi: "静寂 · stillness", artdeco: "The band is taking five", gothic: "The choir is silent", newspaper: "No music news today", wasteland: "Static on every frequency", observatory: "The spheres are silent", abyss: "Only whale song", devaloka: "The veena rests", siege: "The minstrels rest", sekiro: "Only the wind in the silver grass", pixelroom: "the radio is napping" },
+-        sysmon: { "": "System", hud: "System status", terminal: "~ $ top -b -n1", cosmos: "Ship systems", zen: "", xianxia: "气海 · Sea of Qi", cyberpunk: "Cyberdeck // 電脳", wabisabi: "炉 · the hearth", artdeco: "The engine room", gothic: "The workings", newspaper: "Market report", wasteland: "Rig status", observatory: "The orrery", abyss: "Boat systems", devaloka: "यन्त्र · The yantra", siege: "The garrison", sekiro: "忍義手 · The Shinobi Prosthetic", pixelroom: "Mochi's computer" },
+-        quote: { "": "Dad joke", hud: "Side quest", terminal: "~ $ fortune", cosmos: "Incoming signal", zen: "a thought", xianxia: "箴言 · Proverb", cyberpunk: "Street talk // 噂", wabisabi: "言の葉 · words", artdeco: "Overheard at the speakeasy", gothic: "From the scriptorium", newspaper: "Funny pages", wasteland: "Scrawled on the wall", observatory: "From the almanac", abyss: "Overheard in the mess", devaloka: "नारद उवाच · Narada said", siege: "Round the campfire", sekiro: "Hanbei the Undying says", pixelroom: "a silly joke" },
+-        cpu: { "": "CPU", hud: "CPU", terminal: "cpu", cosmos: "Reactor", zen: "mind", xianxia: "灵力 Spirit", cyberpunk: "Neural core", wabisabi: "火 fire", artdeco: "Dynamo", gothic: "The great wheel", newspaper: "Processor index", wasteland: "Engine", observatory: "Clockwork", abyss: "Propulsion", devaloka: "प्राण Prana", siege: "Siege engines", sekiro: "体幹 Posture", pixelroom: "brain" },
+-        ram: { "": "Memory", hud: "MEM", terminal: "mem", cosmos: "Memory core", zen: "memory", xianxia: "神识 Sense", cyberpunk: "RAM", wabisabi: "水 water", artdeco: "Ledger", gothic: "The library", newspaper: "Memory futures", wasteland: "Supplies", observatory: "Tables", abyss: "Ballast", devaloka: "स्मृति Smriti", siege: "Provisions", sekiro: "Memories", pixelroom: "memory" },
+-        temp: { "": "Temperature", hud: "TEMP", terminal: "tmp", cosmos: "Hull temp", zen: "warmth", xianxia: "丹火 Pill fire", cyberpunk: "Heat", wabisabi: "湯 heat", artdeco: "Boiler", gothic: "The forge", newspaper: "Weather", wasteland: "Heat", observatory: "The lamp", abyss: "Coolant", devaloka: "अग्नि Agni", siege: "Boiling oil", sekiro: "Flame Vent", pixelroom: "warmth" },
+-        disk: { "": "Disk", hud: "DISK", terminal: "dsk", cosmos: "Cargo", zen: "space", xianxia: "储物 Storage", cyberpunk: "Shards", wabisabi: "蔵 storehouse", artdeco: "Vault", gothic: "The crypt", newspaper: "Archives", wasteland: "Stash", observatory: "Star catalogue", abyss: "Hold", devaloka: "कोश Kosha", siege: "The armoury", sekiro: "Healing Gourd", pixelroom: "toy box" },
+-        uptime: { "": "Up", hud: "UPTIME", terminal: "up", cosmos: "Mission time", zen: "awake", xianxia: "闭关 Seclusion", cyberpunk: "Jacked in", wabisabi: "時 hours", artdeco: "Open since", gothic: "Vigil", newspaper: "In print", wasteland: "Survived", observatory: "Observing", abyss: "Submerged", devaloka: "तपस् Tapas", siege: "Under siege", sekiro: "Undying", pixelroom: "awake" },
++        music: { "": "Now playing", hud: "Now playing", terminal: "~/music $ playerctl status", cosmos: "Transmission", zen: "listening", xianxia: "琴音 · Qin melody", cyberpunk: "Now playing // 再生中", wabisabi: "音 · sound", artdeco: "On the gramophone", gothic: "The choir sings", newspaper: "Topping the charts", wasteland: "Salvaged radio", observatory: "Music of the spheres", abyss: "Hydrophone", siege: "The minstrels play", sekiro: "笛 · A mournful whistle", pixelroom: "on the radio ♪", gloam: "A song from far below" },
++        musicIdle: { "": "Nothing playing", hud: "No signal", terminal: "no players found", cosmos: "Silence between stars", zen: "quiet", xianxia: "琴弦静 · The strings are still", cyberpunk: "Dead air", wabisabi: "静寂 · stillness", artdeco: "The band is taking five", gothic: "The choir is silent", newspaper: "No music news today", wasteland: "Static on every frequency", observatory: "The spheres are silent", abyss: "Only whale song", siege: "The minstrels rest", sekiro: "Only the wind in the silver grass", pixelroom: "the radio is napping", gloam: "Only water dripping" },
++        sysmon: { "": "System", hud: "System status", terminal: "~ $ top -b -n1", cosmos: "Ship systems", zen: "", xianxia: "气海 · Sea of Qi", cyberpunk: "Cyberdeck // 電脳", wabisabi: "炉 · the hearth", artdeco: "The engine room", gothic: "The workings", newspaper: "Market report", wasteland: "Rig status", observatory: "The orrery", abyss: "Boat systems", siege: "The garrison", sekiro: "忍義手 · The Shinobi Prosthetic", pixelroom: "Mochi's computer", gloam: "The deep works" },
++        quote: { "": "Dad joke", hud: "Side quest", terminal: "~ $ fortune", cosmos: "Incoming signal", zen: "a thought", xianxia: "箴言 · Proverb", cyberpunk: "Street talk // 噂", wabisabi: "言の葉 · words", artdeco: "Overheard at the speakeasy", gothic: "From the scriptorium", newspaper: "Funny pages", wasteland: "Scrawled on the wall", observatory: "From the almanac", abyss: "Overheard in the mess", siege: "Round the campfire", sekiro: "Hanbei the Undying says", pixelroom: "a silly joke", gloam: "Carved on the wall" },
++        cpu: { "": "CPU", hud: "CPU", terminal: "cpu", cosmos: "Reactor", zen: "mind", xianxia: "灵力 Spirit", cyberpunk: "Neural core", wabisabi: "火 fire", artdeco: "Dynamo", gothic: "The great wheel", newspaper: "Processor index", wasteland: "Engine", observatory: "Clockwork", abyss: "Propulsion", siege: "Siege engines", sekiro: "体幹 Posture", pixelroom: "brain", gloam: "Pulse" },
++        ram: { "": "Memory", hud: "MEM", terminal: "mem", cosmos: "Memory core", zen: "memory", xianxia: "神识 Sense", cyberpunk: "RAM", wabisabi: "水 water", artdeco: "Ledger", gothic: "The library", newspaper: "Memory futures", wasteland: "Supplies", observatory: "Tables", abyss: "Ballast", siege: "Provisions", sekiro: "Memories", pixelroom: "memory", gloam: "Echoes" },
++        temp: { "": "Temperature", hud: "TEMP", terminal: "tmp", cosmos: "Hull temp", zen: "warmth", xianxia: "丹火 Pill fire", cyberpunk: "Heat", wabisabi: "湯 heat", artdeco: "Boiler", gothic: "The forge", newspaper: "Weather", wasteland: "Heat", observatory: "The lamp", abyss: "Coolant", siege: "Boiling oil", sekiro: "Flame Vent", pixelroom: "warmth", gloam: "Lampheat" },
++        disk: { "": "Disk", hud: "DISK", terminal: "dsk", cosmos: "Cargo", zen: "space", xianxia: "储物 Storage", cyberpunk: "Shards", wabisabi: "蔵 storehouse", artdeco: "Vault", gothic: "The crypt", newspaper: "Archives", wasteland: "Stash", observatory: "Star catalogue", abyss: "Hold", siege: "The armoury", sekiro: "Healing Gourd", pixelroom: "toy box", gloam: "Hollows" },
++        uptime: { "": "Up", hud: "UPTIME", terminal: "up", cosmos: "Mission time", zen: "awake", xianxia: "闭关 Seclusion", cyberpunk: "Jacked in", wabisabi: "時 hours", artdeco: "Open since", gothic: "Vigil", newspaper: "In print", wasteland: "Survived", observatory: "Observing", abyss: "Submerged", siege: "Under siege", sekiro: "Undying", pixelroom: "awake", gloam: "Lamps lit" },
+         // The calendar's title.
+-        calendar: { "": "Calendar", hud: "Mission calendar", terminal: "~ $ cal", cosmos: "Stardate", zen: "days", xianxia: "历 · Almanac", cyberpunk: "Schedule // 予定", wabisabi: "暦 · the days", artdeco: "Engagements", gothic: "The book of hours", newspaper: "Today's date", wasteland: "Days survived", observatory: "The ephemeris", abyss: "Dive log", devaloka: "पञ्चाङ्ग · Panchang", siege: "Days of the siege", sekiro: "暦 · The seasons turn", pixelroom: "calendar ♡" },
++        calendar: { "": "Calendar", hud: "Mission calendar", terminal: "~ $ cal", cosmos: "Stardate", zen: "days", xianxia: "历 · Almanac", cyberpunk: "Schedule // 予定", wabisabi: "暦 · the days", artdeco: "Engagements", gothic: "The book of hours", newspaper: "Today's date", wasteland: "Days survived", observatory: "The ephemeris", abyss: "Dive log", siege: "Days of the siege", sekiro: "暦 · The seasons turn", pixelroom: "calendar ♡", gloam: "The turning days" },
+         // The control centre's notifications, and what it says when there are none
+         // (%u is the user's name).
+-        notifications: { "": "Notifications", hud: "Quest log", terminal: "~ $ mail", cosmos: "Incoming transmissions", zen: "messages", xianxia: "传书 · Flying letters", cyberpunk: "Incoming // 着信", wabisabi: "便り · letters", artdeco: "Telegrams", gothic: "Tidings", newspaper: "Stop press", wasteland: "Radio chatter", observatory: "Correspondence", abyss: "Radio room", devaloka: "मेघदूत · The cloud messenger", siege: "Dispatches", sekiro: "書状 · Missives", pixelroom: "letters" },
+-        notifyIdle: { "": "You're all caught up", hud: "No active quests", terminal: "No mail for %u", cosmos: "Only the hum of the void", zen: "nothing to attend to", xianxia: "清静 · All is still", cyberpunk: "No new messages // 着信なし", wabisabi: "便りのないのは良い便り · no news is good news", artdeco: "No telegrams this evening", gothic: "The bell is silent", newspaper: "Nothing fit to print", wasteland: "Nobody's out there", observatory: "Nothing by the evening post", abyss: "Only static from the surface", devaloka: "शान्तिः · All is at peace", siege: "No riders at the gate", sekiro: "No word from the castle", pixelroom: "no letters today ♡" },
++        notifications: { "": "Notifications", hud: "Quest log", terminal: "~ $ mail", cosmos: "Incoming transmissions", zen: "messages", xianxia: "传书 · Flying letters", cyberpunk: "Incoming // 着信", wabisabi: "便り · letters", artdeco: "Telegrams", gothic: "Tidings", newspaper: "Stop press", wasteland: "Radio chatter", observatory: "Correspondence", abyss: "Radio room", siege: "Dispatches", sekiro: "書状 · Missives", pixelroom: "letters", gloam: "Whispers" },
++        notifyIdle: { "": "You're all caught up", hud: "No active quests", terminal: "No mail for %u", cosmos: "Only the hum of the void", zen: "nothing to attend to", xianxia: "清静 · All is still", cyberpunk: "No new messages // 着信なし", wabisabi: "便りのないのは良い便り · no news is good news", artdeco: "No telegrams this evening", gothic: "The bell is silent", newspaper: "Nothing fit to print", wasteland: "Nobody's out there", observatory: "Nothing by the evening post", abyss: "Only static from the surface", siege: "No riders at the gate", sekiro: "No word from the castle", pixelroom: "no letters today ♡", gloam: "Nothing stirs" },
+         // The app launcher: its title, what its search field asks, and what
+         // it says when nothing matches.
+-        launcher: { "": "Applications", hud: "Inventory", terminal: "~ $ ls /usr/share/applications", cosmos: "Launch bay", zen: "tools", xianxia: "法宝 · Treasures", cyberpunk: "Programs // プログラム", wabisabi: "道具 · tools", artdeco: "The directory", gothic: "The reliquary", newspaper: "Classifieds", wasteland: "Salvage", observatory: "Instruments", abyss: "Equipment locker", devaloka: "अस्त्र · The astras", siege: "The arsenal", sekiro: "忍具 · Shinobi Tools", pixelroom: "toy box" },
+-        launcherSearch: { "": "Search apps", hud: "Search inventory", terminal: "find -iname …", cosmos: "Set a course", zen: "seek", xianxia: "Call a treasure by name", cyberpunk: "Query // 検索", wabisabi: "探す · seek", artdeco: "Which floor?", gothic: "Seek, and ye shall find", newspaper: "Search the classifieds", wasteland: "Rummage through the scrap", observatory: "Find it in the catalogue", abyss: "Ping for a contact", devaloka: "मन्त्र · Speak its mantra", siege: "Name your weapon", sekiro: "Choose a tool", pixelroom: "what shall we play?" },
+-        launcherEmpty: { "": "No apps match", hud: "Item not found", terminal: "find: no matches", cosmos: "Nothing on the scanners", zen: "nothing here", xianxia: "无 · Nothing answers the call", cyberpunk: "No signal // 該当なし", wabisabi: "無 · nothing", artdeco: "There's no such floor", gothic: "It is written nowhere", newspaper: "No such listing", wasteland: "Nothing worth salvaging", observatory: "No such star in the catalogue", abyss: "No contact", devaloka: "Not even Narada has heard of it", siege: "No such weapon in the arsenal", sekiro: "Nothing but ash", pixelroom: "not in the toy box" }
++        launcher: { "": "Applications", hud: "Inventory", terminal: "~ $ ls /usr/share/applications", cosmos: "Launch bay", zen: "tools", xianxia: "法宝 · Treasures", cyberpunk: "Programs // プログラム", wabisabi: "道具 · tools", artdeco: "The directory", gothic: "The reliquary", newspaper: "Classifieds", wasteland: "Salvage", observatory: "Instruments", abyss: "Equipment locker", siege: "The arsenal", sekiro: "忍具 · Shinobi Tools", pixelroom: "toy box", gloam: "The satchel" },
++        launcherSearch: { "": "Search apps", hud: "Search inventory", terminal: "find -iname …", cosmos: "Set a course", zen: "seek", xianxia: "Call a treasure by name", cyberpunk: "Query // 検索", wabisabi: "探す · seek", artdeco: "Which floor?", gothic: "Seek, and ye shall find", newspaper: "Search the classifieds", wasteland: "Rummage through the scrap", observatory: "Find it in the catalogue", abyss: "Ping for a contact", siege: "Name your weapon", sekiro: "Choose a tool", pixelroom: "what shall we play?", gloam: "Feel about in the dark" },
++        launcherEmpty: { "": "No apps match", hud: "Item not found", terminal: "find: no matches", cosmos: "Nothing on the scanners", zen: "nothing here", xianxia: "无 · Nothing answers the call", cyberpunk: "No signal // 該当なし", wabisabi: "無 · nothing", artdeco: "There's no such floor", gothic: "It is written nowhere", newspaper: "No such listing", wasteland: "Nothing worth salvaging", observatory: "No such star in the catalogue", abyss: "No contact", siege: "No such weapon in the arsenal", sekiro: "Nothing but ash", pixelroom: "not in the toy box", gloam: "Nothing but dust" }
+     })
+ 
+     function word(key, themeId) {
+--- a/modules/lock/ThemeHost.qml
++++ b/modules/lock/ThemeHost.qml
+@@ -13,7 +13,7 @@
+ import qs.modules.lock.themes.artdeco as ArtdecoTheme
+ import qs.modules.lock.themes.cosmos as CosmosTheme
+ import qs.modules.lock.themes.cyberpunk as CyberpunkTheme
+-import qs.modules.lock.themes.devaloka as DevalokaTheme
++import qs.modules.lock.themes.gloam as GloamTheme
+ import qs.modules.lock.themes.gothic as GothicTheme
+ import qs.modules.lock.themes.newspaper as NewspaperTheme
+ import qs.modules.lock.themes.observatory as ObservatoryTheme
+--- a/modules/pet/PetFigure.qml
++++ b/modules/pet/PetFigure.qml
+@@ -321,7 +321,7 @@
+ 
+     // Under the chin: a collar and bell in the theme's accent, or the
+     // costume's own neckwear (Art Deco's bow tie, Wasteland's bandana,
+-    // Devaloka's garland of marigolds, Sekiro's tattered scarf).
++    // Gloam's little lamp, Sekiro's tattered scarf).
+     // Drawn before the head, so only the part below the chin shows.
+     function drawNeckwear(ctx, g, c) {
+         if (fig.pose === "sleep")
+@@ -347,24 +347,20 @@
+             ink(ctx, "#2a2010", null);
+             return;
+         }
+-        if (fig.costume === "devaloka") {
+-            // A garland of marigolds, orange and yellow by turns, hanging a
+-            // little lower in the middle.
+-            for (let i = 0; i < 7; i++) {
+-                const t = i / 6;
+-                const a = Math.PI * (0.2 + 0.6 * t);
+-                const fx = h.cx + Math.cos(a) * r * 1.1 * 1.04;
+-                const fy = h.cy + Math.sin(a) * r * 1.1 * 0.92 + Math.sin(t * Math.PI) * 1.8;
+-                oval(ctx, fx, fy, 2.3, 2.2);
+-                ink(ctx, i % 2 === 0 ? "#ff9a1f" : "#ffcf3a", "#a84f0c", 0.8);
+-                oval(ctx, fx, fy, 0.8, 0.8);
+-                ink(ctx, "#c2600e", null);
+-            }
++        if (fig.costume === "gloam") {
++            // A seed-pod lamp on a cord, lit.
+             ctx.beginPath();
+-            ctx.moveTo(cx - 1.6, cy + 4.6);
+-            ctx.quadraticCurveTo(cx, cy + 8.8, cx + 1.6, cy + 4.6);
++            ctx.moveTo(cx - r * 0.75, cy - 2.2);
++            ctx.quadraticCurveTo(cx, cy + 2.6, cx + r * 0.75, cy - 2.2);
++            ink(ctx, null, "#3a4463", 1.4);
++            oval(ctx, cx, cy + 4, 5.4, 5.8);
++            ink(ctx, "rgba(255,213,138,0.28)", null);
++            ctx.beginPath();
++            ctx.moveTo(cx, cy + 0.2);
++            ctx.quadraticCurveTo(cx + 5, cy + 4, cx, cy + 8.2);
++            ctx.quadraticCurveTo(cx - 5, cy + 4, cx, cy + 0.2);
+             ctx.closePath();
+-            ink(ctx, "#3f8f3a", "#245c22", 0.7);
++            ink(ctx, "#ffd58a", "#27304f", 1);
+             return;
+         }
+         if (fig.costume === "sekiro") {
+@@ -689,15 +685,6 @@
+             ink(ctx, "#e3b24a", "#34373c", 0.6);
+             break;
+         }
+-        case "devaloka": {
+-            // A blessing: a tika of kumkum on the forehead, a grain of rice
+-            // on it.
+-            oval(ctx, h.cx + 0.3, h.cy - r * 0.5, 1.35, 2.1);
+-            ink(ctx, "#d8232a", "#8e1216", 0.6);
+-            oval(ctx, h.cx + 0.3, h.cy - r * 0.54, 0.45, 0.7);
+-            ink(ctx, "#fff4dc", null);
+-            break;
+-        }
+         case "sekiro": {
+             // A shinobi's topknot, tied up with a cord of crimson.
+             const ty = h.cy - r * 0.92;
+--- a/modules/power/PowerMenu.qml
++++ b/modules/power/PowerMenu.qml
+@@ -463,15 +463,22 @@
+             wasteland: wastelandScene,
+             observatory: observatoryScene,
+             abyss: abyssScene,
+-            devaloka: devalokaScene,
+             siege: siegeScene,
+             sekiro: sekiroScene,
+             xianxia: xianxiaScene,
+-            pixelroom: pixelRoomScene
++            pixelroom: pixelRoomScene,
++            gloam: gloamScene
+         })[root.themeId] ?? plainScene
+     }
+ 
+     Component {
++        id: gloamScene
++        GloamPower {
++            menu: root
++        }
++    }
++
++    Component {
+         id: pixelRoomScene
+         PixelRoomPower {
+             menu: root
+@@ -491,13 +498,6 @@
+             menu: root
+         }
+     }
+-
+-    Component {
+-        id: devalokaScene
+-        DevalokaPower {
+-            menu: root
+-        }
+-    }
+ 
+     Component {
+         id: abyssScene
+--- a/modules/wallpaper/PickerSettings.qml
++++ b/modules/wallpaper/PickerSettings.qml
+@@ -60,6 +60,7 @@
+         { key: "lotus", label: "Lotus", note: "A lotus opens from the middle, its petals edged in gold." },
+         { key: "fire", label: "Fire", note: "The old picture burns away from the bottom up, embers and sparks." },
+         { key: "pixels", label: "Pixels", note: "The old picture breaks into pixel blocks from the bottom left, each flashing pink as it goes." },
++        { key: "lamplight", label: "Lamplight", note: "Pools of lamplight open one by one across the dark until the new picture is lit." },
+         { key: "random", label: "Random", note: "A different one every time." }
+     ]
+     readonly property int transitionIndex: Math.max(0, transitionOptions.findIndex(t => t.key === SettingsConfig.wallpaperTransition))
+--- a/modules/wallpaper/WallpaperLayer.qml
++++ b/modules/wallpaper/WallpaperLayer.qml
+@@ -32,7 +32,7 @@
+ 
+             // Transition per desktop theme (see the shader), or with none
+             // the one chosen in the picker's settings.
+-            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, devaloka: 14, siege: 15, pixelroom: 16 })
++            readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, siege: 15, pixelroom: 16, gloam: 17 })
+             readonly property int mode: Services.DesktopTheme.enabled ? (modes[Services.DesktopTheme.theme] ?? 0) : Services.WallpaperEngine.transitionMode
+ 
+             property Wall front: imgA
+--- a/services/DesktopTheme.qml
++++ b/services/DesktopTheme.qml
+@@ -42,14 +42,14 @@
+     //       and `offset` [x, y] shadows, and optional window borders
+     //       (`border`: active roles as a gradient, inactive role + hex alpha).
+     // bar:  shape (round | chamfer | square | pill | soft | seal | neon |
+-    //       pebble | deco | cusp | print | plate | scale | lume | zari |
++    //       pebble | deco | cusp | print | plate | scale | lume | frond |
+     //       crenel | posture), font,
+     //       weight, size delta, letter spacing, `caps` (true: capitals,
+     //       "small": small capitals), hairline border; `uiFont` sets panel
+     //       text when the bar font is too decorative for it.
+     // tone: how the theme colours the wallpaper's accents (see accentOf):
+     //       "" as they are, "neon", "muted", "gilt", "jewel", "print",
+-    //       "dusty", "brass", "lume", "temple", "heraldic" or "shinobi".
++    //       "dusty", "brass", "lume", "gloam", "heraldic" or "shinobi".
+     // A colour role is a Colors name, or "accent" / "accent2" for the
+     // theme's toned accents.
+     readonly property var themes: [
+@@ -322,27 +322,6 @@
+             ]
+         },
+         {
+-            id: "devaloka",
+-            name: "Devaloka",
+-            tagline: "Indian mythology desktop",
+-            icon: "temple_hindu",
+-            lockTheme: "devaloka",
+-            tone: "temple",
+-            description: "The realm of the devas in marigold gold, your wallpaper's colour beside it as a painter's pigment: a small yantra seal with today's panchang in the corner, temple-border tags on the bar, and a Konark sun-wheel clock.",
+-            hypr: { rounding: 6, range: 28, power: 3, glow: "accent", glowAlpha: "44", inactive: "0c050388", dim: 0.08, border: { active: ["accent", "accent2"], angle: 90, inactive: "surface_container_high", inactiveAlpha: "cc" } },
+-            bar: { shape: "zari", font: "Eczar", uiFont: "Tiro Devanagari Sanskrit", weight: Font.DemiBold, sizeDelta: -1, letterSpacing: 0.3, border: 1, borderRole: "accent", borderAlpha: 0.6 },
+-            effects: {
+-                subtle: "Lamplight in the temple: marigold warmth in the highlights, the shadows deepened towards lac red, and a soft vignette.",
+-                strong: "An old pattachitra: colour settled into painted pigments on cloth, a fine weave and darkened edges."
+-            },
+-            changes: [
+-                { icon: "rounded_corner", text: "Gently rounded windows edged from temple gold to your pigment" },
+-                { icon: "temple_hindu", text: "Temple-border tags in Eczar on the bar" },
+-                { icon: "filter_vintage", text: "A yantra seal and today's panchang in the corner of the wallpaper" },
+-                { icon: "wb_sunny", text: "Konark sun-wheel clock: the prahar, the tithi and the nakshatra" }
+-            ]
+-        },
+-        {
+             id: "siege",
+             name: "Siege",
+             tagline: "Medieval war desktop",
+@@ -403,6 +382,23 @@
+                 { icon: "pets", text: "Mochi the capybara in pixel art walks the bar; hearts on the workspace disc" },
+                 { icon: "lock", text: "A title-screen lock and an RPG power menu; the desktop melts away in pixel columns" }
+             ]
++        },
++        {
++            id: "gloam",
++            name: "Gloam",
++            tagline: "A lamplit fern grotto",
++            icon: "nights_stay",
++            lockTheme: "gloam",
++            tone: "gloam",
++            description: "A quiet place far underground: the screen's edges sink into deep blue, ferns with curled tips grow up in the corners, and seed-pod lamps hang from above. The lamps carry the theme: they light with your typing on the lock, keep count of your tries, and hang one for each choice in the power menu.",
++            hypr: { rounding: 12, range: 28, power: 3, glow: "accent", glowAlpha: "33", inactive: "0c122688", dim: 0.08, border: { active: ["accent", "accent2"], angle: 90, inactive: "surface_container_high", inactiveAlpha: "cc" } },
++            bar: { shape: "frond", font: "Marcellus SC", uiFont: "EB Garamond", weight: Font.Medium, sizeDelta: 0, letterSpacing: 0.3, border: 1, borderRole: "accent", borderAlpha: 0.5 },
++            changes: [
++                { icon: "rounded_corner", text: "Rounded windows edged from fern to lamplight" },
++                { icon: "nights_stay", text: "Ferns, spores and hanging lamps over the wallpaper" },
++                { icon: "schedule", text: "A lamplit clock with a seed lit for each hour" },
++                { icon: "lock", text: "A lock whose lamp brightens as you type, and a power menu of five lamps" }
++            ]
+         }
+     ]
+ 
+@@ -478,8 +474,6 @@
+             return Math.min(normal, 4);
+         case "lume":
+             return Math.min(normal, 8);
+-        case "zari":
+-            return Math.min(normal, 6);
+         case "soft":
+             return Math.min(normal, 9);
+         case "pebble":
+@@ -504,17 +498,16 @@
+     // Corner radius for a panel's outer surface, given its plain radius:
+     // square for HUD, Mainframe, Neon Noir, Art Deco, Cathedral, Broadsheet,
+     // Siege and Sekiro, a slight round for Cave Abode and Wasteland, an
+-    // instrument plate's for Observatory, a lacquered plaque's for
+-    // Devaloka, unchanged for the round themes.
++    // instrument plate's for Observatory, unchanged for the round themes.
+     function panelRadius(normal) {
+         const sh = look.shape;
+         return squareShapes.includes(sh) ? 0 : sh === "seal" || sh === "plate" ? Math.min(normal, sh === "seal" ? 4 : 3)
+-            : sh === "scale" ? Math.min(normal, 10) : sh === "zari" ? Math.min(normal, 8) : normal;
++            : sh === "scale" ? Math.min(normal, 10) : normal;
+     }
+ 
+     // Corner radius the theme imposes on controls inside panels (buttons,
+     // cards, chips, fields), or -1 to leave them as designed.
+-    readonly property real controlRadius: squareShapes.includes(look.shape) ? 0 : look.shape === "seal" ? 3 : look.shape === "plate" ? 2 : look.shape === "scale" ? 4 : look.shape === "zari" ? 5 : -1
++    readonly property real controlRadius: squareShapes.includes(look.shape) ? 0 : look.shape === "seal" ? 3 : look.shape === "plate" ? 2 : look.shape === "scale" ? 4 : -1
+ 
+     // Astral rounds controls into capsules instead; Still drops card borders.
+     // (Wabi-sabi's cards turn into pebbles through corner().)
+@@ -555,10 +548,6 @@
+     //   lume:  the wallpaper's colour as a creature's glow in the deep (drawn
+     //          a little towards the sea's blue-green), and the pale sea-glow
+     //          of a dive watch's lume beside it.
+-    //   temple: marigold and temple gold (a breath of the wallpaper in it),
+-    //          with the wallpaper's colour beside it as a painter's pigment:
+-    //          indigo, lac, malachite; never golden, and kumkum vermilion
+-    //          when the wallpaper has no colour to give.
+     //   heraldic: the wallpaper's colour drawn most of the way to the
+     //          heraldic tincture a herald would call it (gules, tenné, vert,
+     //          azure, purpure or murrey; gules when there is none; see
+@@ -566,6 +555,8 @@
+     //          and a metal, as the rule of tincture wants.
+     //   candy: Pixel Room's fixed candy pink, and butter beside it; the
+     //          wallpaper doesn't colour it at all.
++    //   gloam: the pale green-blue of ferns by lamplight (a breath of the
++    //          wallpaper in it), and the lamps' own warm light beside it.
+     //   shinobi: the crimson of a deathblow (a breath of the wallpaper in
+     //          it), with the wallpaper's colour beside it as the season on
+     //          the land: maple, sakura, pine, moonlit indigo; never red, and
+@@ -597,14 +588,14 @@
+             return Qt.tint(Qt.hsla(0.108, 0.5, _dark ? 0.6 : 0.36, 1), Colors.withAlpha(Colors.primary, 0.1));
+         case "lume":
+             return _biolum(_toSea(_hue(Colors.primary, 0.52)));
+-        case "temple":
+-            return Qt.tint(Qt.hsla(0.1, 0.84, _dark ? 0.58 : 0.4, 1), Colors.withAlpha(Colors.primary, 0.08));
+         case "heraldic": {
+             const t = Heraldry.tincture;
+             return Qt.hsla(t.h, t.sat, _dark ? 0.6 : 0.4, 1);
+         }
+         case "candy":
+             return Qt.color("#ff8fb1");
++        case "gloam":
++            return Qt.tint(Qt.color("#7fc4bd"), Colors.withAlpha(Colors.primary, 0.15));
+         case "shinobi":
+             return Qt.tint(Qt.hsla(0.994, 0.74, _dark ? 0.54 : 0.4, 1), Colors.withAlpha(Colors.primary, 0.06));
+         default:
+@@ -648,18 +639,12 @@
+         }
+         case "lume":
+             return Qt.tint(Qt.hsla(0.46, 0.7, _dark ? 0.7 : 0.34, 1), Colors.withAlpha(Colors.tertiary, 0.08));
+-        case "temple": {
+-            // A pigment beside the gold: never golden itself.
+-            const golden = h => h > 0.05 && h < 0.17;
+-            const p = _hue(Colors.primary, -1);
+-            const t = _hue(Colors.tertiary, -1);
+-            const h = p >= 0 && !golden(p) ? p : t >= 0 && !golden(t) ? t : 0.015;
+-            return Qt.hsla(h, 0.66, _dark ? 0.56 : 0.4, 1);
+-        }
+         case "heraldic":
+             return Qt.tint(Qt.hsla(0.6, 0.09, _dark ? 0.8 : 0.34, 1), Colors.withAlpha(Colors.primary, 0.06));
+         case "candy":
+             return Qt.color("#fbe5b8");
++        case "gloam":
++            return Qt.color("#ffd58a");
+         case "shinobi": {
+             // The season beside the blood: never red itself.
+             const reddish = h => h > 0.93 || h < 0.05;
+--- a/services/LockScreen.qml
++++ b/services/LockScreen.qml
+@@ -136,15 +136,6 @@
+             ambient: true
+         },
+         {
+-            id: "devaloka",
+-            name: "Samudra Manthan",
+-            tagline: "Devaloka · समुद्र मन्थन",
+-            description: "The desktop is churned into the ocean of milk. Mount Mandara turns in the serpent Vasuki's coils: each keystroke brings a treasure up out of the sea, a wrong one raises the Halahala poison and spoils a kalash of amrita, and the right one brings up the amrita itself.",
+-            source: Qt.resolvedUrl("../modules/lock/themes/devaloka/DevalokaSurface.qml"),
+-            introMs: 1450, outroMs: 1200, rewardBaseMs: 1450, rewardLevelUpMs: 850, rewardAchievementMs: 400,
+-            ambient: true
+-        },
+-        {
+             id: "siege",
+             name: "Portcullis",
+             tagline: "Siege · hold the gate",
+@@ -170,6 +161,15 @@
+             source: Qt.resolvedUrl("../modules/lock/themes/pixelroom/PixelRoomSurface.qml"),
+             introMs: 1250, outroMs: 1000, rewardBaseMs: 1200, rewardLevelUpMs: 700, rewardAchievementMs: 400,
+             ambient: false
++        },
++        {
++            id: "gloam",
++            name: "Lamplighter",
++            tagline: "Gloam · keep a light",
++            description: "The desktop sinks into a fern grotto far underground. Each character lights a seed under the great lamp, which brightens as you type; the small lamps are the tries you have left, and a wrong password puts one out.",
++            source: Qt.resolvedUrl("../modules/lock/themes/gloam/GloamSurface.qml"),
++            introMs: 1250, outroMs: 800, rewardBaseMs: 1000, rewardLevelUpMs: 600, rewardAchievementMs: 400,
++            ambient: true
+         }
+     ]
+ 
+--- a/services/Pet.qml
++++ b/services/Pet.qml
+@@ -203,8 +203,9 @@
+         hud: "Player 1 ready!", terminal: "$ pet --wake", cosmos: "the stars look bright ✨", zen: "breathe in…",
+         xianxia: "may your qi flow", cyberpunk: "jacked in and ready", wabisabi: "一期一会", artdeco: "care for a cocktail?",
+         gothic: "the bells are ringing", newspaper: "extra! extra!", wasteland: "stay safe out there",
+-        observatory: "clear skies tonight ✨", abyss: "blub blub… dive, dive!", devaloka: "may the devas smile on you 🪔",
+-        siege: "for the realm! ⚔️", sekiro: "hesitation is defeat 🗡️", pixelroom: "welcome to our room ♡"
++        observatory: "clear skies tonight ✨", abyss: "blub blub… dive, dive!",
++        siege: "for the realm! ⚔️", sekiro: "hesitation is defeat 🗡️", pixelroom: "welcome to our room ♡",
++        gloam: "i kept a lamp lit for you"
+     })
+ 
+     function fill(text, vars) {
+--- a/services/WallpaperEngine.qml
++++ b/services/WallpaperEngine.qml
+@@ -65,7 +65,7 @@
+     // The transitions WallpaperLayer can play (shaders/wallpaper_transition.frag,
+     // in its order), the one set in the picker's settings, and with "random"
+     // the one picked for this change: every screen plays the same one.
+-    readonly property var transitions: ["grow", "tiles", "scan", "warp", "fade", "ink", "glitch", "fusuma", "fan", "glass", "press", "dust", "rule", "tide", "lotus", "fire", "pixels"]
++    readonly property var transitions: ["grow", "tiles", "scan", "warp", "fade", "ink", "glitch", "fusuma", "fan", "glass", "press", "dust", "rule", "tide", "lotus", "fire", "pixels", "lamplight"]
+     property int pickedTransition: 0
+     readonly property int transitionMode: SettingsConfig.wallpaperTransition === "random" ? pickedTransition
+         : Math.max(0, transitions.indexOf(SettingsConfig.wallpaperTransition))
+--- a/services/WorkspaceDiscService.qml
++++ b/services/WorkspaceDiscService.qml
+@@ -59,7 +59,7 @@
+     readonly property var themeSkins: ({
+         hud: "gris", terminal: "gris", cyberpunk: "gris", artdeco: "gris", wasteland: "gris",
+         zen: "waterwheel", wabisabi: "waterwheel", xianxia: "waterwheel", sekiro: "waterwheel",
+-        devaloka: "waterwheel", siege: "waterwheel",
++        siege: "waterwheel", gloam: "waterwheel",
+         cosmos: "default", observatory: "default", newspaper: "default", abyss: "default", gothic: "default",
+         pixelroom: "pixel"
+     })
+--- a/shaders/wallpaper_transition.frag
++++ b/shaders/wallpaper_transition.frag
+@@ -28,7 +28,7 @@
+ //              on the way (Abyss)
+ //  14 lotus  - a lotus opens from the middle: the new picture inside two
+ //              rings of pointed petals that grow and turn a little as they
+-//              unfold, gold along their edges (Devaloka)
++//              unfold, gold along their edges
+ //  15 fire   - the old picture burns away from the bottom up: a ragged
+ //              front of glowing embers eats into it, scorching it brown
+ //              ahead of the flames, sparks going up (Siege)
+@@ -36,6 +36,9 @@
+ //              left to the top right, each flashing the accent as it goes
+ //              (Pixel Room; after chiezu's dissolve in chiezus-rice,
+ //              github.com/chiezuru/chiezus-rice, quickshell/wall/dissolve.frag)
++//  17 lamplight - the old picture dims, and pools of lamplight open across
++//              it one after another, warm at the rim, the new picture in
++//              them, until they meet (Gloam)
+ // Only drawn while a transition runs; the wallpaper is a plain Image otherwise.
+ 
+ layout(location = 0) in vec2 qt_TexCoord0;
+@@ -323,6 +326,20 @@
+         float t = p * 1.06;
+         m = step(v, t - 0.03);
+         edge = (ubuf.edgeColor.rgb - mix(a.rgb, b.rgb, m)) * step(t - 0.03, v) * step(v, t) * step(p, 0.999);
++    } else if (mode == 17) {
++        // How far inside the nearest pool this point is (negative: outside).
++        float inside = -9.0;
++        for (int i = 0; i < 9; i++) {
++            float n = float(i);
++            vec2 at = vec2((n + 0.5) / 9.0 - 0.5, hash(vec2(n, 4.0)) * 0.8 - 0.4) * vec2(ubuf.aspect, 1.0);
++            float t = clamp((p - 0.4 * hash(vec2(n, 9.0))) / 0.6, 0.0, 1.0);
++            float wob = 0.012 * sin(atan(c.y - at.y, c.x - at.x) * 5.0 + n * 2.0);
++            inside = max(inside, t * t * maxR * 1.1 - length(c - at) + wob * t - step(t, 0.0));
++        }
++        m = max(smoothstep(-0.012, 0.012, inside), step(0.999, p));
++        float running = step(0.001, p) * step(p, 0.999);
++        a.rgb *= 1.0 - 0.6 * smoothstep(0.0, 0.35, p);
++        edge = vec3(1.0, 0.78, 0.46) * exp(-abs(inside) * 34.0) * 0.55 * running * (1.0 - p * 0.6);
+     } else {
+         float r = p * maxR * 1.05;
+         m = smoothstep(r, r - 0.04, length(c));

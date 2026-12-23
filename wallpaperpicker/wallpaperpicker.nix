@@ -24,15 +24,14 @@ let
   riceFiles = [
     "modules/desktoptheme"
     "components/BrushStroke.qml" "components/CuspFrame.qml" "components/DecoFrame.qml"
-    "components/HazardStripes.qml" "components/Lotus.qml" "components/PanelDecor.qml"
+    "components/HazardStripes.qml" "components/PanelDecor.qml"
     "components/PingArcs.qml" "components/PostureGauge.qml" "components/ResurrectionNode.qml"
-    "components/Rivet.qml" "components/ScaleTicks.qml" "components/TempleBorder.qml"
+    "components/Rivet.qml" "components/ScaleTicks.qml"
     "components/ThemeShapes.qml"
     "modules/lock/themes/abyss/Deep.qml" "modules/lock/themes/abyss/ZoneGauge.qml"
     "modules/lock/themes/arcade/HudCorners.qml"
     "modules/lock/themes/artdeco/Deco.qml" "modules/lock/themes/artdeco/DecoDial.qml"
     "modules/lock/themes/cyberpunk/Neon.qml"
-    "modules/lock/themes/devaloka/Deva.qml"
     "modules/lock/themes/gothic/Gothic.qml"
     "modules/lock/themes/newspaper/Newsprint.qml" "modules/lock/themes/newspaper/NewsprintInk.qml"
     "modules/lock/themes/newspaper/Press.qml"
@@ -55,7 +54,7 @@ let
     "components/HudMask.qml" "components/HudTick.qml" "components/NeonFrame.qml"
     "components/NeonMask.qml"
     "modules/lock/themes/abyss/DiveDial.qml" "modules/lock/themes/cyberpunk/NeonText.qml"
-    "modules/lock/themes/devaloka/KonarkWheel.qml" "modules/lock/themes/gothic/RoseWindow.qml"
+    "modules/lock/themes/gothic/RoseWindow.qml"
     "modules/lock/themes/siege/Buckler.qml" "modules/lock/themes/wabisabi/Enso.qml"
     "services/DesktopWidgets.qml" "services/Media.qml" "services/System.qml"
     # The picker's other two looks (picker-looks.patch): the fan's blades and
@@ -80,15 +79,15 @@ let
   ] ++ map (s: "shaders/${s}.frag.qsb") [
     "astrolabe" "brush_stroke" "desktop_abyss" "desktop_deco" "desktop_dust"
     "desktop_glass" "desktop_ink" "desktop_neon" "desktop_press" "desktop_sekiro"
-    "desktop_siege" "desktop_stars" "desktop_washi" "desktop_yantra" "heraldry"
+    "desktop_siege" "desktop_stars" "desktop_washi" "heraldry"
     "lock_backdrop" "newsprint" "orb" "scrap_plate" "star_chart"
-    "brush_kanji" "buckler" "dive_dial" "enso" "konark" "rose"
+    "brush_kanji" "buckler" "dive_dial" "enso" "rose"
     "fan_wedge"
-    "abyss_hull" "abyss_view" "cava" "lock_ashina" "lock_churn" "lock_crt"
+    "abyss_hull" "abyss_view" "cava" "lock_ashina" "lock_crt"
     "lock_deco_door" "lock_dome" "lock_dustburst" "lock_flood" "lock_gatehouse"
     "lock_glitch" "lock_ink_backdrop" "lock_ink_dissolve" "lock_leaded"
     "lock_neon_city" "lock_nightfall" "lock_sabi" "lock_shutter" "lock_space"
-    "lock_transition" "lock_warp" "lock_washi" "manthan" "ratna" "susuki" "torch"
+    "lock_transition" "lock_warp" "lock_washi" "susuki" "torch"
     "lancet" "planet" "power_grade" "power_ink" "power_warp" "stone_wall" "talisman"
   ];
 
@@ -103,7 +102,7 @@ let
       "Cinzel" "Alegreya" "PlayfairDisplay" "OldStandard" "Anton" "StardosStencil"
       "BigShouldersStencil" "BarlowCondensed" "BarlowSemiCondensed" "SpecialElite"
       "IMFeENrm28P" "IMFeENit28P" "IMFeENsc28P" "EBGaramond" "MarcellusSC"
-      "Michroma" "B612" "B612Mono" "Eczar" "TiroDevanagariSanskrit" "GermaniaOne"
+      "Michroma" "B612" "B612Mono" "GermaniaOne"
       "Texturina" "MaShanZheng" "YujiSyuku" "ZenOldMincho" "ZenAntique" "YujiBoku"
       "Orbitron" "Rubik"
     ];
@@ -219,6 +218,15 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     done
     rm modules/desktopwidgets/LyricsWidget.qml modules/desktopwidgets/WidgetPreview.qml
 
+    # Devaloka, one of the rice's themes, is left out: its files go here and
+    # its hooks in gloam.patch.
+    rm -r modules/lock/themes/devaloka
+    rm modules/desktoptheme/DevalokaLayer.qml modules/desktopwidgets/DevalokaClock.qml \
+      modules/power/DevalokaPower.qml
+
+    # Gloam's own files (gloam/).
+    cp -rT --no-preserve=mode ${./gloam/modules} modules
+
     # Pixel Room's own files (pixel-room/), and chiezu's sounds.
     cp -rT --no-preserve=mode ${./pixel-room/modules} modules
     mkdir -p sounds/pixelroom
@@ -257,17 +265,22 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # skin and a "pixels" wallpaper transition, and a calendar widget for
     # every theme. The new files are in pixel-room/.
     ./pixel-room.patch
+    # Takes Devaloka out of the registries, and adds Gloam, a theme of this
+    # package's own: a lamplit fern grotto (its layer, clock, widget frame,
+    # "Lamplighter" lock, power menu, pet lamp and "lamplight" wallpaper
+    # transition). The new files are in gloam/.
+    ./gloam.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
 
-  # Pixel Room's shaders, from their sources in pixel-room/shaders (the
+  # Pixel Room's and Gloam's shaders, from their sources (the
   # rice's own ship prebuilt), and the wallpaper transitions again, which
-  # pixel-room.patch gives a Pixel Room one.
+  # pixel-room.patch and gloam.patch each add one to.
   buildPhase = ''
     runHook preBuild
     qsb=${lib.getExe' qt6.qtshadertools "qsb"}
-    for f in ${./pixel-room/shaders}/*.frag; do
+    for f in ${./pixel-room/shaders}/*.frag ${./gloam/shaders}/*.frag; do
       $qsb --qt6 -o "shaders/$(basename "$f").qsb" "$f"
     done
     $qsb --qt6 -o shaders/wallpaper_transition.frag.qsb shaders/wallpaper_transition.frag

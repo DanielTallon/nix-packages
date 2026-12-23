@@ -227,8 +227,8 @@ in
       theme = lib.mkOption {
         type = lib.types.nullOr (lib.types.enum [
           "hud" "terminal" "cosmos" "zen" "xianxia" "cyberpunk" "wabisabi" "artdeco"
-          "gothic" "newspaper" "wasteland" "observatory" "abyss" "devaloka" "siege" "sekiro"
-          "pixelroom"
+          "gothic" "newspaper" "wasteland" "observatory" "abyss" "siege" "sekiro"
+          "pixelroom" "gloam"
         ]);
         default = null;
         example = "cyberpunk";
@@ -260,7 +260,6 @@ in
             chart.
           - `"abyss"` (Abyss): the wallpaper sunk under the sea, as deep as
             the hour.
-          - `"devaloka"` (Devaloka): a plaque with the day's panchang.
           - `"siege"` (Siege): a burning town's smoke, fires and embers.
           - `"sekiro"` (Sekiro): the season's sakura, fireflies, leaves or
             snow, and mist.
@@ -271,6 +270,10 @@ in
             over it; a title-screen lock and an RPG dialog power menu, the
             desktop melting away in pixel columns. The one theme not
             colored by the wallpaper: it keeps its own plum and candy pink.
+          - `"gloam"` (Gloam): a lamplit fern grotto, this package's own: deep
+            blue edges, ferns and spores in the corners and seed-pod lamps
+            hanging top right. It keeps its own dark and lamplight; the
+            ferns take a little of the wallpaper.
           - `null`: no theme, the picker as it was.
 
           The levels and ranks some themes show come from the rice's lock
