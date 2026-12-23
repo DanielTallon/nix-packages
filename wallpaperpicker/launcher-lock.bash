@@ -75,6 +75,12 @@
         ensure
         out=$(niri msg focused-output 2>/dev/null | sed -n "1s/.*(\\(.*\\))\$/\\1/p") || out=""
         exec qs -p "$link" ipc call themeWindow toggle "$out" ;;
+    widgets)
+        # The desktop widgets' screen: `widgets screen NAME` moves them to
+        # that output ("" for the largest).
+        [[ ${2-} == screen ]] || { usage >&2; exit 1; }
+        out=$(qs -p "$link" ipc call widgets screen "${3-}")
+        [[ -z $out ]] || { echo "wallpaperpicker: $out" >&2; exit 1; } ;;
     pet | disc)
         # The rice's bar pet and workspace disc: on, off, toggle (off by
         # default). `wallpaperpicker pet` with nothing after opens its hub;

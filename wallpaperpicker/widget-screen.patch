@@ -1,0 +1,157 @@
+--- a/modules/desktopwidgets/DesktopWidgetsLayer.qml
++++ b/modules/desktopwidgets/DesktopWidgetsLayer.qml
+@@ -1,32 +1,50 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import Quickshell
++import qs.services as Services
+ 
+ // The desktop widgets, each in its own draggable surface (WidgetWindow).
+ // Which are on and where they sit: services/DesktopWidgets.
++// Built anew when their screen changes: the compositor closes a surface with
++// its output, and one closed that way doesn't come back.
+ Scope {
+-    WidgetWindow {
+-        widgetId: "clock"
+-        widget: Component { ClockWidget {} }
+-    }
++    Variants {
++        model: Services.DesktopWidgets.homeScreen ? [Services.DesktopWidgets.homeScreen] : []
+ 
+-    WidgetWindow {
+-        widgetId: "music"
+-        widget: Component { MusicWidget {} }
+-    }
++        Scope {
++            id: layer
+ 
+-    WidgetWindow {
+-        widgetId: "sysmon"
+-        widget: Component { SysmonWidget {} }
+-    }
++            required property ShellScreen modelData
+ 
+-    WidgetWindow {
+-        widgetId: "quote"
+-        widget: Component { QuoteWidget {} }
+-    }
++            WidgetWindow {
++                screen: layer.modelData
++                widgetId: "clock"
++                widget: Component { ClockWidget {} }
++            }
++
++            WidgetWindow {
++                screen: layer.modelData
++                widgetId: "music"
++                widget: Component { MusicWidget {} }
++            }
++
++            WidgetWindow {
++                screen: layer.modelData
++                widgetId: "sysmon"
++                widget: Component { SysmonWidget {} }
++            }
++
++            WidgetWindow {
++                screen: layer.modelData
++                widgetId: "quote"
++                widget: Component { QuoteWidget {} }
++            }
+ 
+-    WidgetWindow {
+-        widgetId: "calendar"
+-        widget: Component { CalendarWidget {} }
++            WidgetWindow {
++                screen: layer.modelData
++                widgetId: "calendar"
++                widget: Component { CalendarWidget {} }
++            }
++        }
+     }
+ }
+--- a/modules/desktopwidgets/WidgetWindow.qml
++++ b/modules/desktopwidgets/WidgetWindow.qml
+@@ -64,7 +64,6 @@
+     // Where the widget's middle is across the screen (0 left, 1 right), dragged or at rest
+     readonly property real place: ((held && full ? dragX : restX) + bw / 2) / sw
+ 
+-    screen: Quickshell.screens[0] ?? null
+     // Mapped once the widget is built at its own size (the loader only runs
+     // while the widget is on, so a switched-off one costs nothing).
+     visible: loader.item !== null
+--- a/modules/wallpaper/PickerSettings.qml
++++ b/modules/wallpaper/PickerSettings.qml
+@@ -1,5 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
++import Quickshell
+ import Quickshell.Io
+ import qs.colors
+ import qs.components
+@@ -541,6 +542,24 @@
+             text: "In the desktop theme's look, over the wallpaper and under your windows. Drag one on the desktop to move it."
+         }
+ 
++        // Which screen they're on, with more than one connected.
++        Flow {
++            width: parent.width
++            spacing: 6 * card.u
++            visible: Quickshell.screens.length > 1
++
++            Repeater {
++                model: [{ name: "", label: "Largest screen" }].concat(Quickshell.screens.map(s => ({ name: s.name, label: s.model ? s.model + " (" + s.name + ")" : s.name })))
++
++                ThemeChip {
++                    required property var modelData
++                    label: modelData.label
++                    selected: modelData.name === DesktopWidgets.screenName
++                    onClicked: DesktopWidgets.setScreen(modelData.name)
++                }
++            }
++        }
++
+         Chip {
+             label: "Put them back where they started"
+             onClicked: DesktopWidgets.resetPositions()
+--- a/services/DesktopWidgets.qml
++++ b/services/DesktopWidgets.qml
+@@ -67,9 +67,29 @@
+         adapter.positions = ({});
+     }
+ 
++    // The screen they're on: the one named in the settings while it's
++    // connected, else the largest.
++    readonly property string screenName: adapter.screen
++    readonly property var homeScreen: Quickshell.screens.find(s => s.name === adapter.screen)
++        ?? Quickshell.screens.reduce((a, b) => b.width * b.height > a.width * a.height ? b : a, Quickshell.screens[0])
++        ?? null
++
++    function setScreen(name) {
++        adapter.screen = name;
++    }
++
+     IpcHandler {
+         target: "widgets"
+ 
++        // To another screen, by output name ("" for the largest). Says what's
++        // wrong if there's no such one.
++        function screen(name: string): string {
++            if (name !== "" && !Quickshell.screens.some(s => s.name === name))
++                return "no screen " + name + " (connected: " + Quickshell.screens.map(s => s.name).join(", ") + ")";
++            root.setScreen(name);
++            return "";
++        }
++
+         function toggle(id: string): void {
+             root.toggle(id);
+         }
+@@ -138,6 +158,8 @@
+             id: adapter
+             property var on: ({})
+             property var positions: ({})
++            // An output name, or "" for the largest screen.
++            property string screen: ""
+         }
+     }
+ }

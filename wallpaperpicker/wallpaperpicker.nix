@@ -270,6 +270,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # "Lamplighter" lock, power menu, pet lamp and "lamplight" wallpaper
     # transition). The new files are in gloam/.
     ./gloam.patch
+    # The desktop widgets on the largest screen, or the one chosen in the
+    # picker's settings or with `wallpaperpicker widgets screen NAME` (the
+    # rice puts them on whichever comes first).
+    ./widget-screen.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
@@ -394,13 +398,16 @@ ensure() {
 #   wallpaperpicker pet [on|off|toggle]
 #                             the bar pet on Noctalia bar: switch it on or
 #                             off; alone, open its hub
+#   wallpaperpicker widgets screen [OUTPUT]
+#                             move the desktop widgets to another screen
+#                             (none: the largest)
 #   wallpaperpicker pet screen [OUTPUT]
 #                             move it to another screen (none: the largest)
 #   wallpaperpicker disc on|off|toggle
 #                             the workspace disc (niri)
 #   wallpaperpicker themes     the desktop theme chooser, without the
 #                             picker (Esc closes)' \
-      --replace-fail "sed -n '2,16p'" "sed -n '2,32p'" \
+      --replace-fail "sed -n '2,16p'" "sed -n '2,35p'" \
       --replace-fail 'list) exec' 'list) ensure; exec' \
       --replace-fail 'out=$(qs' 'ensure; out=$(qs' \
       --replace-fail 'wallhaven) exec' 'wallhaven) ensure; exec' \
