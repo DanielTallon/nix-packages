@@ -18,7 +18,7 @@
     import time
 
     NIRI = "${niri}"
-    # Keep these in step with layout { } in config.kdl.
+    # Keep these in step with layout { } in niri/config.kdl.
     GAPS = 12
     PRESETS = [0.33333, 0.5, 0.66667]
     STATE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "niri-center-expand.json")

@@ -2,7 +2,7 @@ name: nixed-cache
 
 # Builds the packages that nixed's laptop config (nixos-stable) would
 # otherwise compile itself, and pushes them to Cachix. The patched niri
-# (modules/desktop/niri.nix in nixed) is in no other cache, and compiling it
+# (niri-noctalia/niri.nix here, built with nixed's nixpkgs) is in no other cache, and compiling it
 # ran the 2-core laptop out of memory even with one build job.
 #
 # Built from github:DanielTallon/nixed at its current main, with nixed's own
@@ -30,8 +30,8 @@ env:
   NIXED: github:DanielTallon/nixed
   # Packages (by pname) in nixos-stable's environment.systemPackages or its
   # Home Manager users' home.packages to build and push. niri, vm-curator
-  # and ghostty are patched in nixed (modules/desktop/niri.nix,
-  # modules/system/vm.nix, modules/desktop/ghostty.nix), and
+  # and ghostty are patched (niri-noctalia/niri.nix here; in nixed,
+  # modules/system/vm.nix and modules/desktop/ghostty/_home/package.nix), and
   # amethyst-mod-manager comes from its own flake input
   # (modules/gaming/gaming.nix), so no other cache has them. Add any other
   # package the laptop ends up compiling.

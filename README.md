@@ -20,6 +20,7 @@ use and shared here in case they're useful to anyone else:
 - **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Either can be recolored to any base16 color scheme (Nord, Dracula, Catppuccin…). Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`nixos-glitch-wallpaper`](#nixos-glitch-wallpaper)** — cyberpunk glitch wallpapers of the NixOS snowflake in neon on dark blue: stills at any size, a looping video with the boot splash's chasing light and glitch bursts, and a small logo for fastfetch. See [nixos-glitch-wallpaper](#nixos-glitch-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`noctalia-vinyl`](#noctalia-vinyl)** — a [Noctalia](https://github.com/noctalia-dev/noctalia-shell) plugin: a media player panel where the cover turns like a record, with seek, track controls and a ten band equalizer for everything that plays. The music ripples behind the equalizer's faders. See [noctalia-vinyl](#noctalia-vinyl) below. Own project, MIT licensed.
+- **[`niri-noctalia`](#niri-noctalia)** — my Niri + [Noctalia](https://github.com/noctalia-dev/noctalia-shell) desktop for other distros (PikaOS, Debian, ...), as an extra session at the login screen. One command sets it up through Home Manager. Experimental. See [niri-noctalia](#niri-noctalia) below.
 - **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
 
 Each package is exposed on its own — installing or building one never pulls in the others.
@@ -361,6 +362,17 @@ nix-packages/
 ├── noctalia-vinyl/
 │   ├── package.nix                 # fills in pipewire, cava, wpctl, busctl paths
 │   └── plugin/                     # the plugin: plugin.toml, panel.luau, eq.luau, lib/
+├── niri-noctalia/
+│   ├── cli.nix, cli.sh             # the setup command
+│   ├── home-module.nix             # homeModules.niri-noctalia
+│   ├── home-configuration.nix      # lib.niriNoctaliaHome, used by template/
+│   ├── template/                   # what setup writes to ~/.config/niri-noctalia
+│   ├── local.kdl                   # starter file for monitors and own keybinds
+│   ├── system.sh                   # the parts that need sudo
+│   ├── pam-shim.c                  # lets the lock screen check passwords on Debian
+│   ├── niri.nix, *.patch           # niri with my patches (also used by nixed)
+│   ├── width-tools.nix, tools.nix, scripts/ # keybind helpers (also used by nixed)
+│   └── rice/                       # the look, copied from my dotfiles
 ├── flow-desktop/
 │   ├── flow-desktop.nix
 │   └── update.sh                   # bumps rev, version and hashes to upstream main
@@ -912,6 +924,50 @@ noctalia msg plugin danieltallon/vinyl:eq all preset Bass
 The look follows [darciarch's Quickshell dotfiles](https://github.com/darciarch/darciarch-quickshell-dotfiles)
 media panel, and the equalizer presets and filter design come from it too. This is a separate
 implementation in Noctalia's own plugin API (Luau), with no code taken from it.
+
+## niri-noctalia
+
+My Niri + Noctalia desktop as I have it on [my own machines](https://github.com/DanielTallon/nixed), without NixOS: PikaOS, Debian and other systemd distros, 64-bit Intel/AMD. It's a session you pick at the login screen; Plasma or whatever else you use stays as it is. You need [Nix](https://nixos.org/download/#nix-install-linux) (the multi-user install) and `sudo`. Experimental: I've tested the pieces, but not on many machines.
+
+**1. Install it,** as your normal user:
+
+```sh
+nix run --extra-experimental-features 'nix-command flakes' github:DanielTallon/nix-packages#niri-noctalia
+```
+
+It detects an NVIDIA card and asks you to accept NVIDIA's license, and offers to add my binary cache so niri and Ghostty download instead of compiling. Files it has to replace are kept as `*.before-niri-noctalia`. If you already use Home Manager it stops; import `homeModules.niri-noctalia` into your own setup instead.
+
+**2. Do the parts that need sudo,** in a new terminal: graphics drivers for Nix apps, the login screen entry, the lock screen's password check, and screen sharing. If apt lists anything to *remove*, say no.
+
+```sh
+niri-noctalia system
+```
+
+**3. Check that the lock screen will accept your password,** before you ever lock it:
+
+```sh
+niri-noctalia check-lock
+```
+
+**4. Log out and pick "Niri + Noctalia"** at the login screen. Super+Space picks a wallpaper, Super+Return opens a terminal, Super+W the launcher, and Super+Shift+/ lists every shortcut.
+
+Monitors and your own keybinds go in `~/.config/niri/local.kdl` and apply as you save. The browser on Super+B and the audio visualizer along the bottom are in `~/.config/niri-noctalia/home.nix`; run `niri-noctalia switch` after changing it.
+
+- **Update:** `niri-noctalia update`, then `niri-noctalia system` if it says the GPU drivers need it.
+- **After your distro updates the NVIDIA driver:** reboot, log in to your other desktop, and run `niri-noctalia switch`, then `niri-noctalia system`. Until then Niri may not start.
+- **Remove it:** `niri-noctalia system --remove`, then `nix run home-manager/release-26.11 -- uninstall`.
+
+Not included: my login screen theme, typing sounds and Plasma settings.
+
+For an existing Home Manager setup (it has to be on the 26.11 release, like this flake):
+
+```nix
+imports = [ inputs.nix-packages.homeModules.niri-noctalia ];
+targets.genericLinux.enable = true; # plus targets.genericLinux.gpu.nvidia for an NVIDIA card
+niriNoctalia.enable = true;
+```
+
+The files in [`niri-noctalia/rice/`](./niri-noctalia/rice) are copied from my dotfiles by a script there, so changes made to them here get overwritten. `niri-patched` and `ghostty-patched` are the desktop's niri and Ghostty, exposed so the binary cache has them.
 
 ## License
 
