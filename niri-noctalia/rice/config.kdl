@@ -1,0 +1,708 @@
+// ~/.dotfiles/modules/desktop/niri/config.kdl
+// Niri's config. ~/.config/niri/config.kdl links here (see niri.nix), so
+// changes saved in NiriMod or a text editor land in this repo right away.
+// Niri reloads it live on save; `niri validate` checks it. Keep Nix store
+// paths out of this file: anything that needs one goes in niri.nix.
+
+input {
+    keyboard {
+        xkb {
+            layout "us"
+        }
+        numlock
+    }
+    mouse {
+        accel-profile "flat"
+    }
+    focus-follows-mouse max-scroll-amount="0%"
+
+    // Laptop touchpad: tap to click. No effect on machines without one.
+    touchpad {
+        tap
+    }
+
+    trackpoint
+}
+
+// Hide the pointer while typing, like Plasma; it comes back on mouse move.
+cursor {
+    hide-when-typing
+}
+
+// Same layout as Plasma: the 1080p screen on the left, the ultrawide
+// on the right, bottom edges lined up. The ultrawide is the primary
+// screen: niri focuses it at startup, so the first windows open there.
+output "DP-3" {
+    mode "1920x1080@60.000"
+    scale 1
+    position x=0 y=0
+}
+output "DP-1" {
+    mode "3440x1440@143.923"
+    scale 1.35
+    position x=1920 y=13
+    focus-at-startup
+    // VRR (FreeSync/G-Sync) only while a window with the
+    // variable-refresh-rate rule (games, see below) is on screen. Always-on
+    // VRR can flicker the desktop at low frame rates.
+    variable-refresh-rate on-demand=true
+}
+
+layout {
+    gaps 12
+    center-focused-column "never"
+    // A lone window sits in the middle, widened by niri-lone-window-wide (niri.nix).
+    always-center-single-column
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+    // Fullscreen windows have no solid backdrop: niri.nix patches niri's
+    // default for that. Don't add fullscreen-backdrop-color here until niri
+    // ships it in a release (see the TODO in niri.nix).
+    // Neon gradient ring: cyan into hot pink. relative-to="workspace-view"
+    // stretches one gradient across the whole screen, so each window's ring
+    // shows its own slice of it and shifts as windows move. Mixing in oklch
+    // keeps the purple in the middle vivid instead of going gray. For the
+    // old solid ring, swap active-gradient for: active-color "#00aaff"
+    focus-ring {
+        width 3
+        active-gradient from="#00aaff" to="#ff2a6d" angle=45 relative-to="workspace-view" in="oklch shorter hue"
+        inactive-color "#44475a"
+    }
+    border {
+        off
+    }
+    // Glow, like the blue Breeze shadow in Plasma (plasma.nix): a
+    // centered shadow in the focus-ring blue, dimmer on unfocused windows.
+    shadow {
+        on
+        softness 30
+        spread 4
+        offset x=0 y=0
+        color "#00aaffcc"
+        inactive-color "#00aaff40"
+    }
+}
+
+prefer-no-csd
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+environment {
+    // Qt apps use the Plasma theme, colors and icons (kdeglobals).
+    QT_QPA_PLATFORMTHEME "kde"
+    XDG_MENU_PREFIX "plasma-"
+}
+
+// Autostart entries (~/.config/autostart, /etc/xdg/autostart) run here
+// too, through systemd: that covers the wallpaper picker and KWallet's
+// unlock. KDE's password prompt is marked KDE-only, so niri.nix starts it
+// as the niri-polkit-agent user service.
+
+// Blur behind every window. It only shows where a window is see-through
+// (Discord, Tauon, Konsole); opaque windows cover it. Apps that ask for blur
+// themselves (Ghostty's background-blur) already got it before this rule.
+window-rule {
+    geometry-corner-radius 10
+    clip-to-geometry true
+    background-effect {
+        blur true
+    }
+}
+window-rule {
+    match app-id="org.kde.konsole"
+    opacity 0.95
+}
+// Ghostty draws its own (undecorated) window, so niri would fill the focused
+// one with a solid focus-ring-blue background and hide its transparency.
+// Konsole lets niri decorate it, which skips that background on its own.
+window-rule {
+    match app-id="com.mitchellh.ghostty"
+    draw-border-with-background false
+}
+// Discord (and Vesktop) also draw their own frames, so they need the same
+// background fix or the focused window turns blue behind the transparency.
+window-rule {
+    match app-id="^discord$"
+    match app-id="^vesktop$"
+    opacity 0.92
+    draw-border-with-background false
+}
+// The clone window from display-mode (Mod+P / projector key) fills the
+// projector; keep focus on the laptop screen instead of jumping to it.
+window-rule {
+    match app-id="^at\\.yrlf\\.wl_mirror$" title="^display-mode-mirror$"
+    open-focused false
+    geometry-corner-radius 0
+}
+// Games turn on VRR for the ultrawide (output "DP-1", on-demand). Proton/Steam
+// games are steam_app_<id>; add native games' app-ids here as needed.
+window-rule {
+    match app-id="^steam_app_"
+    match app-id="^gamescope$"
+    variable-refresh-rate true
+}
+
+// Blur behind Noctalia's bar, dock and panels (they're 50-90% opaque).
+// The desktop audio visualizer is left out, or it would get a blurred box.
+layer-rule {
+    match namespace="^noctalia-"
+    exclude namespace="desktop-widget"
+    background-effect {
+        blur true
+    }
+}
+
+binds {
+    
+
+    // Column sizing
+    
+    
+    
+    
+    
+
+    // Noctalia
+    
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // Apps (terminal keys match Plasma's)
+    Mod+Return hotkey-overlay-title="Ghostty" { spawn "ghostty"; }
+    Ctrl+Alt+T { spawn "konsole"; }
+    Ctrl+Alt+Delete hotkey-overlay-title="Task manager (btop)" { spawn "ghostty" "-e" "btop"; }
+    Mod+E hotkey-overlay-title="Dolphin" { spawn "dolphin"; }
+    Mod+B hotkey-overlay-title="Brave Origin" { spawn "brave-origin"; }
+    Mod+Space hotkey-overlay-title="Wallpaper picker" { spawn "wallpaperpicker" "toggle"; }
+    // Desktop themes over the wallpaper (the picker's desktopTheme option).
+    // A notice names each one; a rebuild with a new desktopTheme.theme wins.
+    Mod+Ctrl+Space hotkey-overlay-title="Next desktop theme" { spawn "wallpaperpicker" "theme" "next"; }
+    Mod+Shift+Space hotkey-overlay-title="Previous desktop theme" { spawn "wallpaperpicker" "theme" "previous"; }
+    Mod+Alt+Space hotkey-overlay-title="Desktop theme on/off" { spawn "wallpaperpicker" "theme" "toggle"; }
+    // The desktop theme chooser: every theme with a preview of its lock.
+    Mod+Alt+T hotkey-overlay-title="Desktop theme chooser" { spawn "wallpaperpicker" "themes"; }
+    Mod+S hotkey-overlay-title="Control center" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
+    Mod+M hotkey-overlay-title="Media player" { spawn "noctalia" "msg" "panel-toggle" "danieltallon/vinyl:player"; }
+    Mod+Z hotkey-overlay-title="Bluetooth" { spawn "noctalia" "msg" "panel-toggle" "control-center" "bluetooth"; }
+    Mod+Comma hotkey-overlay-title="Noctalia settings" { spawn "noctalia" "msg" "settings-toggle"; }
+    // The desktop theme's power menu, or Noctalia's with no theme on.
+    Mod+X hotkey-overlay-title="Power menu" { spawn "wallpaperpicker" "power"; }
+    // Night light on/off by hand, no schedule: the schedule stays off in
+    // Noctalia and this flips its "force" override. Noctalia only keeps that
+    // in memory, so a restart or reboot always comes back with it off.
+    Mod+N hotkey-overlay-title="Night light on/off" { spawn "noctalia" "msg" "nightlight-force-toggle"; }
+
+    // Volume up/down also unmutes the speakers first, so the OSD shows the
+    // new level unmuted (Noctalia has no setting for this).
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; noctalia msg volume-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; noctalia msg volume-down"; }
+    XF86AudioMute allow-when-locked=true { spawn "noctalia" "msg" "volume-mute"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "noctalia" "msg" "mic-mute"; }
+
+    // Laptop screen brightness (ThinkPad F5/F6)
+    XF86MonBrightnessUp allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
+
+    // Projector modes: computer only, clone, extend, projector only (display-mode, see niri.nix)
+    XF86Display hotkey-overlay-title="Projector mode" { spawn "display-mode"; }
+    Mod+P hotkey-overlay-title="Projector mode" { spawn "display-mode"; }
+
+    // Media playback keys, sent to the active player
+    XF86AudioPlay allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
+    XF86AudioPause allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
+    XF86AudioStop allow-when-locked=true { spawn "noctalia" "msg" "media" "stop"; }
+    XF86AudioNext allow-when-locked=true { spawn "noctalia" "msg" "media" "next"; }
+    XF86AudioPrev allow-when-locked=true { spawn "noctalia" "msg" "media" "previous"; }
+
+    // Volume of the focused app only (app-volume, see niri.nix)
+    Mod+Alt+Up hotkey-overlay-title="App volume up" { spawn "app-volume" "up"; }
+    Mod+Alt+Down hotkey-overlay-title="App volume down" { spawn "app-volume" "down"; }
+    Mod+Alt+M hotkey-overlay-title="App mute" { spawn "app-volume" "mute"; }
+    Mod+Alt+WheelScrollUp cooldown-ms=50 { spawn "app-volume" "up"; }
+    Mod+Alt+WheelScrollDown cooldown-ms=50 { spawn "app-volume" "down"; }
+    Shift+XF86AudioRaiseVolume { spawn "app-volume" "up"; }
+    Shift+XF86AudioLowerVolume { spawn "app-volume" "down"; }
+    Shift+XF86AudioMute        { spawn "app-volume" "mute"; }
+
+    // Typing beeps and window sounds on/off (cyber-sounds, see cyber-sounds.nix)
+    Mod+Alt+5 hotkey-overlay-title="Toggle desktop sounds" { spawn "cyber-sounds" "toggle"; }
+    // Numpad 5: KP_5 with Num Lock on, KP_Begin with it off
+    Mod+Alt+KP_5 { spawn "cyber-sounds" "toggle"; }
+    Mod+Alt+KP_Begin { spawn "cyber-sounds" "toggle"; }
+    // Typing beep pitch up/down a semitone (plays a sample at the new pitch)
+    Mod+Alt+Equal hotkey-overlay-title="Typing beeps higher" { spawn "cyber-sounds" "pitch" "up"; }
+    Mod+Alt+Minus hotkey-overlay-title="Typing beeps lower" { spawn "cyber-sounds" "pitch" "down"; }
+    Mod+Alt+KP_Add { spawn "cyber-sounds" "pitch" "up"; }
+    Mod+Alt+KP_Subtract { spawn "cyber-sounds" "pitch" "down"; }
+
+    // Windows
+    Mod+Q repeat=false { close-window; }
+    Alt+F4 repeat=false { close-window; }
+    Mod+O repeat=false { toggle-overview; }
+    // Flips the focused window between its window-rule opacity and fully
+    // opaque, e.g. to watch a stream in Discord.
+    Mod+Shift+O repeat=false hotkey-overlay-title="Toggle transparency" { toggle-window-rule-opacity; }
+    Mod+MouseMiddle { toggle-overview; }
+
+    Mod+Left  { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Up    { focus-window-or-workspace-up; }
+    Mod+Down  { focus-window-or-workspace-down; }
+    Mod+H     { focus-column-left; }
+    Mod+L     { focus-column-right; }
+    Mod+J     { focus-window-or-workspace-down; }
+    Mod+I     { focus-window-or-workspace-up; }
+
+    Mod+Shift+Left  { consume-or-expel-window-left; }
+    Mod+Shift+Right { consume-or-expel-window-right; }
+    Mod+Shift+Up    { move-window-up-or-to-workspace-up; }
+    Mod+Shift+Down  { move-window-down-or-to-workspace-down; }
+
+    // Mouse wheel: Mod+wheel scrolls through columns, with Ctrl it
+    // carries the column along. Workspaces are on Mod+Shift+wheel below.
+    // The Left/Right ones are for tilt wheels.
+    Mod+WheelScrollDown      { focus-column-right; }
+    Mod+WheelScrollUp        { focus-column-left; }
+    Mod+Ctrl+WheelScrollDown { move-column-right; }
+    Mod+Ctrl+WheelScrollUp   { move-column-left; }
+    Mod+WheelScrollRight     { focus-column-right; }
+    Mod+WheelScrollLeft      { focus-column-left; }
+
+    Mod+Home { focus-column-first; }
+    Mod+End  { focus-column-last; }
+
+    // Monitors
+    Mod+Ctrl+Left        { focus-monitor-left; }
+    Mod+Ctrl+Right       { focus-monitor-right; }
+    Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+Right { move-column-to-monitor-right; }
+
+    // Workspaces
+    Mod+Page_Down       { move-column-to-workspace-down; }
+    Mod+Page_Up         { move-column-to-workspace-up; }
+    Mod+Shift+Page_Down { focus-workspace-down; }
+    Mod+Shift+Page_Up   { focus-workspace-up; }
+    Mod+Shift+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+Shift+WheelScrollUp cooldown-ms=150 { focus-workspace-up; }
+    Mod+Ctrl+Shift+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
+    Mod+Ctrl+Shift+WheelScrollUp cooldown-ms=150 { move-column-to-workspace-up; }
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+    Mod+R       { switch-preset-column-width; }
+    Mod+F       { maximize-column; }
+    Mod+Shift+F { maximize-window-to-edges; }
+    // Centers and widens; the width comes back when focus moves on (niri.nix)
+    Mod+C hotkey-overlay-title="Center and widen column" { spawn "niri-center-expand"; }
+    Mod+V       { toggle-window-floating; }
+    Mod+Minus   { set-column-width "-10%"; }
+    Mod+Equal   { set-column-width "+10%"; }
+
+    // Screenshots
+    // Noctalia's region tool, so its Screenshot settings (Super move/resize, remember region) apply
+    Print hotkey-overlay-title="Region screenshot" { spawn "noctalia" "msg" "screenshot-region"; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print  { screenshot-window; }
+    // Start/stop a silent recording of the focused monitor (screen-record, see niri.nix)
+    Shift+Print hotkey-overlay-title="Toggle screen recording" { spawn "screen-record"; }
+
+    // Session
+    Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+    Mod+W { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Mod+D { toggle-column-tabbed-display; }
+}
+
+animations {
+    // Three close effects live here. niri uses the one without /- in front;
+    // to switch, put /- on the active one and remove it from another.
+
+    // Code rain: each narrow column of the window is eaten from the top by a
+    // falling stream of made-up glyphs, Matrix-style. Every glyph takes the
+    // color of the part of the window it replaces (brightened so dark
+    // backgrounds still show), with a near-white head on each stream.
+    // Knobs: duration-ms; cw/ch (glyph cell size in pixels); trail (stream
+    // length in glyphs); the 0.35 in rain_head (how staggered the columns
+    // are); radius/strength in close_color (the glow around each stream's
+    // lead glyph); 0.55/1.25 and 0.93 in rain_glyphs (trail brightness range
+    // and how rare flares are).
+    window-close {
+        duration-ms 1500
+        curve "linear"
+        custom-shader r"
+            float rain_hash(vec2 p) {
+                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+            }
+
+            vec4 rain_window(vec2 g) {
+                vec3 t = niri_geo_to_tex * vec3(g, 1.0);
+                return texture2D(niri_tex, t.st);
+            }
+
+            // Where a column's stream head is, in rows (fractional). Each
+            // column starts at its own time and falls at its own speed; all
+            // of them finish by the end of the animation.
+            float rain_head(float col, float rows, float trail, float seed) {
+                float start = rain_hash(vec2(col, seed)) * 0.35;
+                float len = 0.5 + rain_hash(vec2(col + 0.37, seed + 7.0)) * 0.15;
+                float t = clamp((niri_clamped_progress - start) / len, 0.0, 1.0);
+                return t * (rows + trail) - 1.0;
+            }
+
+            // The window and the falling glyphs, without the head glow.
+            vec4 rain_glyphs(vec3 coords_geo, vec3 size_geo) {
+                float cw = 12.0;
+                float ch = 16.0;
+                float trail = 14.0;
+
+                vec2 px = coords_geo.xy * size_geo.xy;
+                float col = floor(px.x / cw);
+                float row = floor(px.y / ch);
+                float rows = ceil(size_geo.y / ch);
+                float seed = niri_random_seed * 100.0;
+
+                float head = rain_head(col, rows, trail, seed);
+                float dist = head - row;
+
+                // Below the stream's head: the window, untouched.
+                if (dist < 0.0)
+                    return rain_window(coords_geo.xy);
+                // Behind the trail: already gone.
+                if (dist >= trail)
+                    return vec4(0.0);
+
+                // Backdrop: a near-black green fill behind each trail, like
+                // the films' black screen, fading out toward the trail's end.
+                // backdrop is its darkness at the head: 0.0 turns it off,
+                // 1.0 is solid.
+                float backdrop = 0.5;
+                float bd_alpha = backdrop * (1.0 - dist / trail);
+                vec4 bd = vec4(vec3(0.0, 0.03, 0.01) * bd_alpha, bd_alpha);
+
+                // A 5x7 grid of 2-pixel dots inside each cell, 1 pixel margin.
+                vec2 local = px - vec2(col * cw, row * ch) - vec2(1.0);
+                vec2 cell = floor(local / 2.0);
+                if (cell.x < 0.0 || cell.x > 4.0 || cell.y < 0.0 || cell.y > 6.0)
+                    return bd;
+
+                // Pick a glyph for this cell; it flickers to a new one a few
+                // times as the stream passes. Half the glyphs are mirrored,
+                // which makes random dots read more like characters.
+                float flicker = floor(niri_clamped_progress * 15.0
+                        * (0.5 + rain_hash(vec2(row + seed, col))));
+                float glyph = rain_hash(vec2(col * 31.0 + row, flicker + seed));
+                float gx = glyph > 0.5 ? min(cell.x, 4.0 - cell.x) : cell.x;
+                if (rain_hash(vec2(glyph * 100.0 + gx, cell.y + 3.0)) < 0.5)
+                    return bd;
+
+                // Color: the most colorful of five spots in the cell, so
+                // text wins over background.
+                vec2 base = vec2(col * cw, row * ch);
+                vec4 s = rain_window((base + vec2(6.0, 8.0)) / size_geo.xy);
+                vec4 o;
+                o = rain_window((base + vec2(3.0, 4.0)) / size_geo.xy);
+                if (max(o.r, max(o.g, o.b)) > max(s.r, max(s.g, s.b))) s = o;
+                o = rain_window((base + vec2(9.0, 4.0)) / size_geo.xy);
+                if (max(o.r, max(o.g, o.b)) > max(s.r, max(s.g, s.b))) s = o;
+                o = rain_window((base + vec2(3.0, 12.0)) / size_geo.xy);
+                if (max(o.r, max(o.g, o.b)) > max(s.r, max(s.g, s.b))) s = o;
+                o = rain_window((base + vec2(9.0, 12.0)) / size_geo.xy);
+                if (max(o.r, max(o.g, o.b)) > max(s.r, max(s.g, s.b))) s = o;
+
+                // Undo premultiplied alpha, then brighten while keeping the
+                // hue, so a dark blue background becomes a light blue glyph.
+                vec3 c = s.rgb / max(s.a, 0.001);
+                float m = max(c.r, max(c.g, c.b));
+                // if (m < 0.02)
+                    // c = vec3(0.7);
+                // else
+                    // c = c / m * mix(0.6, 1.0, m);
+
+                float lum = dot(c, vec3(0.299, 0.587, 0.114));
+                c = vec3(0.0, 1.0, 0.25) * mix(0.45, 1.0, lum);
+
+                // Bright at the head, fading toward the end of the trail.
+                float fade = 1.0 - dist / trail;
+                fade *= fade;
+                if (dist < 1.0) {
+                    c = mix(c, vec3(1.0), 0.75);
+                    fade = 1.0;
+                } else {
+                    // Uneven trail: each glyph gets its own brightness, and
+                    // about 1 in 14 flares up pale and bright. Both reroll
+                    // when the glyph flickers to a new shape.
+                    float shimmer = rain_hash(vec2(glyph * 57.0, row + seed));
+                    c *= mix(0.55, 1.25, shimmer);
+                    if (shimmer > 0.93) {
+                        c = mix(c, vec3(0.7, 1.0, 0.75), 0.6);
+                        fade = max(fade, 0.8);
+                    }
+                    c = min(c, vec3(1.0));
+                }
+
+                // Premultiplied output: the glyph drawn over the backdrop.
+                vec4 g = vec4(c * fade, fade);
+                return g + bd * (1.0 - g.a);
+            }
+
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                // This shader covers the whole screen; draw nothing outside
+                // the window.
+                if (coords_geo.x < 0.0 || coords_geo.x > 1.0 ||
+                        coords_geo.y < 0.0 || coords_geo.y > 1.0)
+                    return vec4(0.0);
+
+                vec4 color = rain_glyphs(coords_geo, size_geo);
+
+                // Head glow: a soft pale-green halo around the lead glyph of
+                // each stream, added on top of everything. Checks this column
+                // and its two neighbors, so the halo spills across columns.
+                // Must match cw/ch/trail in rain_glyphs.
+                float cw = 12.0;
+                float ch = 16.0;
+                float trail = 14.0;
+                float radius = 10.0;  // halo size in pixels
+                float strength = 0.45;
+                vec2 px = coords_geo.xy * size_geo.xy;
+                float col = floor(px.x / cw);
+                float rows = ceil(size_geo.y / ch);
+                float seed = niri_random_seed * 100.0;
+
+                float glow = 0.0;
+                for (int i = -1; i <= 1; i++) {
+                    float c = col + float(i);
+                    if (c < 0.0 || c * cw >= size_geo.x)
+                        continue;
+                    float hrow = floor(rain_head(c, rows, trail, seed));
+                    if (hrow < 0.0 || hrow >= rows)
+                        continue;
+                    vec2 center = vec2((c + 0.5) * cw, (hrow + 0.5) * ch);
+                    vec2 d = (px - center) / vec2(radius, radius * 1.3);
+                    glow = max(glow, exp(-dot(d, d)));
+                }
+                glow *= strength;
+
+                vec3 glow_rgb = vec3(0.6, 1.0, 0.65) * glow;
+                return vec4(min(color.rgb + glow_rgb, vec3(1.0)),
+                            max(color.a, glow));
+            }
+        "
+    }
+
+    // Burn: blotchy holes open up from the edges inward, each with a glowing
+    // edge in the focus-ring blue and a bright white-hot line right where the
+    // window is disappearing.
+    // Knobs: duration-ms for speed; edge (glow band width) and the 140.0
+    // blotch size (bigger = larger holes) in the shader below.
+    /-window-close {
+        duration-ms 700
+        curve "linear"
+        custom-shader r"
+            float burn_hash(vec2 p) {
+                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+            }
+
+            float burn_noise(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                vec2 u = f * f * (3.0 - 2.0 * f);
+                return mix(mix(burn_hash(i), burn_hash(i + vec2(1.0, 0.0)), u.x),
+                           mix(burn_hash(i + vec2(0.0, 1.0)), burn_hash(i + vec2(1.0, 1.0)), u.x),
+                           u.y);
+            }
+
+            // Layered noise for ragged, organic burn shapes (0 to ~1).
+            float burn_fbm(vec2 p) {
+                float v = 0.0;
+                float a = 0.5;
+                for (int i = 0; i < 4; i++) {
+                    v += a * burn_noise(p);
+                    p *= 2.0;
+                    a *= 0.5;
+                }
+                return v / 0.9375;
+            }
+
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                // This shader covers the whole screen; draw nothing outside
+                // the window, or the texture's edge pixels smear across it.
+                if (coords_geo.x < 0.0 || coords_geo.x > 1.0 ||
+                        coords_geo.y < 0.0 || coords_geo.y > 1.0)
+                    return vec4(0.0);
+
+                vec3 coords_tex = niri_geo_to_tex * coords_geo;
+                vec4 color = texture2D(niri_tex, coords_tex.st);
+
+                // Noise in pixels so blotches are the same size on any window,
+                // offset by the random seed so every close burns differently.
+                vec2 px = coords_geo.xy * size_geo.xy;
+                float n = burn_fbm(px / 140.0 + niri_random_seed * 100.0);
+
+                // Lower values near the edges, so it burns inward.
+                float d = length(coords_geo.xy - vec2(0.5)) * 1.4;
+                n = n * 0.7 + (1.0 - d) * 0.3;
+
+                // Pixels with n below the burn line are gone; the band just
+                // above it glows. The line sweeps from -edge to 1+edge.
+                float edge = 0.08;
+                float burn = niri_clamped_progress * (1.0 + 2.0 * edge) - edge;
+                if (n < burn)
+                    return vec4(0.0);
+
+                // Scorch: darken the window a little ahead of the glow.
+                float scorch = 1.0 - clamp((n - burn) / (edge * 2.5), 0.0, 1.0);
+                color.rgb *= 1.0 - 0.5 * scorch;
+
+                // Glow: blue that turns white-hot right at the burn line.
+                // Values are premultiplied, so (rgb, 1.0) is fully opaque.
+                float g = 1.0 - clamp((n - burn) / edge, 0.0, 1.0);
+                vec3 glow = mix(vec3(0.0, 0.667, 1.0), vec3(0.85, 0.95, 1.0),
+                                smoothstep(0.6, 1.0, g));
+                color = mix(color, vec4(glow, 1.0), smoothstep(0.0, 1.0, g));
+
+                return color;
+            }
+        "
+}
+
+    // Fall: the window drops and fades (rotation set to 0.00).
+    /-window-close {
+        duration-ms 500
+        curve "linear"
+        custom-shader r"
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                // Accelerated fall: square the linear progress.
+                float progress = niri_clamped_progress * niri_clamped_progress;
+
+                // Pivot at the bottom center of the window.
+                vec2 coords = (coords_geo.xy - vec2(0.5, 1.0)) * size_geo.xy;
+                coords.y -= progress * 200.0;
+
+                // Random tilt direction and size.
+                float random = (niri_random_seed - 0.5) / 2.0;
+                random = sign(random) - random;
+                float angle = progress * 0.00 * random;
+                mat2 rotate = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+                coords = rotate * coords;
+
+                coords_geo = vec3(coords / size_geo.xy + vec2(0.5, 1.0), 1.0);
+                vec3 coords_tex = niri_geo_to_tex * coords_geo;
+                vec4 color = texture2D(niri_tex, coords_tex.st);
+                return color * (1.0 - niri_clamped_progress);
+            }
+        "
+}
+
+    // Glitch: the window opens like a corrupted video signal locking on.
+    // Horizontal slices tear sideways, the red and cyan channels split
+    // apart, scanlines and a few blocks of corrupted data flicker, and it
+    // all settles into the clean window by the end. Motion is stepped (a
+    // new glitch frame every 1/24 of the animation) rather than smooth.
+    // To turn it off, put /- in front of window-open.
+    // Knobs: duration-ms; steps (glitch frames); tear (max slice shift, in
+    // pixels); split (max channel split, in pixels); the 0.12 in the
+    // corrupt-block check (how many blocks); the neon colors in block_rgb.
+    window-open {
+        duration-ms 550
+        curve "linear"
+        custom-shader r"
+            float glitch_hash(vec2 p) {
+                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+            }
+
+            // The window at a geometry position, or nothing outside it (so
+            // shifted samples don't smear the window's edge pixels).
+            vec4 glitch_window(vec2 g) {
+                if (g.x < 0.0 || g.x > 1.0 || g.y < 0.0 || g.y > 1.0)
+                    return vec4(0.0);
+                vec3 t = niri_geo_to_tex * vec3(g, 1.0);
+                return texture2D(niri_tex, t.st);
+            }
+
+            vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                // This shader covers the whole screen; keep every effect
+                // inside the new window's own rectangle.
+                if (coords_geo.x < 0.0 || coords_geo.x > 1.0 ||
+                        coords_geo.y < 0.0 || coords_geo.y > 1.0)
+                    return vec4(0.0);
+
+                float steps = 24.0;
+                float tear = 90.0;
+                float split = 14.0;
+
+                float p = niri_clamped_progress;
+                // Strongest at the start, gone at the end.
+                float k = pow(1.0 - p, 1.5);
+                float frame = floor(p * steps);
+                float seed = niri_random_seed * 100.0 + frame * 7.31;
+                vec2 px = coords_geo.xy * size_geo.xy;
+
+                // Tearing: the window is cut into bands of uneven height
+                // (re-cut every frame); some bands slide sideways.
+                float bandH = 8.0 + glitch_hash(vec2(seed, 1.0)) * 40.0;
+                float band = floor(px.y / bandH);
+                float shift = 0.0;
+                if (glitch_hash(vec2(band, seed)) < 0.4 * k)
+                    shift = (glitch_hash(vec2(band + 0.5, seed)) - 0.5) * 2.0 * tear * k;
+
+                // Channel split: red one way, cyan (green+blue) the other,
+                // wider inside torn bands.
+                float s = split * k * (shift != 0.0 ? 1.8 : 1.0);
+                vec2 base = vec2(px.x + shift, px.y);
+                vec4 cR = glitch_window((base + vec2(s, 0.0)) / size_geo.xy);
+                vec4 cC = glitch_window((base - vec2(s, 0.0)) / size_geo.xy);
+                vec4 c0 = glitch_window(base / size_geo.xy);
+                vec4 color = vec4(cR.r, cC.g, cC.b, max(c0.a, max(cR.a, cC.a)));
+                // Where only one channel landed (past the window's edge),
+                // keep alpha honest for premultiplied output.
+                color.rgb = min(color.rgb, vec3(color.a));
+
+                // Corrupted blocks: a few 48x16 blocks per frame flash a
+                // solid neon color, cyan or hot pink.
+                vec2 block = floor(px / vec2(48.0, 16.0));
+                float bh = glitch_hash(block + vec2(seed, seed * 0.5));
+                if (bh < 0.12 * k * k) {
+                    vec3 block_rgb = bh < 0.06 * k * k
+                        ? vec3(0.0, 0.667, 1.0)    // #00aaff
+                        : vec3(1.0, 0.165, 0.427); // #ff2a6d
+                    color = vec4(block_rgb, 1.0);
+                }
+
+                // Scanlines: every other 2-pixel row dimmed.
+                if (mod(floor(px.y / 2.0), 2.0) == 0.0)
+                    color *= 1.0 - 0.35 * k;
+
+                // Signal locking on: fades in over the first third, with a
+                // few frames that drop out almost completely.
+                float alpha = clamp(p * 3.0, 0.0, 1.0);
+                if (glitch_hash(vec2(frame, niri_random_seed * 13.0)) < 0.3 * k)
+                    alpha *= 0.25;
+
+                return color * alpha;
+            }
+        "
+    }
+
+    // A small overshoot-and-settle when windows slide into place.
+    // Default damping is 1.0 (no bounce); below ~0.6 it gets wobbly.
+    window-movement {
+        spring damping-ratio=0.85 stiffness=800 epsilon=0.0001
+    }
+}
+
+gestures {
+    hot-corners {
+        off
+    }
+}
+hotkey-overlay {
+    skip-at-startup
+}

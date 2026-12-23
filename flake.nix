@@ -1,5 +1,5 @@
 {
-    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf, nixos-chase-wallpaper, nixos-glitch-wallpaper, noctalia-vinyl";
+    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf, nixos-chase-wallpaper, nixos-glitch-wallpaper, noctalia-vinyl, niri-noctalia";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -11,9 +11,15 @@
       url = "github:nix-community/nixGL";
       flake = false;
     };
+    # For the Niri + Noctalia desktop on other distros (niri-noctalia/).
+    # Same release as nixpkgs above; move both together.
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils, nixgl }:
+  outputs = { self, nixpkgs, flake-utils, nixgl, home-manager }:
     let
       # brave-origin and proton-wineland moved to nixpkgs in December 2026.
       # Their old names still work for a while: they give the nixpkgs package
@@ -86,6 +92,24 @@
             inherit (winelandAliases pkgs) proton-wineland proton-wineland-x86_64;
             # JOPDF PDF editor, from the official .deb (unfree, amd64 only).
             jopdf = pkgs.callPackage ./jopdf/jopdf.nix { };
+            # Sets up my Niri + Noctalia desktop on other distros.
+            niri-noctalia = import ./niri-noctalia/cli.nix { inherit pkgs; };
+            # Its patched niri and Ghostty, here so cachix.yml builds them and
+            # nobody has to compile them.
+            niri-patched = import ./niri-noctalia/niri.nix { inherit pkgs; };
+            ghostty-patched = import ./niri-noctalia/rice/ghostty/package.nix { inherit pkgs; };
+        };
+
+        # The whole desktop for a made-up user, with every option set. My
+        # dotfiles' sync-rice.sh builds it after copying new rice files here.
+        checks = nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+            niri-noctalia = (self.lib.niriNoctaliaHome {
+              username = "someone";
+              modules = [{
+                niriNoctalia.browser = [ "flatpak" "run" "com.brave.Browser" ];
+                niriNoctalia.visualizer = { output = "DP-1"; width = 2560; height = 1440; };
+              }];
+            }).activationPackage;
         };
       }
     ) // {
@@ -101,6 +125,17 @@
       # Home Manager module: services.nixos-update-notifier, a user timer that
       # notifies when a new NixOS release is out. See nixos-update-notifier/.
       homeModules.nixos-update-notifier = import ./nixos-update-notifier/home-module.nix { inherit self; };
+
+      # My Niri + Noctalia desktop for other distros. The module, the whole
+      # configuration made with it, and the parts my NixOS config uses too.
+      # See niri-noctalia/.
+      homeModules.niri-noctalia = import ./niri-noctalia/home-module.nix { inherit self; };
+      lib.niriNoctaliaHome = import ./niri-noctalia/home-configuration.nix { inherit self nixpkgs home-manager; };
+      lib.niriNoctalia = {
+        niri = import ./niri-noctalia/niri.nix;
+        widthTools = import ./niri-noctalia/width-tools.nix;
+        tools = import ./niri-noctalia/tools.nix;
+      };
 
       # A starter Home Manager flake for other distros, set up with the picker:
       # nix flake init -t github:DanielTallon/nix-packages#wallpaperpicker-home

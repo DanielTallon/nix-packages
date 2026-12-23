@@ -1,0 +1,17 @@
+// Your own Niri settings. They win over the ones in config.kdl, and Niri
+// applies them as soon as you save. This file is never overwritten.
+// Check it with: niri validate
+
+// Monitors: `niri msg outputs` lists their names and modes. Without this,
+// each one uses its preferred mode, side by side.
+// output "DP-1" {
+//     mode "2560x1440@180.000"
+//     scale 1
+//     position x=0 y=0
+//     focus-at-startup
+// }
+
+// Keybinds: Mod is the Super (Windows) key. Super+Shift+/ lists them all.
+// binds {
+//     Mod+B { spawn "firefox"; }
+// }
