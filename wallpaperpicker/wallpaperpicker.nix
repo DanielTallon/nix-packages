@@ -227,6 +227,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # Gloam's own files (gloam/).
     cp -rT --no-preserve=mode ${./gloam/modules} modules
 
+    # Vesper's, Moonwake's and Theorem's (nocturne/).
+    cp -rT --no-preserve=mode ${./nocturne/modules} modules
+
     # Pixel Room's own files (pixel-room/), and chiezu's sounds.
     cp -rT --no-preserve=mode ${./pixel-room/modules} modules
     mkdir -p sounds/pixelroom
@@ -274,17 +277,22 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # picker's settings or with `wallpaperpicker widgets screen NAME` (the
     # rice puts them on whichever comes first).
     ./widget-screen.patch
+    # Three more themes of this package's own, sharing one lock, power menu,
+    # clock and layer (nocturne/): Vesper (a candlelit room above a rainy
+    # city), Moonwake (pines under the real moon) and Theorem (geometry in
+    # light), and their "curtain", "moonrise" and "proof" transitions.
+    ./nocturne.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
 
-  # Pixel Room's and Gloam's shaders, from their sources (the
+  # Pixel Room's, Gloam's and the nocturnes' shaders, from their sources (the
   # rice's own ship prebuilt), and the wallpaper transitions again, which
-  # pixel-room.patch and gloam.patch each add one to.
+  # pixel-room.patch, gloam.patch and nocturne.patch add to.
   buildPhase = ''
     runHook preBuild
     qsb=${lib.getExe' qt6.qtshadertools "qsb"}
-    for f in ${./pixel-room/shaders}/*.frag ${./gloam/shaders}/*.frag; do
+    for f in ${./pixel-room/shaders}/*.frag ${./gloam/shaders}/*.frag ${./nocturne/shaders}/*.frag; do
       $qsb --qt6 -o "shaders/$(basename "$f").qsb" "$f"
     done
     $qsb --qt6 -o shaders/wallpaper_transition.frag.qsb shaders/wallpaper_transition.frag

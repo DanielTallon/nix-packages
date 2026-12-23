@@ -228,7 +228,7 @@ in
         type = lib.types.nullOr (lib.types.enum [
           "hud" "terminal" "cosmos" "zen" "xianxia" "cyberpunk" "wabisabi" "artdeco"
           "gothic" "newspaper" "wasteland" "observatory" "abyss" "siege" "sekiro"
-          "pixelroom" "gloam"
+          "pixelroom" "gloam" "vesper" "moonwake" "theorem"
         ]);
         default = null;
         example = "cyberpunk";
@@ -274,6 +274,12 @@ in
             blue edges, ferns and spores in the corners and seed-pod lamps
             hanging top right. It keeps its own dark and lamplight; the
             ferns take a little of the wallpaper.
+          - `"vesper"` (Vesper): a candlelit room above a rainy city: wine-red
+            velvet curtains either side and a candle bottom right.
+          - `"moonwake"` (Moonwake): pines and low mist along the bottom, and
+            tonight's moon in its real phase top right.
+          - `"theorem"` (Theorem): compass arcs and ruled stars of violet and
+            gold light in the corners.
           - `null`: no theme, the picker as it was.
 
           The levels and ranks some themes show come from the rice's lock
