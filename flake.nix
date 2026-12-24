@@ -1,5 +1,5 @@
 {
-    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf, nixos-chase-wallpaper, nixos-glitch-wallpaper, noctalia-vinyl, niri-noctalia";
+    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf, nixos-chase-wallpaper, nixos-glitch-wallpaper, nixos-christmas-wallpaper, noctalia-vinyl, niri-noctalia";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -83,6 +83,9 @@
             # Cyberpunk glitch NixOS wallpapers: stills, looping video, fastfetch logo.
             # A ready-made set: `nix build .#nixos-glitch-wallpaper.wallpapers`
             nixos-glitch-wallpaper = pkgs.callPackage ./nixos-glitch-wallpaper/package.nix { };
+            # Christmas live wallpaper: snow piles up on the snowflake, which spins to drop it.
+            # A ready-made set: `nix build .#nixos-christmas-wallpaper.wallpapers`
+            nixos-christmas-wallpaper = pkgs.callPackage ./nixos-christmas-wallpaper/package.nix { };
             # Noctalia plugin: media player panel with a turning record and an equalizer.
             noctalia-vinyl = pkgs.callPackage ./noctalia-vinyl/package.nix { };
         } // nixpkgs.lib.optionalAttrs (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
@@ -159,6 +162,7 @@
         plymouth-nixos-chase-glitch = final.callPackage ./plymouth-nixos-chase/package.nix { settings.glitch = 2; };
         nixos-chase-wallpaper = (final.callPackage ./plymouth-nixos-chase/package.nix { }).wallpaper;
         nixos-glitch-wallpaper = final.callPackage ./nixos-glitch-wallpaper/package.nix { };
+        nixos-christmas-wallpaper = final.callPackage ./nixos-christmas-wallpaper/package.nix { };
         noctalia-vinyl = final.callPackage ./noctalia-vinyl/package.nix { };
         # brave-origin is in nixpkgs under the same name, so the overlay
         # leaves it alone. The Wineland names point at nixpkgs, with a warning.

@@ -19,6 +19,7 @@ use and shared here in case they're useful to anyone else:
 - **[`nixos-update-notifier`](#nixos-update-notifier)** — a notification when a new NixOS stable release is out, with an **Upgrade** button that moves your flake's inputs from the old release branch to the new one (`nixos-26.05` → `nixos-26.11`, `release-26.05` → `release-26.11`) and runs your test rebuild. Puts everything back if the build fails. Home Manager module: `homeModules.nixos-update-notifier`. Own project, MIT licensed.
 - **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Either can be recolored to any base16 color scheme (Nord, Dracula, Catppuccin…). Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`nixos-glitch-wallpaper`](#nixos-glitch-wallpaper)** — cyberpunk glitch wallpapers of the NixOS snowflake in neon on dark blue: stills at any size, a looping video with the boot splash's chasing light and glitch bursts, and a small logo for fastfetch. See [nixos-glitch-wallpaper](#nixos-glitch-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
+- **[`nixos-christmas-wallpaper`](#nixos-christmas-wallpaper)** — a Christmas live wallpaper at any size: snow piles up on the NixOS snowflake until it spins and drops it, next to a decorated tree and blinking lights. See [nixos-christmas-wallpaper](#nixos-christmas-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`noctalia-vinyl`](#noctalia-vinyl)** — a [Noctalia](https://github.com/noctalia-dev/noctalia-shell) plugin: a media player panel where the cover turns like a record, with seek, track controls and a ten band equalizer for everything that plays. The music ripples behind the equalizer's faders. See [noctalia-vinyl](#noctalia-vinyl) below. Own project, MIT licensed.
 - **[`niri-noctalia`](#niri-noctalia)** — my Niri + [Noctalia](https://github.com/noctalia-dev/noctalia-shell) desktop for other distros (PikaOS, Debian, ...), as an extra session at the login screen. One command sets it up through Home Manager. Experimental. See [niri-noctalia](#niri-noctalia) below.
 - **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
@@ -59,6 +60,7 @@ nix run github:DanielTallon/nix-packages#photo2scan -- -o form.pdf photo1.jpg ph
 nix run github:DanielTallon/nix-packages#nti
 nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- nord
 nix run github:DanielTallon/nix-packages#nixos-glitch-wallpaper -- --size 2560x1440 --video
+nix run github:DanielTallon/nix-packages#nixos-christmas-wallpaper -- --size 2560x1440
 ```
 **Run without installing, and without flakes enabled:**
 ```sh
@@ -106,7 +108,7 @@ nixpkgs.overlays = [ inputs.nix-packages.overlays.default ];
 # now available anywhere in your config as pkgs.lgl-papercutter / pkgs.kenku-fm /
 # pkgs.boot-gardener / pkgs.nixed-error /
 # pkgs.wallpaperpicker / pkgs.flow-desktop / pkgs.photo2scan / pkgs.nti /
-# pkgs.nixos-glitch-wallpaper
+# pkgs.nixos-glitch-wallpaper / pkgs.nixos-christmas-wallpaper
 ```
 
 **As a Home Manager module** (just `wallpaperpicker` for now; see [its section](#home-manager)):
@@ -315,6 +317,7 @@ nix-packages/
 ├── .github/
 │   ├── assets/
 │   │   ├── nixos-chase-glitch.gif  # the animation at the top of this README
+│   │   ├── nixos-christmas-wallpaper.webp # preview in its section
 │   │   └── nixos-glitch-wallpaper.webp # preview in its section
 │   └── workflows/
 │       ├── cachix.yml              # builds everything, fills the binary cache
@@ -360,6 +363,10 @@ nix-packages/
 ├── nixos-glitch-wallpaper/
 │   ├── package.nix                 # the command, with its own font
 │   ├── nixos-glitch-wallpaper.py   # draws the stills, video frames and logo
+│   └── wallpapers.nix              # .wallpapers, a ready-made set
+├── nixos-christmas-wallpaper/
+│   ├── package.nix                 # the command
+│   ├── nixos-christmas-wallpaper.py # simulates the snow, draws the video or a still
 │   └── wallpapers.nix              # .wallpapers, a ready-made set
 ├── noctalia-vinyl/
 │   ├── package.nix                 # fills in pipewire, cava, wpctl, busctl paths
@@ -881,6 +888,64 @@ the snowflake's shape taken from [NixOS/nixos-artwork](https://github.com/NixOS/
 Changes: the snowflake is recolored, given a glow and color split, and torn by glitches; in the video,
 the arms' brightness is animated. Its shape is otherwise not altered. The text is set in
 [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL-1.1), which the package brings along.
+
+## nixos-christmas-wallpaper
+
+<p align="center">
+  <img src=".github/assets/nixos-christmas-wallpaper.webp" width="720" alt="The nixos-christmas-wallpaper video: a red and green NixOS snowflake covered in snow, between a snowy cabin and a decorated Christmas tree under blinking lights, spins once and throws the snow to the ground"/>
+</p>
+
+A Christmas live wallpaper. Snow falls and piles up on the NixOS snowflake; when there is enough of it, the
+snowflake trembles, spins once and throws the snow off, and it all starts over. Around it are a decorated tree
+with gifts, blinking string lights, a cabin with a smoking chimney, and the moon. One loop is 32 s at 30 fps
+and repeats without a visible jump.
+
+The snow is simulated: it settles where the sky can reach the snowflake and slides down slopes that are too
+steep, and the drop is thousands of grains that bounce off the turning arms. The two sets of arms differ in
+brightness as well as hue (light green, deep red, gold edges), and so do the lights, so they stay easy to tell
+apart with red-green color blindness.
+
+Everything is drawn at the size you ask for:
+
+```sh
+nix run github:DanielTallon/nix-packages#nixos-christmas-wallpaper -- --size 2560x1440           # nixos-christmas-2560x1440.mp4
+nix run github:DanielTallon/nix-packages#nixos-christmas-wallpaper -- --size 2560x1440 --still   # nixos-christmas-2560x1440.png
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--size WxH` | `1920x1080` | Size in pixels, 16:10 or wider (even numbers for the video) |
+| `--still [S]` | off | A PNG of the moment S seconds in, instead of the video; 22 (just before the drop) if you give no number |
+| `--fps` | `30` | Frames per second |
+| `--crf` | `18` | Video quality; lower is better and bigger |
+| `--seed` | `2512` | Which snowfall, forest and tree you get; the same seed always gives the same picture |
+| `--jobs` | up to `12` | How many frames to draw at once; lower it if you run short of memory |
+
+The output file name is optional. The video is H.264: at 3440x1440 it took about two minutes on a 28-thread
+desktop, and is about 45 MB.
+
+A ready-made set, at 1080p, 1440p, 3440x1440 and 4K, each as a video and a still:
+
+```sh
+nix build github:DanielTallon/nix-packages#nixos-christmas-wallpaper.wallpapers
+```
+
+`result/share/backgrounds/nixos-christmas/` then holds `nixos-christmas-<width>x<height>.mp4` and `….png`. Pick
+your own sizes, or leave the videos out, with
+`.override { settings = { sizes = [ "2560x1080" ]; videos = false; }; }`.
+
+To play the video as your wallpaper, see [Video wallpapers](#video-wallpapers) above.
+
+### Credits
+
+"NixOS Logo" by [Simon Frankau](https://github.com/simon-frankau),
+[Tim Cuthbertson](https://github.com/timbertson),
+and [Daniel Baker](https://github.com/djacu)
+(maintained by the [NixOS Marketing Team](https://nixos.org/community/teams/marketing/)),
+the snowflake's shape taken from [NixOS/nixos-artwork](https://github.com/NixOS/nixos-artwork/tree/master/logo)
+(`logo/nix-snowflake-colours.svg`), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Changes: the snowflake is recolored, given gold edges and a glow, covered in snow, and spun. Its shape is
+otherwise not altered.
 
 ## noctalia-vinyl
 

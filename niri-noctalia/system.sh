@@ -4,7 +4,9 @@
 # Safe to run again; needed again after the graphics driver updates.
 set -euo pipefail
 
-session_file=/usr/local/share/wayland-sessions/niri-noctalia.desktop
+# Not /usr/local/share: PikaOS's login screen does not list sessions from there.
+session_file=/usr/share/wayland-sessions/niri-noctalia.desktop
+old_session_file=/usr/local/share/wayland-sessions/niri-noctalia.desktop
 tmpfiles=/etc/tmpfiles.d/niri-noctalia.conf
 nvidia_profile=/etc/nvidia/nvidia-application-profiles-rc.d/50-niri-noctalia.json
 
@@ -18,7 +20,7 @@ if [ -e /etc/NIXOS ]; then
 fi
 
 if [ "${1:-}" = --remove ]; then
-  rm -f "$session_file" "$nvidia_profile" "$tmpfiles" /run/wrappers/bin/unix_chkpwd
+  rm -f "$session_file" "$old_session_file" "$nvidia_profile" "$tmpfiles" /run/wrappers/bin/unix_chkpwd
   # What Home Manager's GPU setup put in place.
   rm -f /etc/tmpfiles.d/non-nixos-gpu.conf /nix/var/nix/gcroots/non-nixos-gpu.conf \
     /etc/egl/egl_external_platform.d/*_nix_gpu.json /run/opengl-driver
@@ -48,6 +50,7 @@ systemd-tmpfiles --create "$tmpfiles"
 
 echo "==> Login screen entry"
 mkdir -p "$(dirname "$session_file")"
+rm -f "$old_session_file" # where earlier versions put it
 cat > "$session_file" <<EOF
 [Desktop Entry]
 Name=Niri + Noctalia

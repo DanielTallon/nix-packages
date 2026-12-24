@@ -56,9 +56,14 @@ offer_cache() {
   echo "both compile here, which takes a while and several GB of memory."
   read -rp "Add that cache to $conf (needs sudo)? [y/N] " answer
   if [[ "$answer" != [yY]* ]]; then return; fi
+  # Not every Nix install creates /etc/nix.
+  sudo mkdir -p "$(dirname "$conf")"
   printf '\nextra-substituters = %s\nextra-trusted-public-keys = %s\n' "$cache_url" "$cache_key" \
     | sudo tee -a "$conf" > /dev/null
-  sudo systemctl restart nix-daemon.service
+  # A single-user Nix install has no daemon.
+  if systemctl cat nix-daemon.service > /dev/null 2>&1; then
+    sudo systemctl restart nix-daemon.service
+  fi
 }
 
 apply() {
