@@ -29,20 +29,20 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "flow-desktop";
   # Upstream main, which gets YouTube extraction fixes well before a release.
   # Bumped weekly by .github/workflows/update-flow-desktop.yml (./update.sh).
-  version = "0.1.0-beta4-unstable-2026-12-21";
+  version = "0.1.0-beta4-unstable-2026-12-27";
 
   src = fetchFromGitHub {
     owner = "Flow-Tube";
     repo = "Flow-Desktop";
-    rev = "226448819e6985f493ae5d657cceab0068b174e9";
-    hash = "sha256-qGonm7+Lcj1d48LW2Dup+t3q4n3eZs0YBtCiaHZ+PuQ=";
+    rev = "847d12d99e59f9be3b4aaa11cc45cb28ceb78f0c";
+    hash = "sha256-7ez4umRfXecNuVBFiJdSSdUDV7zr9NkZzmpuiIvh16Y=";
   };
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) src pname version;
     pnpm = pnpm_11;
     fetcherVersion = 4;
-    hash = "sha256-Rb5NeU7JDg9h3200j57dhU6NZTUCpx7hvViwMDwQkBs=";
+    hash = "sha256-H//0CcN1JKTtEM4BoDwpuAswrb5lVE5fGPMJsWKQNo8=";
   };
 
   cargoRoot = "src-tauri";
@@ -50,7 +50,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   cargoDeps = rustPlatform.fetchCargoVendor {
     inherit (finalAttrs) pname version src cargoRoot;
-    hash = "sha256-vAMS/RZmqq8Hy7V+d9D3zNMQbzq9D1JIx/90Dp4Bu+U=";
+    hash = "sha256-8CH78sSET+3sKpWNm5JmuoblpQVDhBFzfrk9JpEk8+k=";
   };
 
   # No updater endpoints, and no signed updater artifacts (they need upstream's
