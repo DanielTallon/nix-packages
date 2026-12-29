@@ -157,7 +157,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # Upstream ties its 16 wallpaper transitions to its rice's desktop themes,
   # which this package has none of, so only the circle ever played. A
   # TRANSITION chooser in the picker's settings (wallpaperTransition) picks
-  # any of them, or a random one each time.
+  # any of them, a random one each time, or (the default) the desktop
+  # theme's own.
   #
   # Upstream always crops the wallpaper to fill the screen. A FILL MODE
   # chooser in the picker's settings (wallpaperFillMode) picks crop, fit,
@@ -288,6 +289,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # Takes Siege and Sekiro out of the registries, and the frames, meters
     # and ornaments only they wore.
     ./drop-themes.patch
+    # "Match theme" in the TRANSITION chooser (the default): the desktop
+    # theme's own transition. Any other choice wins over the theme.
+    ./match-theme-transition.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];

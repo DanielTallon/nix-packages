@@ -1,0 +1,69 @@
+diff -ur a/modules/wallpaper/PickerSettings.qml b/modules/wallpaper/PickerSettings.qml
+--- a/modules/wallpaper/PickerSettings.qml	2026-12-29 01:23:52.986287097 -0500
++++ b/modules/wallpaper/PickerSettings.qml	2026-12-29 01:24:04.612910780 -0500
+@@ -42,8 +42,10 @@
+         { key: "carousel", name: "Carousel", about: "Whole wallpapers round a ring in 3D" }
+     ]
+ 
+-    // The wallpaper transitions (WallpaperEngine.transitions, then random).
++    // The wallpaper transitions: the desktop theme's own, then
++    // WallpaperEngine.transitions, then random.
+     readonly property var transitionOptions: [
++        { key: "theme", label: "Match theme", note: "The desktop theme's own transition, or Grow with no theme on." },
+         { key: "grow", label: "Grow", note: "A soft circle grows from the middle." },
+         { key: "tiles", label: "Tiles", note: "Square tiles flip over in a diagonal wave." },
+         { key: "scan", label: "Scan", note: "A bright scanline wipes down the screen." },
+@@ -952,7 +954,7 @@
+ 
+         Note {
+             text: WallpaperEngine.external && !WallpaperEngine.overlay ? "Another program draws the wallpaper here (the wallpaper command), so these don't play."
+-                : DesktopTheme.enabled ? "The desktop theme (" + DesktopTheme.current.name + ") plays its own transition instead."
++                : WallpaperEngine.matchTheme && DesktopTheme.enabled ? "The desktop theme's own transition (" + DesktopTheme.current.name + ")."
+                 : card.transitionOptions[card.transitionIndex].note
+         }
+ 
+diff -ur a/modules/wallpaper/WallpaperLayer.qml b/modules/wallpaper/WallpaperLayer.qml
+--- a/modules/wallpaper/WallpaperLayer.qml	2026-12-29 01:23:52.990287056 -0500
++++ b/modules/wallpaper/WallpaperLayer.qml	2026-12-29 01:24:04.613222410 -0500
+@@ -30,10 +30,10 @@
+ 
+             required property ShellScreen modelData
+ 
+-            // Transition per desktop theme (see the shader), or with none
+-            // the one chosen in the picker's settings.
++            // The transition chosen in the picker's settings, or with "Match
++            // theme" the desktop theme's own (see the shader).
+             readonly property var modes: ({ hud: 1, terminal: 2, cosmos: 3, zen: 4, xianxia: 5, cyberpunk: 6, wabisabi: 7, artdeco: 8, gothic: 9, newspaper: 10, wasteland: 11, observatory: 12, abyss: 13, pixelroom: 16, gloam: 17, vesper: 18, moonwake: 19, theorem: 20, briar: 21 })
+-            readonly property int mode: Services.DesktopTheme.enabled ? (modes[Services.DesktopTheme.theme] ?? 0) : Services.WallpaperEngine.transitionMode
++            readonly property int mode: Services.WallpaperEngine.matchTheme && Services.DesktopTheme.enabled ? (modes[Services.DesktopTheme.theme] ?? 0) : Services.WallpaperEngine.transitionMode
+ 
+             property Wall front: imgA
+             readonly property Wall back: front === imgA ? imgB : imgA
+diff -ur a/services/WallpaperEngine.qml b/services/WallpaperEngine.qml
+--- a/services/WallpaperEngine.qml	2026-12-29 01:23:52.994287016 -0500
++++ b/services/WallpaperEngine.qml	2026-12-29 01:24:04.613367114 -0500
+@@ -68,6 +68,9 @@
+     // the one picked for this change: every screen plays the same one.
+     readonly property var transitions: ["grow", "tiles", "scan", "warp", "fade", "ink", "glitch", "fusuma", "fan", "glass", "press", "dust", "rule", "tide", "lotus", "fire", "pixels", "lamplight", "curtain", "moonrise", "proof", "bloom"]
+     property int pickedTransition: 0
++    // "theme" (and an unknown setting): the desktop theme's own transition
++    // (WallpaperLayer.modes), or the first one with no theme on.
++    readonly property bool matchTheme: SettingsConfig.wallpaperTransition !== "random" && !transitions.includes(SettingsConfig.wallpaperTransition)
+     readonly property int transitionMode: SettingsConfig.wallpaperTransition === "random" ? pickedTransition
+         : Math.max(0, transitions.indexOf(SettingsConfig.wallpaperTransition))
+ 
+diff -ur a/settings/SettingsConfig.qml b/settings/SettingsConfig.qml
+--- a/settings/SettingsConfig.qml	2026-12-29 01:23:52.994287016 -0500
++++ b/settings/SettingsConfig.qml	2026-12-29 01:24:04.613664574 -0500
+@@ -90,8 +90,9 @@
+             property real wallpaperFanHubX: 1
+             property real wallpaperFanHubY: 0.5
+             // The transition as the wallpaper changes: one of
+-            // WallpaperEngine.transitions, or "random"
+-            property string wallpaperTransition: "grow"
++            // WallpaperEngine.transitions, "random", or "theme" (the
++            // desktop theme's own)
++            property string wallpaperTransition: "theme"
+             // How a wallpaper fills the screen: "crop", "fit", "stretch",
+             // "center" or "tile" (see WallpaperEngine.imageFill)
+             property string wallpaperFillMode: "crop"

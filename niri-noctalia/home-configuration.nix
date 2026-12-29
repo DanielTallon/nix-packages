@@ -6,7 +6,7 @@ let
   inherit (nixpkgs) lib;
 in
 home-manager.lib.homeManagerConfiguration {
-  # This flake's nixpkgs, so niri and Ghostty are the builds in its Cachix.
+  # This flake's nixpkgs, so niri is the build in its Cachix.
   pkgs = import nixpkgs {
     system = "x86_64-linux";
     # Only NVIDIA's driver libraries, for matching the distro's driver.

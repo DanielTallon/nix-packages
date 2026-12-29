@@ -234,10 +234,10 @@ in
         example = "cyberpunk";
         description = ''
           A desktop theme from the rice the picker comes from, drawn over the
-          wallpaper and still colored by it. It also picks the wallpaper
-          transition (the theme's own, in place of the one chosen in the
-          picker's settings) and gives the picker the theme's fonts and
-          corners. Not drawn on Plasma, where Plasma draws the wallpaper.
+          wallpaper and still colored by it. It also brings its own
+          wallpaper transition (played while TRANSITION in the picker's
+          settings is on "Match theme", the default) and gives the picker
+          the theme's fonts and corners. Not drawn on Plasma, where Plasma draws the wallpaper.
 
           - `"hud"` (HUD): a dot grid and vignette, viewfinder brackets in
             the corners and a player readout.

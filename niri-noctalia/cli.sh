@@ -46,14 +46,14 @@ detect_gpu() {
 EOF
 }
 
-# Without the cache, niri and Ghostty compile from source.
+# Without the cache, niri compiles from source.
 offer_cache() {
   if "${nix[@]}" config show substituters | grep -qF "$cache_url"; then return; fi
   local conf=/etc/nix/nix.conf answer
   if grep -qs 'nix\.custom\.conf' "$conf"; then conf=/etc/nix/nix.custom.conf; fi
-  echo "Ready-made builds of niri and Ghostty are at $cache_url."
+  echo "Ready-made builds of niri are at $cache_url."
   echo "Using them means trusting DanielTallon's builds system-wide. Without them"
-  echo "both compile here, which takes a while and several GB of memory."
+  echo "it compiles here, which takes a while and several GB of memory."
   read -rp "Add that cache to $conf (needs sudo)? [y/N] " answer
   if [[ "$answer" != [yY]* ]]; then return; fi
   # Not every Nix install creates /etc/nix.

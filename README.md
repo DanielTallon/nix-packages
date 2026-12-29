@@ -20,6 +20,7 @@ use and shared here in case they're useful to anyone else:
 - **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Either can be recolored to any base16 color scheme (Nord, Dracula, Catppuccin…). Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`nixos-glitch-wallpaper`](#nixos-glitch-wallpaper)** — cyberpunk glitch wallpapers of the NixOS snowflake in neon on dark blue: stills at any size, a looping video with the boot splash's chasing light and glitch bursts, and a small logo for fastfetch. See [nixos-glitch-wallpaper](#nixos-glitch-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`nixos-christmas-wallpaper`](#nixos-christmas-wallpaper)** — a Christmas live wallpaper at any size: snow piles up on the NixOS snowflake until it spins and drops it, next to a decorated tree and blinking lights. See [nixos-christmas-wallpaper](#nixos-christmas-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
+- **[`nixos-fuji-wallpaper`](#nixos-fuji-wallpaper)** — a samurai at snowy Mount Fuji, at any size, with the NixOS snowflake for a moon and stitched into the cape. See [nixos-fuji-wallpaper](#nixos-fuji-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`noctalia-vinyl`](#noctalia-vinyl)** — a [Noctalia](https://github.com/noctalia-dev/noctalia-shell) plugin: a media player panel where the cover turns like a record, with seek, track controls and a ten band equalizer for everything that plays. The music ripples behind the equalizer's faders. See [noctalia-vinyl](#noctalia-vinyl) below. Own project, MIT licensed.
 - **[`niri-noctalia`](#niri-noctalia)** — my Niri + [Noctalia](https://github.com/noctalia-dev/noctalia-shell) desktop for other distros (PikaOS, Debian, ...), as an extra session at the login screen. One command sets it up through Home Manager. Experimental. See [niri-noctalia](#niri-noctalia) below.
 - **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
@@ -61,6 +62,7 @@ nix run github:DanielTallon/nix-packages#nti
 nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- nord
 nix run github:DanielTallon/nix-packages#nixos-glitch-wallpaper -- --size 2560x1440 --video
 nix run github:DanielTallon/nix-packages#nixos-christmas-wallpaper -- --size 2560x1440
+nix run github:DanielTallon/nix-packages#nixos-fuji-wallpaper -- --size 2560x1440
 ```
 **Run without installing, and without flakes enabled:**
 ```sh
@@ -108,7 +110,7 @@ nixpkgs.overlays = [ inputs.nix-packages.overlays.default ];
 # now available anywhere in your config as pkgs.lgl-papercutter / pkgs.kenku-fm /
 # pkgs.boot-gardener / pkgs.nixed-error /
 # pkgs.wallpaperpicker / pkgs.flow-desktop / pkgs.photo2scan / pkgs.nti /
-# pkgs.nixos-glitch-wallpaper / pkgs.nixos-christmas-wallpaper
+# pkgs.nixos-glitch-wallpaper / pkgs.nixos-christmas-wallpaper / pkgs.nixos-fuji-wallpaper
 ```
 
 **As a Home Manager module** (just `wallpaperpicker` for now; see [its section](#home-manager)):
@@ -147,11 +149,11 @@ nix run github:DanielTallon/nix-packages#wallpaperpicker -- toggle
 Added by this package's patches:
 
 - **Trash:** the trash button by the heart (or Delete, pressed twice) moves the local wallpaper in front to the trash and unfavorites it. The one on the desktop can't be trashed; set another first.
-- **Transition:** upstream ties its 16 transitions to its own desktop themes, so only the circle ever played. **TRANSITION** in the picker's settings picks any of them, or a random one each time. It now also plays on the screen the picker is open on: the preview fades to the desktop behind the card as the picker closes.
+- **Transition:** upstream ties its 16 transitions to its own desktop themes, so only the circle ever played. **TRANSITION** in the picker's settings picks any of them, a random one each time, or **Match theme** (the default): the desktop theme's own, or the circle with no theme on. Any other choice wins over the theme. It now also plays on the screen the picker is open on: the preview fades to the desktop behind the card as the picker closes.
 - **Fill mode:** **FILL MODE** in the settings picks crop (upstream's only behavior), fit, stretch, center or tile, for the desktop and the full-screen preview.
 - **Plasma:** Plasma draws the wallpaper there, so upstream plays no transitions on Plasma. Here the picker plays them in a see-through, click-through layer over Plasma's desktop (under windows and panels), has Plasma change the wallpaper underneath as the transition starts, and steps aside a moment after it ends. The fill mode is passed to Plasma as well (`--fill-mode`), so FILL MODE works on Plasma too, unless the command in the settings names a fill mode itself.
 - **Preview:** the full-screen preview of the card in front shows only while peeking (hold Space), so the transition is your first full look at a new wallpaper. A switch in the settings brings back the always-on preview.
-- **Desktop themes:** the 16 desktop themes of the rice the picker was cut from ([dhrruvsharma/shell](https://github.com/dhrruvsharma/shell)) are back, plus a 17th of this package's own, **Pixel Room** (below), set with the Home Manager module's `desktopTheme` option (below). Each draws a layer over the wallpaper, colored by it (Neon Noir's neon spill and rain, Broadsheet printing the wallpaper in halftone, Observatory's star chart of tonight's sky…), plays its own transition and gives the picker its fonts and corners. Their fonts come with the package, except Neon Noir's Fragile Bombers, which isn't in nixpkgs. Not drawn on Plasma.
+- **Desktop themes:** the 16 desktop themes of the rice the picker was cut from ([dhrruvsharma/shell](https://github.com/dhrruvsharma/shell)) are back, plus a 17th of this package's own, **Pixel Room** (below), set with the Home Manager module's `desktopTheme` option (below). Each draws a layer over the wallpaper, colored by it (Neon Noir's neon spill and rain, Broadsheet printing the wallpaper in halftone, Observatory's star chart of tonight's sky…), brings its own transition and gives the picker its fonts and corners. Their fonts come with the package, except Neon Noir's Fragile Bombers, which isn't in nixpkgs. Not drawn on Plasma.
 
 ### Home Manager
 
@@ -176,7 +178,7 @@ programs.wallpaperpicker = {
   - `"accent"` keeps your scheme and turns on Plasma's own accent color from wallpaper, so only highlights, selection and focus follow it. Coming from `"matugen"`, it puts back plasma-manager's `workspace.colorScheme` at the next login, if you set one.
   - `null` (the default) leaves Plasma's colors alone. To leave `"matugen"` this way, pick a scheme yourself in System Settings → Colors & Themes.
 - `hotkey` and `plasmaColors` need [plasma-manager](https://github.com/nix-community/plasma-manager)'s Home Manager module imported as well. Everything else works on any desktop the picker runs on. On others, bind `wallpaperpicker toggle` to a key in the desktop's own config (in niri: `Mod+Space { spawn "wallpaperpicker" "toggle"; }`).
-- `desktopTheme.theme` is one of `hud`, `terminal` (Mainframe), `cosmos` (Astral), `zen` (Still), `xianxia` (Cave Abode), `cyberpunk` (Neon Noir), `wabisabi`, `artdeco`, `gothic` (Cathedral), `newspaper` (Broadsheet), `wasteland`, `observatory`, `abyss`, `pixelroom` (Pixel Room), `gloam` (Gloam), `vesper` (Vesper), `moonwake` (Moonwake), `theorem` (Theorem) or `briar` (Briar); the option's description says what each draws. While one is set, its transition replaces the one chosen in the picker's settings. A rebuild changes the theme within a few seconds, no restart needed. To switch from the keyboard, bind `wallpaperpicker theme next` and `wallpaperpicker theme previous` (also `toggle`, `off`, `reset` or a theme's name; `wallpaperpicker theme list` lists them), e.g. in niri: `Mod+Ctrl+Space { spawn "wallpaperpicker" "theme" "next"; }`. A notice names each theme as it comes on. In the picker, **DESKTOP THEME** at the top of the settings (the gear) steps through them with ‹ ›, and clicking the theme's name opens a menu of all of them; T and Shift+T step through them too.
+- `desktopTheme.theme` is one of `hud`, `terminal` (Mainframe), `cosmos` (Astral), `zen` (Still), `xianxia` (Cave Abode), `cyberpunk` (Neon Noir), `wabisabi`, `artdeco`, `gothic` (Cathedral), `newspaper` (Broadsheet), `wasteland`, `observatory`, `abyss`, `pixelroom` (Pixel Room), `gloam` (Gloam), `vesper` (Vesper), `moonwake` (Moonwake), `theorem` (Theorem) or `briar` (Briar); the option's description says what each draws. Its own transition plays while **TRANSITION** in the picker's settings is on **Match theme**. A rebuild changes the theme within a few seconds, no restart needed. To switch from the keyboard, bind `wallpaperpicker theme next` and `wallpaperpicker theme previous` (also `toggle`, `off`, `reset` or a theme's name; `wallpaperpicker theme list` lists them), e.g. in niri: `Mod+Ctrl+Space { spawn "wallpaperpicker" "theme" "next"; }`. A notice names each theme as it comes on. In the picker, **DESKTOP THEME** at the top of the settings (the gear) steps through them with ‹ ›, and clicking the theme's name opens a menu of all of them; T and Shift+T step through them too.
 - **Picker looks:** besides the deck of swatch cards, the picker can be a **fan** (blades of whole wallpapers opening from a numbered dial on the screen's edge; drag the dial anywhere along the edge, double-click it to send it back) or a **carousel** (whole wallpapers round a ring in 3D), both from the same rice. Choose under **PICKER LOOK** in the settings, with the header's look button, or with D. Choosing a wallpaper in either brings it forward as the rest fade, then the wallpaper's own transition plays as the picker goes.
 - **Lock screens:** each desktop theme has a matching lock screen from the rice. `wallpaperpicker lock` shows it while a desktop theme is on, and Noctalia's own lock when none is (or the picker isn't running). It runs as a separate process and checks the password with the system's `login` PAM service. If it hasn't locked every screen within 15 seconds, or it ends any way other than the right password (a crash), Noctalia's lock takes over, so you're never left at a locked screen with nothing to type into. `wallpaperpicker lock preview [THEME]` shows a lock theme without locking anything (any input "unlocks", Esc leaves); THEME is a desktop theme's name, and without one it's the current theme's lock. Bind `wallpaperpicker lock` to a key (in niri: `Mod+Alt+L { spawn "wallpaperpicker" "lock"; }`), or use it as a custom command in Noctalia's idle settings; Noctalia's own Lock button and lock-before-sleep stay Noctalia's. A themed lock takes about 4 seconds to cover the screen.
 - **Power menu:** `wallpaperpicker power` opens the desktop theme's power menu, a scene in the theme's own style (a game's pause menu for HUD, an ncurses dialog for Mainframe, neon signs in the rain for Neon Noir, an RPG's dialog box for Pixel Room…), on the screen in focus. With no theme on, or the picker not answering, it opens Noctalia's session menu instead. Lock and Sleep go through `wallpaperpicker lock` (Sleep suspends once the lock is up; if the themed lock fails, Noctalia's lock and suspend stand in). Log out, Restart and Shut down play the scene's ending first, and Esc or a click turns it back until it's done; if the command is refused, a notification says why and the menu comes back. Keys: arrows or Tab, Enter, 1–5 or L S O R P, Esc. Bind it in niri with `Mod+X { spawn "wallpaperpicker" "power"; }`.
@@ -318,6 +320,7 @@ nix-packages/
 │   ├── assets/
 │   │   ├── nixos-chase-glitch.gif  # the animation at the top of this README
 │   │   ├── nixos-christmas-wallpaper.webp # preview in its section
+│   │   ├── nixos-fuji-wallpaper.webp # preview in its section
 │   │   └── nixos-glitch-wallpaper.webp # preview in its section
 │   └── workflows/
 │       ├── cachix.yml              # builds everything, fills the binary cache
@@ -367,6 +370,10 @@ nix-packages/
 ├── nixos-christmas-wallpaper/
 │   ├── package.nix                 # the command
 │   ├── nixos-christmas-wallpaper.py # simulates the snow, draws the video or a still
+│   └── wallpapers.nix              # .wallpapers, a ready-made set
+├── nixos-fuji-wallpaper/
+│   ├── package.nix                 # the command
+│   ├── nixos-fuji-wallpaper.py     # draws the picture
 │   └── wallpapers.nix              # .wallpapers, a ready-made set
 ├── noctalia-vinyl/
 │   ├── package.nix                 # fills in pipewire, cava, wpctl, busctl paths
@@ -947,6 +954,48 @@ the snowflake's shape taken from [NixOS/nixos-artwork](https://github.com/NixOS/
 Changes: the snowflake is recolored, given gold edges and a glow, covered in snow, and spun. Its shape is
 otherwise not altered.
 
+## nixos-fuji-wallpaper
+
+<p align="center">
+  <img src=".github/assets/nixos-fuji-wallpaper.webp" width="720" alt="The nixos-fuji-wallpaper picture: a glowing white and blue NixOS snowflake over snowy Mount Fuji at dusk, mirrored in a lake with a red torii; on the snowy shore, between a pine and two lit stone lanterns, stands a samurai seen from behind, in a horned helmet and a dark blue cape with the snowflake stitched into it"/>
+</p>
+
+A snowy dusk at Mount Fuji. The NixOS snowflake hangs over the summit like a moon and is mirrored in the lake,
+next to a torii in the water. A samurai looks on from the shore, between old pines and lit stone lanterns, with the
+snowflake stitched into the cape. The look borrows from woodblock prints, but every shape is drawn by the script; no
+picture is used as a source.
+
+It is drawn at the size you ask for:
+
+```sh
+nix run github:DanielTallon/nix-packages#nixos-fuji-wallpaper -- --size 2560x1440   # nixos-fuji-2560x1440.png
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--size WxH` | `1920x1080` | Size in pixels, 16:10 or wider |
+| `--seed` | `3776` | Which hills, pines and snowfall you get; the same seed always gives the same picture |
+
+The output file name is optional. A ready-made set, at 1080p, 1440p, 3440x1440 and 4K:
+
+```sh
+nix build github:DanielTallon/nix-packages#nixos-fuji-wallpaper.wallpapers
+```
+
+`result/share/backgrounds/nixos-fuji/` then holds `nixos-fuji-<width>x<height>.png`. Pick your own sizes with
+`.override { settings.sizes = [ "2560x1080" ]; }`.
+
+### Credits
+
+"NixOS Logo" by [Simon Frankau](https://github.com/simon-frankau),
+[Tim Cuthbertson](https://github.com/timbertson),
+and [Daniel Baker](https://github.com/djacu)
+(maintained by the [NixOS Marketing Team](https://nixos.org/community/teams/marketing/)),
+the snowflake's shape taken from [NixOS/nixos-artwork](https://github.com/NixOS/nixos-artwork/tree/master/logo)
+(`logo/nix-snowflake-colours.svg`), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Changes: the snowflake is recolored, given a glow, mirrored in rippling water, and drawn as embroidery. Its shape is
+otherwise not altered.
+
 ## noctalia-vinyl
 
 A plugin for [Noctalia](https://github.com/noctalia-dev/noctalia-shell) 5.x (plugin API 52+).
@@ -1002,7 +1051,7 @@ My Niri + Noctalia desktop as I have it on [my own machines](https://github.com/
 nix run --extra-experimental-features 'nix-command flakes' github:DanielTallon/nix-packages#niri-noctalia
 ```
 
-It detects an NVIDIA card and asks you to accept NVIDIA's license, and offers to add my binary cache so niri and Ghostty download instead of compiling. Files it has to replace are kept as `*.before-niri-noctalia`. If you already use Home Manager it stops; import `homeModules.niri-noctalia` into your own setup instead.
+It detects an NVIDIA card and asks you to accept NVIDIA's license, and offers to add my binary cache so niri downloads instead of compiling. Files it has to replace are kept as `*.before-niri-noctalia`. If you already use Home Manager it stops; import `homeModules.niri-noctalia` into your own setup instead.
 
 **2. Do the parts that need sudo,** in a new terminal: graphics drivers for Nix apps, the login screen entry, the lock screen's password check, and screen sharing. If apt lists anything to *remove*, say no.
 
@@ -1034,7 +1083,7 @@ targets.genericLinux.enable = true; # plus targets.genericLinux.gpu.nvidia for a
 niriNoctalia.enable = true;
 ```
 
-The files in [`niri-noctalia/rice/`](./niri-noctalia/rice) are copied from my dotfiles by a script there, so changes made to them here get overwritten. `niri-patched` and `ghostty-patched` are the desktop's niri and Ghostty, exposed so the binary cache has them.
+The files in [`niri-noctalia/rice/`](./niri-noctalia/rice) are copied from my dotfiles by a script there, so changes made to them here get overwritten. `niri-patched` is the desktop's niri, exposed so the binary cache has it.
 
 ## License
 

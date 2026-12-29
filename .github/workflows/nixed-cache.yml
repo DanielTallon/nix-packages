@@ -29,13 +29,12 @@ env:
   CACHIX_NAME: danieltallon
   NIXED: github:DanielTallon/nixed
   # Packages (by pname) in nixos-stable's environment.systemPackages or its
-  # Home Manager users' home.packages to build and push. niri, vm-curator
-  # and ghostty are patched (niri-noctalia/niri.nix here; in nixed,
-  # modules/system/vm.nix and modules/desktop/ghostty/_home/package.nix), and
-  # amethyst-mod-manager comes from its own flake input
+  # Home Manager users' home.packages to build and push. niri and vm-curator
+  # are patched (niri-noctalia/niri.nix here; in nixed, modules/system/vm.nix),
+  # and amethyst-mod-manager comes from its own flake input
   # (modules/gaming/gaming.nix), so no other cache has them. Add any other
   # package the laptop ends up compiling.
-  PNAMES: niri vm-curator amethyst-mod-manager ghostty
+  PNAMES: niri vm-curator amethyst-mod-manager
 
 jobs:
   build:
