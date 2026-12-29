@@ -1,5 +1,5 @@
 {
-    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf, nixos-chase-wallpaper, nixos-glitch-wallpaper, nixos-christmas-wallpaper, nixos-fuji-wallpaper, noctalia-vinyl, niri-noctalia";
+    description = "Standalone Nix packages: lgl-papercutter, kenku-fm, boot-gardener, nixed-error, wallpaperpicker, flow-desktop, photo2scan, plymouth-nixos-chase, nixos-update-notifier, jopdf, nixos-chase-wallpaper, nixos-glitch-wallpaper, nixos-christmas-wallpaper, noctalia-vinyl, niri-noctalia";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -86,9 +86,6 @@
             # Christmas live wallpaper: snow piles up on the snowflake, which spins to drop it.
             # A ready-made set: `nix build .#nixos-christmas-wallpaper.wallpapers`
             nixos-christmas-wallpaper = pkgs.callPackage ./nixos-christmas-wallpaper/package.nix { };
-            # Samurai at snowy Mount Fuji, the snowflake for a moon and on the cape; a still.
-            # A ready-made set: `nix build .#nixos-fuji-wallpaper.wallpapers`
-            nixos-fuji-wallpaper = pkgs.callPackage ./nixos-fuji-wallpaper/package.nix { };
             # Noctalia plugin: media player panel with a turning record and an equalizer.
             noctalia-vinyl = pkgs.callPackage ./noctalia-vinyl/package.nix { };
         } // nixpkgs.lib.optionalAttrs (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
@@ -165,7 +162,6 @@
         nixos-chase-wallpaper = (final.callPackage ./plymouth-nixos-chase/package.nix { }).wallpaper;
         nixos-glitch-wallpaper = final.callPackage ./nixos-glitch-wallpaper/package.nix { };
         nixos-christmas-wallpaper = final.callPackage ./nixos-christmas-wallpaper/package.nix { };
-        nixos-fuji-wallpaper = final.callPackage ./nixos-fuji-wallpaper/package.nix { };
         noctalia-vinyl = final.callPackage ./noctalia-vinyl/package.nix { };
         # brave-origin is in nixpkgs under the same name, so the overlay
         # leaves it alone. The Wineland names point at nixpkgs, with a warning.

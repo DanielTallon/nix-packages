@@ -20,7 +20,6 @@ use and shared here in case they're useful to anyone else:
 - **[`plymouth-nixos-chase`](#plymouth-nixos-chase)** — a Plymouth boot splash: the official NixOS logo with a light chasing around the snowflake's six lambdas, one lit at a time. `plymouth-nixos-chase-glitch` adds short cyberpunk glitch bursts. Either can be recolored to any base16 color scheme (Nord, Dracula, Catppuccin…). Both also come as video files (1080p, lossless, and Steam Deck startup movie), and `nixos-chase-wallpaper` makes desktop wallpapers of the same logo in any base16 colour scheme. See [plymouth-nixos-chase](#plymouth-nixos-chase) below. Scripts MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`nixos-glitch-wallpaper`](#nixos-glitch-wallpaper)** — cyberpunk glitch wallpapers of the NixOS snowflake in neon on dark blue: stills at any size, a looping video with the boot splash's chasing light and glitch bursts, and a small logo for fastfetch. See [nixos-glitch-wallpaper](#nixos-glitch-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`nixos-christmas-wallpaper`](#nixos-christmas-wallpaper)** — a Christmas live wallpaper at any size: snow piles up on the NixOS snowflake until it spins and drops it, next to a decorated tree and blinking lights. See [nixos-christmas-wallpaper](#nixos-christmas-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
-- **[`nixos-fuji-wallpaper`](#nixos-fuji-wallpaper)** — a samurai at snowy Mount Fuji, at any size, with the NixOS snowflake for a moon and stitched into the cape. See [nixos-fuji-wallpaper](#nixos-fuji-wallpaper) below. Script MIT; logo artwork CC BY 4.0 (NixOS branding).
 - **[`noctalia-vinyl`](#noctalia-vinyl)** — a [Noctalia](https://github.com/noctalia-dev/noctalia-shell) plugin: a media player panel where the cover turns like a record, with seek, track controls and a ten band equalizer for everything that plays. The music ripples behind the equalizer's faders. See [noctalia-vinyl](#noctalia-vinyl) below. Own project, MIT licensed.
 - **[`niri-noctalia`](#niri-noctalia)** — my Niri + [Noctalia](https://github.com/noctalia-dev/noctalia-shell) desktop for other distros (PikaOS, Debian, ...), as an extra session at the login screen. One command sets it up through Home Manager. Experimental. See [niri-noctalia](#niri-noctalia) below.
 - **`brave-origin`, `proton-wineland`**: moved to nixpkgs in December 2026. The old names still work until March 2027; see [Moved to nixpkgs](#moved-to-nixpkgs-brave-origin-and-proton-wineland).
@@ -62,7 +61,6 @@ nix run github:DanielTallon/nix-packages#nti
 nix run github:DanielTallon/nix-packages#nixos-chase-wallpaper -- nord
 nix run github:DanielTallon/nix-packages#nixos-glitch-wallpaper -- --size 2560x1440 --video
 nix run github:DanielTallon/nix-packages#nixos-christmas-wallpaper -- --size 2560x1440
-nix run github:DanielTallon/nix-packages#nixos-fuji-wallpaper -- --size 2560x1440
 ```
 **Run without installing, and without flakes enabled:**
 ```sh
@@ -110,7 +108,7 @@ nixpkgs.overlays = [ inputs.nix-packages.overlays.default ];
 # now available anywhere in your config as pkgs.lgl-papercutter / pkgs.kenku-fm /
 # pkgs.boot-gardener / pkgs.nixed-error /
 # pkgs.wallpaperpicker / pkgs.flow-desktop / pkgs.photo2scan / pkgs.nti /
-# pkgs.nixos-glitch-wallpaper / pkgs.nixos-christmas-wallpaper / pkgs.nixos-fuji-wallpaper
+# pkgs.nixos-glitch-wallpaper / pkgs.nixos-christmas-wallpaper
 ```
 
 **As a Home Manager module** (just `wallpaperpicker` for now; see [its section](#home-manager)):
@@ -320,7 +318,6 @@ nix-packages/
 │   ├── assets/
 │   │   ├── nixos-chase-glitch.gif  # the animation at the top of this README
 │   │   ├── nixos-christmas-wallpaper.webp # preview in its section
-│   │   ├── nixos-fuji-wallpaper.webp # preview in its section
 │   │   └── nixos-glitch-wallpaper.webp # preview in its section
 │   └── workflows/
 │       ├── cachix.yml              # builds everything, fills the binary cache
@@ -370,10 +367,6 @@ nix-packages/
 ├── nixos-christmas-wallpaper/
 │   ├── package.nix                 # the command
 │   ├── nixos-christmas-wallpaper.py # simulates the snow, draws the video or a still
-│   └── wallpapers.nix              # .wallpapers, a ready-made set
-├── nixos-fuji-wallpaper/
-│   ├── package.nix                 # the command
-│   ├── nixos-fuji-wallpaper.py     # draws the picture
 │   └── wallpapers.nix              # .wallpapers, a ready-made set
 ├── noctalia-vinyl/
 │   ├── package.nix                 # fills in pipewire, cava, wpctl, busctl paths
@@ -952,48 +945,6 @@ and [Daniel Baker](https://github.com/djacu)
 the snowflake's shape taken from [NixOS/nixos-artwork](https://github.com/NixOS/nixos-artwork/tree/master/logo)
 (`logo/nix-snowflake-colours.svg`), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Changes: the snowflake is recolored, given gold edges and a glow, covered in snow, and spun. Its shape is
-otherwise not altered.
-
-## nixos-fuji-wallpaper
-
-<p align="center">
-  <img src=".github/assets/nixos-fuji-wallpaper.webp" width="720" alt="The nixos-fuji-wallpaper picture: a glowing white and blue NixOS snowflake over snowy Mount Fuji at dusk, mirrored in a lake with a red torii; on the snowy shore, between a pine and two lit stone lanterns, stands a samurai seen from behind, in a horned helmet and a dark blue cape with the snowflake stitched into it"/>
-</p>
-
-A snowy dusk at Mount Fuji. The NixOS snowflake hangs over the summit like a moon and is mirrored in the lake,
-next to a torii in the water. A samurai looks on from the shore, between old pines and lit stone lanterns, with the
-snowflake stitched into the cape. The look borrows from woodblock prints, but every shape is drawn by the script; no
-picture is used as a source.
-
-It is drawn at the size you ask for:
-
-```sh
-nix run github:DanielTallon/nix-packages#nixos-fuji-wallpaper -- --size 2560x1440   # nixos-fuji-2560x1440.png
-```
-
-| Option | Default | What it does |
-|---|---|---|
-| `--size WxH` | `1920x1080` | Size in pixels, 16:10 or wider |
-| `--seed` | `3776` | Which hills, pines and snowfall you get; the same seed always gives the same picture |
-
-The output file name is optional. A ready-made set, at 1080p, 1440p, 3440x1440 and 4K:
-
-```sh
-nix build github:DanielTallon/nix-packages#nixos-fuji-wallpaper.wallpapers
-```
-
-`result/share/backgrounds/nixos-fuji/` then holds `nixos-fuji-<width>x<height>.png`. Pick your own sizes with
-`.override { settings.sizes = [ "2560x1080" ]; }`.
-
-### Credits
-
-"NixOS Logo" by [Simon Frankau](https://github.com/simon-frankau),
-[Tim Cuthbertson](https://github.com/timbertson),
-and [Daniel Baker](https://github.com/djacu)
-(maintained by the [NixOS Marketing Team](https://nixos.org/community/teams/marketing/)),
-the snowflake's shape taken from [NixOS/nixos-artwork](https://github.com/NixOS/nixos-artwork/tree/master/logo)
-(`logo/nix-snowflake-colours.svg`), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-Changes: the snowflake is recolored, given a glow, mirrored in rippling water, and drawn as embroidery. Its shape is
 otherwise not altered.
 
 ## noctalia-vinyl
