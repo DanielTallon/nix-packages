@@ -24,6 +24,7 @@ import threading
 import time
 import urllib.parse
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -1579,7 +1580,7 @@ def read_build_log(drv: str) -> str | None:
 # just ends, often with nothing in it at all.
 BUILD_ERROR_RE = re.compile(
     r"\berror\b|\bfail(?:ed|ure|s)?\b|traceback|\bfatal\b|panicked|no such file|not found|undefined reference"
-    r"|\*\*\*|exit (?:code|status) [1-9]|segmentation fault|\bkilled\b|\baborted\b|\bassert", re.I)
+    r"|hunks? ignored|previously applied\) patch|\*\*\*|exit (?:code|status) [1-9]|segmentation fault|\bkilled\b|\baborted\b|\bassert", re.I)
 
 
 def log_shows_failure(log: str) -> bool:
@@ -1732,6 +1733,45 @@ def trace_build(flake: Flake, text: str, drv: str) -> tuple[str, Loc | None, str
     return note, None, "", "", ""
 
 
+def input_source(flake: Flake, label: str) -> Path | None:
+    """A top-level input's source folder. Inputs Nix only read from its fetcher cache have no store path yet
+    (`flake archive --dry-run` still names one), so those are unpacked from that cache, offline."""
+    src = flake.inputs.get(label)
+    if src and src.is_dir():
+        return src
+    if not (locked := locked_input(flake, label)):
+        return None
+    try:
+        out = run(["nix", "--extra-experimental-features", "nix-command flakes", "eval", "--impure", "--offline", "--raw",
+                   "--expr", f"(builtins.fetchTree (builtins.fromJSON {nix_string(json.dumps(locked))})).outPath"],
+                  timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    path = Path(out.stdout.strip())
+    return path if out.returncode == 0 and path.is_absolute() and path.is_dir() else None
+
+
+def nix_string(s: str) -> str:
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("${", "\\${") + '"'
+
+
+def patch_in_input(flake: Flake, patch: str) -> Loc | None:
+    """The line in one of your flake.nix's inputs that names this patch file. nixpkgs is skipped: it's huge,
+    and its own patches are the default answer anyway."""
+    pat = re.compile(rf"(?<![\w.-]){re.escape(patch)}(?![\w.-])")
+    labels = [l for l in flake.inputs if "/" not in l and not (
+        locked_input(flake, l).get("repo") == "nixpkgs" or "nixpkgs" in l
+        or (flake.inputs[l] / "pkgs/top-level/all-packages.nix").exists())]
+    with ThreadPoolExecutor(4) as pool:
+        sources = list(pool.map(lambda l: input_source(flake, l), labels))
+    for label, base in zip(labels, sources):
+        for f in sorted(base.rglob("*.nix")) if base else []:
+            for i, line in enumerate(read_lines(f)):
+                if pat.search(line) and not line.lstrip().startswith("#"):
+                    return Loc(Origin("upstream", label, f"{label}: {f.relative_to(base)}", f), i + 1)
+    return None
+
+
 def h_build(rep: Report, vars: dict, flake: Flake, rules: list[Rule], text: str) -> None:
     drv = vars.get("drv", "")
     name = re.sub(r"^/nix/store/[a-z0-9]{32}-|\.drv$", "", drv)
@@ -1744,16 +1784,18 @@ def h_build(rep: Report, vars: dict, flake: Flake, rules: list[Rule], text: str)
     log = clean(log)
     rep.log_tail = [l for l in log.splitlines() if l.strip()][-15:]
     patch = ""  # a patch from the log that failed to apply
+    applied = False  # ... because the new source already has its change
     if log.strip() and (cause := best_match(rules, [Block(log, log, None)], log, "log")):
         c_rule, c_m, _ = cause
         cvars = {k: v for k, v in c_m.groupdict().items() if v is not None} | {"name": name, "pname": pname}
         patch = cvars.get("patch", "")
+        applied = c_rule.id == "log-patch-already-applied"
         rep.cause = Report(title=c_rule.title, rule_id=c_rule.id, blame=c_rule.blame,
                            explain=render(c_rule.explain, cvars), fix=render(c_rule.fix, cvars))
         if c_rule.blame in ("system", "you"):
             rep.blame = c_rule.blame
-    # Is this a package you wrote yourself?
-    own = flake.find([rf"""(?:\bp?name\s*=\s*|\b(?:runCommand\w*|write\w+|mkDerivation|buildPythonApplication)\s+)["']{re.escape(pname)}["'-]"""],
+    # Is this a package you wrote yourself? (`"foo"`, `"foo-1.2"`, `"foo-${version}"`, but not `"foo-bar"`)
+    own = flake.find([rf"""(?:\bp?name\s*=\s*|\b(?:runCommand\w*|write\w+|mkDerivation|buildPythonApplication)\s+)["']{re.escape(pname)}(?:["']|-\d|-\$\{{)"""],
                      regex=True)
     # Or a nixpkgs package you changed (`pkgs.foo.overrideAttrs`, an overlay's `prev.foo.override`)?
     changed = None if own else flake.find(
@@ -1762,6 +1804,8 @@ def h_build(rep: Report, vars: dict, flake: Flake, rules: list[Rule], text: str)
     # (`inputs.x.packages.${system}.default.overrideAttrs`), but it names the patch file.
     mine_patch = None if own or not patch else flake.find(
         [rf"(?<![\w.-]){re.escape(patch)}(?![\w.-])"], regex=True)
+    # Or one that a flake input of yours adds?
+    input_patch = None if own or not patch or mine_patch else patch_in_input(flake, patch)
     if own:
         rep.loc = own
         if rep.blame == "unknown":
@@ -1772,9 +1816,21 @@ def h_build(rep: Report, vars: dict, flake: Flake, rules: list[Rule], text: str)
         rep.loc = mine_patch
         rep.blame = "you"
         vars["owner_note"] = (f"The failing patch, `{patch}`, is yours: you add it to `{pname}` on "
-                              f"{mine_patch.describe()}. Your patch needs updating, not the package.")
-        vars["advice"] = ("Until it's updated, go back to your previous flake.lock (`git checkout flake.lock`), "
+                              f"{mine_patch.describe()}. "
+                              + ("The package now includes that change, so the patch can go." if applied
+                                 else "Your patch needs updating, not the package."))
+        vars["advice"] = (f"Take the patch out of line {mine_patch.line}." if applied else
+                          "Until it's updated, go back to your previous flake.lock (`git checkout flake.lock`), "
                           f"or take the patch out of line {mine_patch.line} for now.")
+    elif input_patch:
+        label = input_patch.origin.label
+        rep.loc = None
+        rep.blame = "upstream"
+        vars["owner_note"] = (f"The failing patch, `{patch}`, isn't in your config: your flake input `{label}` adds "
+                              f"it to `{pname}`, on {input_patch.describe()}.")
+        vars["advice"] = (f"The fix belongs in `{label}`" + (f" ({where})" if (where := input_tracker(flake, label))
+                          else "") + f". Once it's there, run `nix flake update {label}`. Until then, go back to your "
+                          "previous flake.lock (`git checkout flake.lock`).")
     elif changed:
         rep.loc = changed
         if rep.blame in ("unknown", "upstream"):
@@ -2383,11 +2439,13 @@ def reproduce(cfg: Config) -> tuple[str | None, str]:
                 how + "; it evaluates, so used a failed build log", "")
     note = ""
     if cut_off:
-        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(max(cut_off)))
+        latest, last_drv = max(cut_off)
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(latest))
         n = len(cut_off)
         note = (f" Your last build stopped partway: {n} build{'s' if n > 1 else ''} it started (up to {when}) "
-                f"didn't finish, but {'none of their logs ends' if n > 1 else "its log doesn't end"} in an error, "
-                "so it was interrupted, not failed. Rebuilding finishes them.")
+                f"didn't finish. I see no error in {'their logs' if n > 1 else 'its log'}, so it was probably "
+                f"interrupted, and rebuilding finishes {'them' if n > 1 else 'it'}. If it stops there again, read "
+                f"the log: `nix log {last_drv}`.")
 
     # Builds fine too: maybe the switch itself (activation) failed. The unit handler reads the journal.
     units = []
@@ -2441,8 +2499,8 @@ def recovered_unit() -> tuple[str, str, float, float] | None:
     return found
 
 
-def failed_build(drvs: list[str]) -> tuple[str | None, list[float]]:
-    """The build that failed, from Nix's kept logs; else the times of logs from builds that were only cut off."""
+def failed_build(drvs: list[str]) -> tuple[str | None, list[tuple[float, str]]]:
+    """The build that failed, from Nix's kept logs; else the builds whose logs show no error (time, .drv)."""
     failed, cut_off = [], []
     for d in drvs:
         if not (f := build_log_file(d)):
@@ -2450,7 +2508,7 @@ def failed_build(drvs: list[str]) -> tuple[str | None, list[float]]:
         t = f.stat().st_mtime
         (failed if log_shows_failure(read_build_log(d) or "") else cut_off).append((t, d))
     if not failed:
-        return None, [t for t, _ in cut_off]
+        return None, cut_off
     # When a build fails, Nix kills the others still running, and their logs are closed just after the
     # failed one's. Of the failed-looking logs in that last burst, the failure is the earliest.
     failed.sort(reverse=True)

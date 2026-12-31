@@ -579,6 +579,21 @@ fix = "Remove one of them, or give one priority: `(lib.hiPrio pkgs.<name>)` in y
 
 # Above log-tests-failed: `Hunk #4 FAILED` would otherwise read as "4 failed" tests.
 # The build handler checks whether {{patch}} is named in your files (your own patch).
+# `patch` says this when every change is already in the source, and then prints no `error` or `FAILED`.
+# Hunks that FAILED too mean only part of it was merged: that's log-patch-failed.
+[[rule]]
+id = "log-patch-already-applied"
+title = "A patch is no longer needed"
+match = '''applying patch (?:\S*/)?(?:[a-z0-9]{32}-)?(?P<patch>[^/\s]+)(?:(?!applying patch|hunks? FAILED)[\s\S])*?Reversed \(or previously applied\) patch detected(?!(?:(?!applying patch)[\s\S])*?hunks? FAILED)'''
+priority = 72
+scope = "log"
+blame = "upstream"
+explain = """
+The patch `{{patch}}` didn't apply because the source already has its change. This usually means the package
+was updated (often by your last flake update) to a version that includes it.
+"""
+fix = "Drop `{{patch}}`: the new version already does the same thing."
+
 [[rule]]
 id = "log-patch-failed"
 title = "A patch no longer fits the source"

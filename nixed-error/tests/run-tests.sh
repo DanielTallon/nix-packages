@@ -82,8 +82,14 @@ for name, log, t in [("aaa-bad", "compiling\nerror: oops\n", 100), ("bbb-cut", "
 drv, cut = n.failed_build([f"/nix/store/{x}.drv" for x in ("aaa-bad", "bbb-cut", "ccc-cut")])
 print("failed=" + pathlib.Path(drv).name if drv else "none")
 drv, cut = n.failed_build([f"/nix/store/{x}.drv" for x in ("bbb-cut", "ccc-cut")])
-print("cut-only", drv, len(cut))' "$here/.." "$logs" 2>&1)
+print("cut-only", drv, len(cut))
+print("reversed", n.log_shows_failure("""patching file src/layout/tile.rs
+Reversed (or previously applied) patch detected!  Assume -R? [n]
+Apply anyway? [n]
+Skipping patch.
+4 out of 4 hunks ignored -- saving rejects to file src/layout/tile.rs.rej"""))' "$here/.." "$logs" 2>&1)
 check build-log-failed "failed=aaa-bad.drv" echo "$picked"
+check build-log-patch-reversed "reversed True" echo "$picked"
 check build-log-cut-off "cut-only None 2" echo "$picked"
 rm -rf "$logs"
 

@@ -1,0 +1,28 @@
+iets: falling back to nix: flake.lock missing or incomplete, run nix flake lock (input 'nixpkgs' has no lock entry)
+warning: creating lock file "/home/fredrick/Develop/nix-packages/nixed-error/tests/.work/log-patch-already-applied/flake.lock": 
+• Added input 'nixpkgs':
+    'https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1155442.c844c7349079/nixexprs.tar.zst?narHash=sha256-wgwDaOoK6o5SgQVK8Iha6xCdSewllUOOmAVSelLAOT8%3D' (2026-12-30)
+these 2 derivations will be built:
+  /nix/store/afw891pajnwd1q0ydw133blx28lmm438-hello-sounds.drv
+  /nix/store/fg0yv2nc0ll9jwjnmjm19g3rkg1s6985-hello-2.12.3.drv
+building '/nix/store/afw891pajnwd1q0ydw133blx28lmm438-hello-sounds.drv'...
+building '/nix/store/fg0yv2nc0ll9jwjnmjm19g3rkg1s6985-hello-2.12.3.drv'...
+error: Cannot build '/nix/store/fg0yv2nc0ll9jwjnmjm19g3rkg1s6985-hello-2.12.3.drv'.
+       Reason: builder failed with exit code 1.
+       Output paths:
+         /nix/store/a6fa0r2vryzsw8d81n5x45afrjpsavxm-hello-2.12.3
+       Last 12 log lines:
+       > Using versionCheckHook
+       > Running phase: unpackPhase
+       > unpacking source archive /nix/store/wj7phsmi7ncidl8k00p489krqss7n9sd-hello-2.12.3.tar.gz
+       > source root is hello-2.12.3
+       > setting SOURCE_DATE_EPOCH to timestamp 1773804383 of file "hello-2.12.3/ChangeLog"
+       > Running phase: patchPhase
+       > applying patch /nix/store/qn6i99a36rm1agbjj0qajippfkdzx4c1-merged.patch
+       > patching file demo.txt
+       > Reversed (or previously applied) patch detected!  Assume -R? [n]
+       > Apply anyway? [n]
+       > Skipping patch.
+       > 1 out of 1 hunk ignored -- saving rejects to file demo.txt.rej
+       For full logs, run:
+         nix log /nix/store/fg0yv2nc0ll9jwjnmjm19g3rkg1s6985-hello-2.12.3.drv

@@ -5,7 +5,9 @@ the next window and the view scrolls, the close animation scrolls away with
 it, often off-screen before it finishes. This keeps the closing window where
 it was on screen; the layout still reflows and scrolls underneath it.
 
-Written against niri 26.04 (src/layout/scrolling.rs). Used by ../niri.nix.
+Applies to niri 26.04 and 26.12 (src/layout/scrolling.rs). Used by niri.nix,
+whose postPatch makes the matching change to where closing windows are drawn
+(that line is indented differently in the two versions).
 
 --- a/src/layout/scrolling.rs
 +++ b/src/layout/scrolling.rs
@@ -55,14 +57,3 @@ Written against niri 26.04 (src/layout/scrolling.rs). Used by ../niri.nix.
  
          self.start_close_animation_for_tile(renderer, snapshot, tile_size, tile_pos, blocker);
      }
-@@ -2908,7 +2890,9 @@
-         let scale = Scale::from(self.scale);
- 
-         // Draw the closing windows on top of the other windows.
--        let view_rect = Rectangle::new(Point::from((self.view_pos(), 0.)), self.view_size);
-+        // Closing windows are kept in screen space (see
-+        // start_close_animation_for_window), so they ignore the view position.
-+        let view_rect = Rectangle::new(Point::from((0., 0.)), self.view_size);
-         for closing in self.closing_windows.iter().rev() {
-             let elem = closing.render(ctx.as_gles(), view_rect, scale);
-             push(elem.into());

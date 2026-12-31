@@ -15,7 +15,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 export here work=$here/.work
 mkdir -p "$here/fixtures" "$work"
 # classic cases get nixpkgs through this channel-style symlink (made once, before cases run in parallel)
-mkdir -p "$work/_channels"; [ -e "$work/_channels/nixos" ] || ln -s "$(nix-instantiate --find-file nixpkgs)" "$work/_channels/nixos"
+mkdir -p "$work/_channels"; [ -e "$work/_channels/nixos" ] || ln -sfn "$(nix-instantiate --find-file nixpkgs)" "$work/_channels/nixos"
 
 one() {
   local name=$1 dir=$work/$1 case=$here/cases/$1.nix
