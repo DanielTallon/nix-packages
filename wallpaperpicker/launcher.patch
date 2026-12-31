@@ -166,6 +166,22 @@ diff -ruN a/modules/launcher/LauncherStage.qml b/modules/launcher/LauncherStage.
          width: stage.freeW - 80
          opacity: stage.shown
          text: stage.label(stage.hints)
+diff -ruN a/modules/launcher/LauncherStyleSwitch.qml b/modules/launcher/LauncherStyleSwitch.qml
+--- a/modules/launcher/LauncherStyleSwitch.qml	2026-12-30 19:05:49.102389819 -0500
++++ b/modules/launcher/LauncherStyleSwitch.qml	2026-12-30 19:26:24.833862304 -0500
+@@ -51,9 +51,9 @@
+     }
+ 
+     Text {
+-        text: "ctrl ⇥"
++        text: "Ctrl+Tab"
+         font.family: ControlStyle.mono
+-        font.pixelSize: 11
+-        color: Colors.withAlpha(sw.light, 0.35)
++        font.pixelSize: 15
++        color: Colors.withAlpha(sw.light, 0.85)
+     }
+ }
 diff -ruN a/modules/launcher/LauncherTrie.qml b/modules/launcher/LauncherTrie.qml
 --- a/modules/launcher/LauncherTrie.qml	2026-12-30 19:05:49.102389819 -0500
 +++ b/modules/launcher/LauncherTrie.qml	2026-12-30 19:06:03.586215326 -0500
