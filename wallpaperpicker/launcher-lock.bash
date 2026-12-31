@@ -68,6 +68,25 @@
             echo "wallpaperpicker: the themed power menu didn't answer, using Noctalia's" >&2
         fi
         exec noctalia msg panel-toggle session ;;
+    launcher)
+        # The app launcher, on the output in focus. `launcher style NAME`
+        # picks its form (Ctrl+Tab does too, inside it).
+        case ${2-} in
+            "")
+                ensure
+                out=$(niri msg focused-output 2>/dev/null | sed -n "1s/.*(\\(.*\\))\$/\\1/p") || out=""
+                exec qs -p "$link" ipc call launcher toggle "$out" ;;
+            style)
+                case ${3-} in
+                    wheel | dial) name=dial ;;
+                    trie | catalogue) name=$3 ;;
+                    catalog) name=catalogue ;;
+                    *) usage >&2; exit 1 ;;
+                esac
+                ensure
+                qs -p "$link" ipc call launcher style "$name" >/dev/null ;;
+            *) usage >&2; exit 1 ;;
+        esac ;;
     themes)
         # The desktop theme chooser, on the output in focus (niri; elsewhere
         # the compositor picks).

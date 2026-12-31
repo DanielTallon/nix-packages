@@ -1,0 +1,407 @@
+diff -ruN a/modules/launcher/DialFace.qml b/modules/launcher/DialFace.qml
+--- a/modules/launcher/DialFace.qml	2026-12-30 19:05:49.102389819 -0500
++++ b/modules/launcher/DialFace.qml	2026-12-30 19:06:03.586110373 -0500
+@@ -4,8 +4,11 @@
+ // The face of the launcher's wheel and its pointer, in the desktop theme's
+ // own object: a game's selection wheel, a tape reel, an orrery, a raked
+ // garden, a luopan, a neon sign, an ensō, an elevator's dial, a rose window,
+-// a rotary telephone, a valve's handwheel, an astrolabe, a sonar scope, the
+-// Konark wheel, a war shield, a tsuba. Only the theme's own face is built.
++// a rotary telephone, a valve's handwheel, an astrolabe, a sonar scope; and
++// for this package's own themes a toy box in pixels, a fern hung with seed
++// lamps, a chandelier, a small world of pines under the month's moons, a
++// geometer's figure and a wreath of briar. Only the theme's own face is
++// built.
+ Item {
+     id: root
+ 
+@@ -28,9 +31,12 @@
+             wasteland: valve,
+             observatory: astrolabe,
+             abyss: sonar,
+-            devaloka: konark,
+-            siege: shield,
+-            sekiro: tsuba
++            pixelroom: pixels,
++            gloam: gloam,
++            vesper: vesper,
++            moonwake: moonwake,
++            theorem: theorem,
++            briar: briar
+         })[root.dial.themeId] ?? plain
+     }
+ 
+@@ -133,22 +139,43 @@
+     }
+ 
+     Component {
+-        id: konark
+-        KonarkFace {
++        id: pixels
++        PixelFace {
+             dial: root.dial
+         }
+     }
+ 
+     Component {
+-        id: shield
+-        ShieldFace {
++        id: gloam
++        GloamFace {
+             dial: root.dial
+         }
+     }
+ 
+     Component {
+-        id: tsuba
+-        TsubaFace {
++        id: vesper
++        VesperFace {
++            dial: root.dial
++        }
++    }
++
++    Component {
++        id: moonwake
++        MoonwakeFace {
++            dial: root.dial
++        }
++    }
++
++    Component {
++        id: theorem
++        TheoremFace {
++            dial: root.dial
++        }
++    }
++
++    Component {
++        id: briar
++        BriarFace {
+             dial: root.dial
+         }
+     }
+diff -ruN a/modules/launcher/LauncherDial.qml b/modules/launcher/LauncherDial.qml
+--- a/modules/launcher/LauncherDial.qml	2026-12-30 19:05:49.102389819 -0500
++++ b/modules/launcher/LauncherDial.qml	2026-12-30 19:06:03.587384423 -0500
+@@ -70,8 +70,8 @@
+ 
+     // ── Its build ────────────────────────────────────────────────────────────
+ 
+-    readonly property real freeW: width - Services.BarLayout.reserveLeft - Services.BarLayout.reserveRight
+-    readonly property real freeH: height - Services.BarLayout.reserveTop - Services.BarLayout.reserveBottom
++    readonly property real freeW: width - Services.BarLayout.roomLeft - Services.BarLayout.roomRight
++    readonly property real freeH: height - Services.BarLayout.roomTop - Services.BarLayout.roomBottom
+     // The face, and the ring the apps ride on just outside it.
+     readonly property real radius: Math.round(Math.max(260, Math.min(freeH * 0.44, 560)))
+     readonly property real track: radius + 54
+@@ -79,8 +79,8 @@
+     readonly property real step: 11
+     // The hub sits a little past the screen's edge, so the face shows as a
+     // great D; it rolls in from further out.
+-    readonly property real cx: Services.BarLayout.reserveLeft - radius * 0.24 - (1 - roll) * radius * 1.35
+-    readonly property real cy: Services.BarLayout.reserveTop + freeH / 2
++    readonly property real cx: Services.BarLayout.roomLeft - radius * 0.24 - (1 - roll) * radius * 1.35
++    readonly property real cy: Services.BarLayout.roomTop + freeH / 2
+     // 0 → 1 as the wheel rolls out (and back as it goes).
+     property real roll: 0
+     // The turn of the face in degrees: with the apps, plus the spin it rolls
+@@ -491,10 +491,10 @@
+ 
+         // Far enough past the app at the pointer for the face's pointer to
+         // reach across to the name, which sits on the pointer's line.
+-        readonly property real startX: Services.BarLayout.reserveLeft - root.radius * 0.24 + root.track + root.reach
++        readonly property real startX: Services.BarLayout.roomLeft - root.radius * 0.24 + root.track + root.reach
+         x: startX + (1 - root.shown) * 40
+         y: Math.round(root.cy - name.y - name.height / 2)
+-        width: Math.min(820, root.width - Services.BarLayout.reserveRight - startX - 60)
++        width: Math.min(820, root.width - Services.BarLayout.roomRight - startX - 60)
+         height: 300
+         opacity: root.shown
+ 
+@@ -691,8 +691,8 @@
+ 
+     // Which form of launcher.
+     LauncherStyleSwitch {
+-        x: root.width - Services.BarLayout.reserveRight - width - 36
+-        y: Services.BarLayout.reserveTop + 28 - (1 - root.shown) * 16
++        x: root.width - Services.BarLayout.roomRight - width - 36
++        y: Services.BarLayout.roomTop + 28 - (1 - root.shown) * 16
+         opacity: root.shown
+         accent: root.accent
+         light: root.light
+diff -ruN a/modules/launcher/LauncherStage.qml b/modules/launcher/LauncherStage.qml
+--- a/modules/launcher/LauncherStage.qml	2026-12-30 19:05:49.102389819 -0500
++++ b/modules/launcher/LauncherStage.qml	2026-12-30 19:06:03.587530062 -0500
+@@ -57,10 +57,10 @@
+ 
+     // ── Room on the screen ───────────────────────────────────────────────────
+ 
+-    readonly property real freeL: Services.BarLayout.reserveLeft
+-    readonly property real freeT: Services.BarLayout.reserveTop
+-    readonly property real freeW: width - Services.BarLayout.reserveLeft - Services.BarLayout.reserveRight
+-    readonly property real freeH: height - Services.BarLayout.reserveTop - Services.BarLayout.reserveBottom
++    readonly property real freeL: Services.BarLayout.roomLeft
++    readonly property real freeT: Services.BarLayout.roomTop
++    readonly property real freeW: width - Services.BarLayout.roomLeft - Services.BarLayout.roomRight
++    readonly property real freeH: height - Services.BarLayout.roomTop - Services.BarLayout.roomBottom
+     readonly property real cy: freeT + freeH / 2
+ 
+     // ── Look ─────────────────────────────────────────────────────────────────
+@@ -272,7 +272,7 @@
+     // ── Which launcher ───────────────────────────────────────────────────────
+ 
+     LauncherStyleSwitch {
+-        x: stage.width - Services.BarLayout.reserveRight - width - 36
++        x: stage.width - Services.BarLayout.roomRight - width - 36
+         y: stage.freeT + 28 - (1 - stage.shown) * 16
+         opacity: stage.shown
+         accent: stage.accent
+@@ -282,7 +282,7 @@
+     // The keys.
+     Text {
+         x: stage.freeL + 40
+-        y: stage.height - Services.BarLayout.reserveBottom - height - 26
++        y: stage.height - Services.BarLayout.roomBottom - height - 26
+         width: stage.freeW - 80
+         opacity: stage.shown
+         text: stage.label(stage.hints)
+diff -ruN a/modules/launcher/LauncherTrie.qml b/modules/launcher/LauncherTrie.qml
+--- a/modules/launcher/LauncherTrie.qml	2026-12-30 19:05:49.102389819 -0500
++++ b/modules/launcher/LauncherTrie.qml	2026-12-30 19:06:03.586215326 -0500
+@@ -36,7 +36,8 @@
+             gothic: "chart",
+             newspaper: "chart",
+             wasteland: "chart",
+-            siege: "chart",
++            pixelroom: "circuit",
++            theorem: "constellation",
+             cosmos: "constellation",
+             observatory: "constellation",
+             abyss: "constellation"
+diff -ruN a/modules/launcher/LauncherWindow.qml b/modules/launcher/LauncherWindow.qml
+--- a/modules/launcher/LauncherWindow.qml	2026-12-30 19:05:49.102389819 -0500
++++ b/modules/launcher/LauncherWindow.qml	2026-12-30 19:06:03.587875379 -0500
+@@ -2,8 +2,8 @@
+ import QtQuick
+ import qs.services as Services
+ 
+-// The app launcher: SUPER+R, the left screen edge, or
+-// `qs ipc call launcherWindow toggle`. It comes in one of three styles
++// The app launcher, from the rice (dhrruvsharma/shell), for wallpaperpicker:
++// opened by `wallpaperpicker launcher`, in its own surface from shell.qml. It comes in one of three styles
+ // (Services.LauncherStyle; Ctrl+Tab inside switches): a great wheel rolled
+ // out of the left edge with the apps on its rim (LauncherDial), the apps as
+ // a trie growing out of the left edge (LauncherTrie), or a library's card
+@@ -13,7 +13,13 @@
+ Item {
+     id: root
+ 
+-    // Up, or on its way out (the panels' surface is full screen meanwhile).
++    // The output it's on, as `wallpaperpicker launcher` finds it.
++    property string screenName: ""
++    // Reads the apps and their icons as the picker starts, so the first
++    // opening has them.
++    readonly property int known: Services.AppRegistry.apps.length
++
++    // Up, or on its way out (its surface is mapped meanwhile).
+     property bool isOpen: false
+     // Playing its way out.
+     property bool closing: false
+@@ -39,6 +45,7 @@
+         if (!isOpen) {
+             carryQuery = "";
+             restyled = false;
++            Services.HostBar.ask();
+         }
+         // (back from closing, the scene plays itself in again)
+         closing = false;
+diff -ruN a/services/AppRegistry.qml b/services/AppRegistry.qml
+--- a/services/AppRegistry.qml	2026-12-30 19:05:49.100265120 -0500
++++ b/services/AppRegistry.qml	2026-12-30 19:06:03.587934513 -0500
+@@ -31,7 +31,7 @@
+     signal ready()
+ 
+     // Entries kept out of the lists (desktop file ids).
+-    readonly property var hiddenIds: ["xfce4-about", "avahi-discover", "bssh", "bvnc", "qv4l2", "qvidcap", "lstopo", "uuctl", "codium", "xgps", "xgpsspeed"]
++    readonly property var hiddenIds: ["xfce4-about", "avahi-discover", "bssh", "bvnc", "qv4l2", "qvidcap", "lstopo", "uuctl", "xgps", "xgpsspeed"]
+ 
+     // Runs the apps whose entries ask for a terminal.
+     readonly property string terminal: Quickshell.env("TERMINAL") || "ghostty"
+@@ -132,10 +132,10 @@
+         if (!words || words.length === 0)
+             return false
+ 
+-        Quickshell.execDetached({
+-            command: app.terminal ? [terminal, "-e"].concat(words) : words,
+-            workingDirectory: app.workingDirectory || Quickshell.env("HOME")
+-        })
++        // Not straight from here: the picker's own environment (its fonts,
++        // Qt plugins and PATH) isn't for other programs (scripts/launch-app).
++        Quickshell.execDetached([Quickshell.shellPath("scripts/launch-app"),
++            app.workingDirectory || Quickshell.env("HOME")].concat(app.terminal ? [terminal, "-e"] : [], words))
+         _countLaunch(app)
+         return true
+     }
+diff -ruN a/services/BarLayout.qml b/services/BarLayout.qml
+--- a/services/BarLayout.qml	2026-12-30 19:05:49.100265120 -0500
++++ b/services/BarLayout.qml	2026-12-30 19:06:03.587758377 -0500
+@@ -20,6 +20,13 @@
+     readonly property bool atLeft: HostBar.position === "left"
+     readonly property bool shown: true
+ 
++    // The room the launcher leaves: as reserved, or Noctalia's bar as
++    // HostBar last found it.
++    readonly property int roomTop: Math.max(reserveTop, edge === "top" ? HostBar.thickness : 0)
++    readonly property int roomBottom: Math.max(reserveBottom, edge === "bottom" ? HostBar.thickness : 0)
++    readonly property int roomLeft: Math.max(reserveLeft, edge === "left" ? HostBar.thickness : 0)
++    readonly property int roomRight: Math.max(reserveRight, edge === "right" ? HostBar.thickness : 0)
++
+     readonly property int clearTop: reserveTop > 0 ? reserveTop + 2 : 0
+     readonly property int clearBottom: reserveBottom > 0 ? reserveBottom + 2 : 0
+     readonly property int clearLeft: reserveLeft > 0 ? reserveLeft + 2 : 0
+diff -ruN a/services/HostBar.qml b/services/HostBar.qml
+--- a/services/HostBar.qml	2026-12-30 19:05:49.100265120 -0500
++++ b/services/HostBar.qml	2026-12-30 19:06:03.587800574 -0500
+@@ -25,8 +25,12 @@
+     readonly property bool wanted: Pet.shown
+ 
+     function refresh() {
+-        if (!root.wanted)
+-            return;
++        if (root.wanted)
++            root.ask();
++    }
++
++    // Once, now (the launcher does, each time it opens).
++    function ask() {
+         positionAsk.running = true;
+         thicknessAsk.running = true;
+     }
+diff -ruN a/services/LauncherStyle.qml b/services/LauncherStyle.qml
+--- a/services/LauncherStyle.qml	2026-12-30 19:05:49.104680714 -0500
++++ b/services/LauncherStyle.qml	2026-12-30 19:06:03.587841234 -0500
+@@ -4,7 +4,7 @@
+ import Quickshell
+ import Quickshell.Io
+ 
+-// Which launcher SUPER+R opens (modules/launcher):
++// Which launcher `wallpaperpicker launcher` opens (modules/launcher):
+ //   - dial: a great wheel rolled out of the left edge, the apps on its rim,
+ //     its face the desktop theme's own object;
+ //   - trie: the apps' names as a tree growing out of the left edge, one
+@@ -12,10 +12,10 @@
+ //     out wither;
+ //   - catalogue: a library's card catalogue, a drawer to a letter, one
+ //     index card to an app; typing pulls the drawer and flips to the card.
+-// Ctrl+Tab in the launcher, the customizer (chapter I) or
+-// `qs ipc call launcherWindow style <id>` switch it.
++// Ctrl+Tab in the launcher or `wallpaperpicker launcher style NAME` switch
++// it.
+ //
+-// Settings: ~/.config/quickshell/launcher.json.
++// Settings: launcher.json in the picker's state folder.
+ Singleton {
+     id: root
+ 
+@@ -53,7 +53,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/launcher.json"
++        path: Quickshell.env("WALLPAPERPICKER_STATE") + "/launcher.json"
+         blockLoading: true
+         watchChanges: true
+         printErrors: false
+diff -ruN a/shell.qml b/shell.qml
+--- a/shell.qml	2026-12-30 19:05:49.101250743 -0500
++++ b/shell.qml	2026-12-30 19:06:03.588062990 -0500
+@@ -5,6 +5,7 @@
+ import qs.modules.wallpaper
+ import qs.modules.desktopwidgets
+ import qs.modules.power
++import qs.modules.launcher
+ import qs.modules.themewindow
+ import qs.modules.workspacedisc
+ import qs.modules.pet
+@@ -94,6 +95,33 @@
+         }
+     }
+ 
++    // The app launcher (`wallpaperpicker launcher`): a wheel, a trie or a card
++    // catalogue of the apps, in the desktop theme's look, over the screen it
++    // was asked for. Mapped only while it's up.
++    PanelWindow {
++        id: launcherSurface
++
++        screen: Quickshell.screens.find(s => s.name === launcherWindow.screenName) ?? null
++        visible: launcherWindow.isOpen
++
++        WlrLayershell.namespace: "wallpaperpicker-launcher"
++        WlrLayershell.layer: WlrLayer.Overlay
++        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
++        exclusionMode: ExclusionMode.Ignore
++        color: "transparent"
++
++        anchors {
++            top: true
++            bottom: true
++            left: true
++            right: true
++        }
++
++        LauncherWindow {
++            id: launcherWindow
++        }
++    }
++
+     // The desktop theme chooser (`wallpaperpicker themes`): the themes and a
+     // preview of each, over the screen it was asked for, without the picker.
+     // Mapped only while it's up.
+@@ -150,7 +178,7 @@
+         interval: 15000
+         running: Quickshell.env("WALLPAPERPICKER_SELF") !== ""
+         repeat: true
+-        onTriggered: if (!root.pickerOpen && !powerMenu.up && !installedProc.running) installedProc.running = true
++        onTriggered: if (!root.pickerOpen && !powerMenu.up && !launcherWindow.isOpen && !installedProc.running) installedProc.running = true
+     }
+ 
+     Process {
+@@ -162,7 +190,7 @@
+         stdout: StdioCollector {
+             onStreamFinished: {
+                 const newer = text.trim();
+-                if (newer !== "" && !root.pickerOpen && !powerMenu.up) {
++                if (newer !== "" && !root.pickerOpen && !powerMenu.up && !launcherWindow.isOpen) {
+                     console.info("wallpaperpicker: newer build installed, restarting on", newer);
+                     Quickshell.execDetached([newer, "refresh"]);
+                 }
+@@ -274,6 +302,28 @@
+         }
+     }
+ 
++    IpcHandler {
++        target: "launcher"
++
++        // On the output named (`niri msg focused-output`), or wherever the
++        // compositor puts it.
++        function toggle(output: string): void {
++            if (!launcherWindow.isOpen)
++                launcherWindow.screenName = output;
++            launcherWindow.toggle();
++        }
++
++        function close(): void {
++            launcherWindow.close();
++        }
++
++        // dial, trie or catalogue; answers with the one in use.
++        function style(id: string): string {
++            Services.LauncherStyle.setStyle(id);
++            return Services.LauncherStyle.style;
++        }
++    }
++
+     IpcHandler {
+         target: "powerMenu"
+ 

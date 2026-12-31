@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# launch-app DIR COMMAND [ARG…]: starts an app for the launcher and the pet's
+# hub (services/AppRegistry.qml), in DIR, with the session's environment
+# rather than the picker's: its wrapper points fontconfig, Qt and PATH at
+# this package's own copies, which can break other programs.
+dir=$1
+shift
+
+# niri starts it as it does for a key binding: its `environment`, its own
+# systemd scope.
+if [[ -n ${NIRI_SOCKET-} ]] &&
+    niri msg action spawn -- sh -c 'cd "$1" 2>/dev/null; shift; exec "$@"' sh "$dir" "$@" >/dev/null 2>&1; then
+    exit 0
+fi
+
+# Elsewhere: what the wrapper changed, as it was (WALLPAPERPICKER_WAS_*).
+for v in PATH FONTCONFIG_FILE QML_IMPORT_PATH QT_PLUGIN_PATH; do
+    was="WALLPAPERPICKER_WAS_$v"
+    if [[ -n ${!was-} ]]; then
+        export "$v=${!was}"
+    elif [[ -n ${!was+set} ]]; then
+        unset "$v"
+    fi
+    unset "$was"
+done
+unset WALLPAPERPICKER_SELF WALLPAPERPICKER_STATE QT_FFMPEG_DECODING_HW_DEVICE_TYPES
+cd "$dir" 2>/dev/null || true
+exec "$@"

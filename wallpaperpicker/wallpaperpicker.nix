@@ -72,6 +72,11 @@ let
     "services/WorkspaceDiscService.qml" "services/Pet.qml" "services/Niri.qml"
     "services/Anim.qml" "services/UIScale.qml" "services/AppRegistry.qml"
     "utils/FileUtils.qml" "scripts/app-icons.py"
+    # The app launcher (launcher.patch, `wallpaperpicker launcher`): the
+    # wheel and its faces, the trie and the card catalogue, and how they
+    # dress for the desktop theme.
+    "modules/launcher" "modules/control/ControlStyle.qml"
+    "services/LauncherStyle.qml"
   ] ++ map (s: "shaders/${s}.frag.qsb") [
     "astrolabe" "desktop_abyss" "desktop_deco" "desktop_dust"
     "desktop_glass" "desktop_ink" "desktop_neon" "desktop_press"
@@ -227,6 +232,14 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     rm modules/desktoptheme/S{iege,ekiro}Layer.qml modules/desktopwidgets/S{iege,ekiro}Clock.qml \
       modules/power/S{iege,ekiro}Power.qml
 
+    # So are the launcher's wheel faces for those three.
+    rm modules/launcher/{Konark,Shield,Tsuba}Face.qml
+
+    # The launcher's own files (launcher/): wheel faces for this package's
+    # own themes, and what starts the apps.
+    cp -rT --no-preserve=mode ${./launcher/modules} modules
+    install -m755 ${./launcher/scripts/launch-app} scripts/launch-app
+
     # Gloam's own files (gloam/).
     cp -rT --no-preserve=mode ${./gloam/modules} modules
 
@@ -292,17 +305,26 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # "Match theme" in the TRANSITION chooser (the default): the desktop
     # theme's own transition. Any other choice wins over the theme.
     ./match-theme-transition.patch
+    # The rice's app launcher in a window of its own (`wallpaperpicker
+    # launcher`): a wheel of apps, a trie of their names, or a library card
+    # catalogue (Ctrl+Tab switches), in the desktop theme's look, clear of
+    # Noctalia's bar. The wheel gets faces for this package's own themes
+    # (launcher/). Apps it and the pet's hub start get the session's
+    # environment, not the picker's (scripts/launch-app).
+    ./launcher.patch
   ];
 
   nativeBuildInputs = [ makeWrapper ];
 
   # Pixel Room's, Gloam's and the nocturnes' shaders, from their sources (the
   # rice's own ship prebuilt), and the wallpaper transitions again, which
-  # pixel-room.patch, gloam.patch and nocturne.patch add to.
+  # pixel-room.patch, gloam.patch and nocturne.patch add to. The astrolabe
+  # (Observatory's mark, and its wheel in the launcher) is the rice's with its
+  # stars out of a constant array, which kept it from drawing on NVIDIA.
   buildPhase = ''
     runHook preBuild
     qsb=${lib.getExe' qt6.qtshadertools "qsb"}
-    for f in ${./pixel-room/shaders}/*.frag ${./gloam/shaders}/*.frag ${./nocturne/shaders}/*.frag; do
+    for f in ${./pixel-room/shaders}/*.frag ${./gloam/shaders}/*.frag ${./nocturne/shaders}/*.frag ${./launcher/shaders}/*.frag; do
       $qsb --qt6 -o "shaders/$(basename "$f").qsb" "$f"
     done
     $qsb --qt6 -o shaders/wallpaper_transition.frag.qsb shaders/wallpaper_transition.frag
@@ -424,8 +446,12 @@ ensure() {
 #   wallpaperpicker disc on|off|toggle
 #                             the workspace disc (niri)
 #   wallpaperpicker themes     the desktop theme chooser, without the
-#                             picker (Esc closes)' \
-      --replace-fail "sed -n '2,16p'" "sed -n '2,35p'" \
+#                             picker (Esc closes)
+#   wallpaperpicker launcher   the app launcher (Ctrl+Tab inside it goes to
+#                             the next style)
+#   wallpaperpicker launcher style wheel|trie|catalogue
+#                             pick its style from outside' \
+      --replace-fail "sed -n '2,16p'" "sed -n '2,39p'" \
       --replace-fail 'list) exec' 'list) ensure; exec' \
       --replace-fail 'out=$(qs' 'ensure; out=$(qs' \
       --replace-fail 'wallhaven) exec' 'wallhaven) ensure; exec' \
@@ -447,9 +473,11 @@ ensure() {
 
   # qs inherits this environment, and so do the scripts it runs. nixpkgs'
   # quickshell has no Qt Multimedia (video wallpapers) or image formats
-  # (WebP), so those are added here.
+  # (WebP), so those are added here. What they were before is kept for the
+  # apps the launcher starts (scripts/launch-app).
   postFixup = ''
     wrapProgram $out/bin/wallpaperpicker \
+      --run '[[ -n ''${WALLPAPERPICKER_WAS_PATH+set} ]] || for v in PATH FONTCONFIG_FILE QML_IMPORT_PATH QT_PLUGIN_PATH; do export "WALLPAPERPICKER_WAS_$v=''${!v-}"; done' \
       --set FONTCONFIG_FILE ${fontsConf} \
       --prefix PATH : ${lib.makeBinPath [ quickshell matugen ffmpeg curl python3 coreutils glib libnotify grim cava util-linux pipewire ]} \
       --prefix QML_IMPORT_PATH : ${qt6.qtmultimedia}/${qt6.qtbase.qtQmlPrefix} \
